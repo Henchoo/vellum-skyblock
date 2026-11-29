@@ -1,0 +1,35 @@
+package dev.skyblockcompanion.client.mixin;
+
+import dev.skyblockcompanion.client.SkyBlockCompanionClient;
+import dev.skyblockcompanion.modelscale.ModelScales.Target;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.Npc;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(LivingEntityRenderer.class)
+abstract class LivingEntityRendererMixin {
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
+            at = @At("TAIL"))
+    private void skyblockCompanion$scaleModel(LivingEntity entity, LivingEntityRenderState state,
+                                             float partialTick, CallbackInfo callback) {
+        Target target;
+        if (entity instanceof LocalPlayer) {
+            target = Target.SELF;
+        } else if (entity instanceof RemotePlayer) {
+            // Hypixel player-shaped NPCs can use version-2 profile UUIDs.
+            target = entity.getUUID().version() == 2 ? Target.NPCS : Target.PLAYERS;
+        } else if (entity instanceof Npc) {
+            target = Target.NPCS;
+        } else {
+            return;
+        }
+        state.scale *= SkyBlockCompanionClient.modelScales().get(target) / 100.0f;
+    }
+}

@@ -1,0 +1,73 @@
+package dev.skyblockcompanion.client.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.skyblockcompanion.client.SkyBlockCompanionClient;
+import dev.skyblockcompanion.helditem.HeldItemOption;
+import dev.skyblockcompanion.settings.IntegerSettings;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+
+@Mixin(ItemInHandRenderer.class)
+abstract class ItemInHandRendererMixin {
+    @WrapMethod(method = "renderItem")
+    private void skyblockCompanion$transformItem(LivingEntity entity, ItemStack item, ItemDisplayContext context,
+                                                 PoseStack poses, SubmitNodeCollector collector, int light,
+                                                 Operation<Void> original) {
+        if (!(entity instanceof LocalPlayer) || !context.firstPerson() || item.isEmpty()) {
+            original.call(entity, item, context, poses, collector, light);
+            return;
+        }
+
+        poses.pushPose();
+        try {
+            skyblockCompanion$applyTransform(poses);
+            original.call(entity, item, context, poses, collector, light);
+        } finally {
+            poses.popPose();
+        }
+    }
+
+    @WrapMethod(method = "renderMap")
+    private void skyblockCompanion$transformMap(PoseStack poses, SubmitNodeCollector collector, int light,
+                                                ItemStack item, Operation<Void> original) {
+        poses.pushPose();
+        try {
+            skyblockCompanion$applyTransform(poses);
+            original.call(poses, collector, light, item);
+        } finally {
+            poses.popPose();
+        }
+    }
+
+    @Unique
+    private static void skyblockCompanion$applyTransform(PoseStack poses) {
+        IntegerSettings<HeldItemOption> settings = SkyBlockCompanionClient.heldItemSettings();
+        float x = settings.get(HeldItemOption.X) / 100.0f;
+        float y = settings.get(HeldItemOption.Y) / 100.0f;
+        float z = settings.get(HeldItemOption.Z) / 100.0f;
+        int yaw = settings.get(HeldItemOption.YAW);
+        int roll = settings.get(HeldItemOption.ROLL);
+        float scale = settings.get(HeldItemOption.SCALE) / 100.0f;
+
+        // Apply offsets in view space so swing and equip rotations do not change their direction.
+        poses.last().pose().translateLocal(x, y, z);
+        if (yaw != 0) {
+            poses.mulPose(Axis.YP.rotationDegrees(yaw));
+        }
+        if (roll != 0) {
+            poses.mulPose(Axis.ZP.rotationDegrees(roll));
+        }
+        if (scale != 1.0f) {
+            poses.scale(scale, scale, scale);
+        }
+    }
+}

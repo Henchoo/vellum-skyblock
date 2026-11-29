@@ -1,0 +1,17 @@
+{
+  "button.skyblock_companion.settings": "Vellum",
+  "screen.skyblock_companion.settings": "Vellum Settings",
+  "screen.skyblock_companion.settings.player_sizing": "Player Sizing",
+  "screen.skyblock_companion.settings.scale.self": "My player model: %s%%",
+  "screen.skyblock_companion.settings.scale.players": "Other players: %s%%",
+  "screen.skyblock_companion.settings.scale.npcs": "NPCs: %s%%",
+  "screen.skyblock_companion.held_item": "Held Item",
+  "screen.skyblock_companion.held_item.roll": "Roll: %s°",
+  "screen.skyblock_companion.held_item.yaw": "Yaw: %s°",
+  "screen.skyblock_companion.held_item.scale": "Scale: %s%%",
+  "screen.skyblock_companion.held_item.x": "Horizontal offset: %s",
+  "screen.skyblock_companion.held_item.y": "Vertical offset: %s",
+  "screen.skyblock_companion.held_item.z": "Depth offset: %s",
+  "screen.skyblock_companion.settings.reset": "Reset",
+  "screen.skyblock_companion.settings.save_failed": "Could not save settings. Try again."
+}

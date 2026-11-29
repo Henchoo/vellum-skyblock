@@ -2,11 +2,12 @@
   "schemaVersion": 1,
   "id": "skyblock_companion",
   "version": "${version}",
-  "name": "SkyBlock Companion",
+  "name": "Vellum",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.skyblockcompanion.SkyBlockCompanion"]
+    "client": ["dev.skyblockcompanion.client.SkyBlockCompanionClient"]
   },
+  "mixins": ["skyblock_companion.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "26.2",

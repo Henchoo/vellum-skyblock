@@ -5,6 +5,7 @@ import dev.skyblockcompanion.settings.IntegerSettings;
 public enum HeldItemOption implements IntegerSettings.Option {
     ROLL(-180, 180, 0),
     YAW(-180, 180, 0),
+    PITCH(-180, 180, 0),
     SCALE(0, 200, 100),
     X(-50, 50, 0),
     Y(-50, 50, 0),

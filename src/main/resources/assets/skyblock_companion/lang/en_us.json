@@ -8,6 +8,7 @@
   "screen.skyblock_companion.held_item": "Held Item",
   "screen.skyblock_companion.held_item.roll": "Roll: %s°",
   "screen.skyblock_companion.held_item.yaw": "Yaw: %s°",
+  "screen.skyblock_companion.held_item.pitch": "Pitch: %s°",
   "screen.skyblock_companion.held_item.scale": "Scale: %s%%",
   "screen.skyblock_companion.held_item.x": "Horizontal offset: %s",
   "screen.skyblock_companion.held_item.y": "Vertical offset: %s",

@@ -64,6 +64,7 @@ abstract class ItemInHandRendererMixin {
         float y = settings.get(HeldItemOption.Y) / 100.0f;
         float z = settings.get(HeldItemOption.Z) / 100.0f;
         int yaw = settings.get(HeldItemOption.YAW);
+        int pitch = settings.get(HeldItemOption.PITCH);
         int roll = settings.get(HeldItemOption.ROLL);
         float scale = settings.get(HeldItemOption.SCALE) / 100.0f;
 
@@ -75,6 +76,9 @@ abstract class ItemInHandRendererMixin {
         }
         if (yaw != 0) {
             poses.mulPose(Axis.YP.rotationDegrees(yaw));
+        }
+        if (pitch != 0) {
+            poses.mulPose(Axis.XP.rotationDegrees(pitch));
         }
         if (roll != 0) {
             poses.mulPose(Axis.ZP.rotationDegrees(roll));

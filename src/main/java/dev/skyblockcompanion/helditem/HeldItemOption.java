@@ -9,7 +9,8 @@ public enum HeldItemOption implements IntegerSettings.Option {
     X(-50, 50, 0),
     Y(-50, 50, 0),
     Z(-50, 50, 0),
-    SWING_SPEED(25, 200, 100);
+    SWING_SPEED(25, 200, 100),
+    IGNORE_HASTE(0, 1, 0);
 
     private final int min;
     private final int max;

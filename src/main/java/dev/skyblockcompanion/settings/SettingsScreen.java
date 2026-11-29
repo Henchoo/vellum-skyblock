@@ -4,6 +4,7 @@ import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.modelscale.ModelScales;
 import dev.skyblockcompanion.modelscale.ModelScales.Target;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.LinearLayout;
@@ -38,6 +39,12 @@ public final class SettingsScreen extends SliderSettingsScreen {
         options.addChild(new StringWidget(HELD_ITEM, font), settings -> settings.paddingTop(6).paddingBottom(3));
         for (HeldItemOption option : HeldItemOption.values()) {
             String key = "screen.skyblock_companion.held_item." + option.name().toLowerCase(Locale.ROOT);
+            if (option == HeldItemOption.IGNORE_HASTE) {
+                options.addChild(CycleButton.onOffBuilder(heldItems.get(option) == 1)
+                        .create(0, 0, buttonWidth, 20, Component.translatable(key),
+                                (button, enabled) -> heldItems.set(option, enabled ? 1 : 0)));
+                continue;
+            }
             options.addChild(sliderRow(buttonWidth, key, option, heldItems.get(option), value -> heldItems.set(option, value)));
         }
         int contentTop = 27;

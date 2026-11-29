@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "skyblock_companion",
+  "version": "${version}",
+  "name": "SkyBlock Companion",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.skyblockcompanion.SkyBlockCompanion"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.2",
+    "java": ">=25"
+  }
+}

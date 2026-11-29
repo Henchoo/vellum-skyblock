@@ -2,6 +2,7 @@ package dev.skyblockcompanion.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import net.minecraft.client.player.LocalPlayer;
@@ -34,12 +35,13 @@ abstract class LocalSwingMixin {
 
     @Unique
     private static boolean skyblockCompanion$ignoresHaste() {
-        return SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.IGNORE_HASTE) == 1;
+        return ChatCopyOption.ITEM_SWING.enabled()
+                && SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.IGNORE_HASTE) == 1;
     }
 
     @ModifyReturnValue(method = "getCurrentSwingDuration", at = @At("RETURN"))
     private int skyblockCompanion$adjustLocalSwingDuration(int duration) {
-        if ((Object) this instanceof LocalPlayer) {
+        if ((Object) this instanceof LocalPlayer && ChatCopyOption.ITEM_SWING.enabled()) {
             int speed = SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SWING_SPEED);
             return HeldItemOption.swingDuration(duration, speed);
         }
@@ -49,6 +51,7 @@ abstract class LocalSwingMixin {
     @ModifyReturnValue(method = "getAttackAnim", at = @At("RETURN"))
     private float skyblockCompanion$hideSwingAtZeroSpeed(float progress) {
         if ((Object) this instanceof LocalPlayer
+                && ChatCopyOption.ITEM_SWING.enabled()
                 && SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SWING_SPEED) == 0) {
             return 0.0f;
         }

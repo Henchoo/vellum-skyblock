@@ -3,7 +3,7 @@ package dev.skyblockcompanion.client.mixin;
 import dev.skyblockcompanion.chatcopy.ChatClipboardText;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chatcopy.ChatMessageHitTest;
-import dev.skyblockcompanion.client.SkyBlockCompanionClient;
+
 import dev.skyblockcompanion.chat.ChatTimestamp;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -54,7 +54,7 @@ abstract class ChatScreenMixin {
                                         CallbackInfoReturnable<Boolean> callback) {
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT || !event.hasControlDown()
                 || event.hasShiftDown() || event.hasAltDown() || !displayMode.foreground
-                || SkyBlockCompanionClient.chatCopySettings().get(ChatCopyOption.CTRL_CLICK_COPY) == 0) {
+                || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) {
             return;
         }
 

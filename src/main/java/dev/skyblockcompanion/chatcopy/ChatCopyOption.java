@@ -8,7 +8,11 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     CLOCK_TIME,
     COPY_TIMESTAMP(0, 1, 0),
     SEARCH,
-    PERSISTENT_HISTORY,
+    PLAYER_SIZING,
+    ITEM_ROTATION,
+    ITEM_TRANSFORM,
+    ITEM_SWING,
+    CHAT,
     COMPACT_DUPLICATES,
     DUPLICATE_DISTANCE(1, 100, 10),
     DYNAMIC_POSITION;
@@ -32,7 +36,10 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     }
 
     public boolean enabled() {
-        return value() == 1;
+        return value() == 1 && switch (this) {
+            case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, DYNAMIC_POSITION -> CHAT.value() == 1;
+            default -> true;
+        };
     }
 
     public int min() {

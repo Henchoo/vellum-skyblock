@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.settings.IntegerSettings;
@@ -30,7 +31,7 @@ abstract class ItemInHandRendererMixin {
             return;
         }
 
-        if (SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
+        if (ChatCopyOption.ITEM_TRANSFORM.enabled() && SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
             return;
         }
         poses.pushPose();
@@ -45,7 +46,7 @@ abstract class ItemInHandRendererMixin {
     @WrapMethod(method = "renderMap")
     private void skyblockCompanion$transformMap(PoseStack poses, SubmitNodeCollector collector, int light,
                                                 ItemStack item, Operation<Void> original) {
-        if (SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
+        if (ChatCopyOption.ITEM_TRANSFORM.enabled() && SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
             return;
         }
         poses.pushPose();
@@ -60,13 +61,13 @@ abstract class ItemInHandRendererMixin {
     @Unique
     private static void skyblockCompanion$applyTransform(PoseStack poses) {
         IntegerSettings<HeldItemOption> settings = SkyBlockCompanionClient.heldItemSettings();
-        float x = settings.get(HeldItemOption.X) / 100.0f;
-        float y = settings.get(HeldItemOption.Y) / 100.0f;
-        float z = settings.get(HeldItemOption.Z) / 100.0f;
-        int yaw = settings.get(HeldItemOption.YAW);
-        int pitch = settings.get(HeldItemOption.PITCH);
-        int roll = settings.get(HeldItemOption.ROLL);
-        float scale = settings.get(HeldItemOption.SCALE) / 100.0f;
+        float x = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.X) / 100.0f : 0.0f;
+        float y = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.Y) / 100.0f : 0.0f;
+        float z = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.Z) / 100.0f : 0.0f;
+        int yaw = ChatCopyOption.ITEM_ROTATION.enabled() ? settings.get(HeldItemOption.YAW) : 0;
+        int pitch = ChatCopyOption.ITEM_ROTATION.enabled() ? settings.get(HeldItemOption.PITCH) : 0;
+        int roll = ChatCopyOption.ITEM_ROTATION.enabled() ? settings.get(HeldItemOption.ROLL) : 0;
+        float scale = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.SCALE) / 100.0f : 1.0f;
 
         if (x != 0.0f || y != 0.0f || z != 0.0f) {
             // The renderer applies the model-view matrix to submitted hand poses.

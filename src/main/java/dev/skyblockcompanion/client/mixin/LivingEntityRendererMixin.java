@@ -2,6 +2,7 @@ package dev.skyblockcompanion.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.skyblockcompanion.client.InventoryPreview;
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.modelscale.ModelScales.Target;
 import net.minecraft.client.player.LocalPlayer;
@@ -48,6 +49,7 @@ abstract class LivingEntityRendererMixin {
         } else {
             return;
         }
+        if (!ChatCopyOption.PLAYER_SIZING.enabled()) return;
         state.scale *= SkyBlockCompanionClient.modelScales().get(target) / 100.0f;
     }
 }

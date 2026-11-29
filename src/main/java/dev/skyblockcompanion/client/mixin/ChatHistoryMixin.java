@@ -38,17 +38,16 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     @Override public void vellum$load() {
         if (vellum$loaded) return;
         vellum$loaded = true;
-        if (!ChatCopyOption.PERSISTENT_HISTORY.enabled()) return;
         ChatArchive.load(vellum$path(), allMessages, recentChat);
         rescaleChat();
     }
 
     @Override public void vellum$save() {
-        if (vellum$loaded && ChatCopyOption.PERSISTENT_HISTORY.enabled()) ChatArchive.save(vellum$path(), allMessages, recentChat);
+        if (vellum$loaded) ChatArchive.save(vellum$path(), allMessages, recentChat);
     }
 
     @ModifyExpressionValue(method = {"addMessageToQueue", "addMessageToDisplayQueue"}, at = @At(value = "CONSTANT", args = "intValue=100"))
-    private int vellum$historyLimit(int vanilla) { return ChatCopyOption.PERSISTENT_HISTORY.enabled() ? ChatTools.HISTORY_LIMIT : vanilla; }
+    private int vellum$historyLimit(int vanilla) { return ChatTools.HISTORY_LIMIT; }
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void vellum$search(GuiMessage message, CallbackInfo ci) {

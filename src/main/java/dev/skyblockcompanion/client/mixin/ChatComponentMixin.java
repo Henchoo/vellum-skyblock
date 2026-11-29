@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chatcopy.ChatMessageHitTest;
 import dev.skyblockcompanion.chatcopy.ChatRenderPosition;
-import dev.skyblockcompanion.client.SkyBlockCompanionClient;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -60,7 +60,7 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
         Minecraft client = Minecraft.getInstance();
         ChatComponent chat = client.gui.hud.getChat();
         if (!chat.isChatFocused() || !client.hasControlDown() || client.hasShiftDown() || client.hasAltDown()
-                || SkyBlockCompanionClient.chatCopySettings().get(ChatCopyOption.CTRL_CLICK_COPY) == 0) {
+                || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) {
             return background;
         }
 

@@ -19,17 +19,18 @@ import java.util.function.ToIntFunction;
 
 final class SettingsPreset {
     static final String BUILT_IN_CODE =
-            "VELLUM1:c2NhbGUuU0VMRj02MQpzY2FsZS5QTEFZRVJTPTEwMApzY2FsZS5OUENTPTEwMAppdGVtLlJPTEw9MAppdGVtLllB"
-            + "Vz0yNQppdGVtLlBJVENIPTAKaXRlbS5TQ0FMRT0yMAppdGVtLlg9MzAKaXRlbS5ZPTE5Cml0ZW0uWj0tNTAKaXRlbS5TV0lO"
-            + "R19TUEVFRD0xOQppdGVtLklHTk9SRV9IQVNURT0xCmNoYXQuQ1RSTF9DTElDS19DT1BZPTEKY2hhdC5DTE9DS19USU1FPTAK"
-            + "Y2hhdC5TRUFSQ0g9MQpjaGF0LlBMQVlFUl9TSVpJTkc9MQpjaGF0LklURU1fUk9UQVRJT049MQpjaGF0LklURU1fVFJBTlNG"
-            + "T1JNPTEKY2hhdC5JVEVNX1NXSU5HPTEKY2hhdC5DSEFUPTEKY2hhdC5DT01QQUNUX0RVUExJQ0FURVM9MQpjaGF0LkRVUExJ"
-            + "Q0FURV9ESVNUQU5DRT0zNQpjaGF0LkRZTkFNSUNfUE9TSVRJT049MApmYXZvcml0ZT1oZWxkX2l0ZW0uc2l6ZV9hbmRfcG9z"
-            + "aXRpb24uc2NhbGUKZmF2b3JpdGU9aGVsZF9pdGVtLnNpemVfYW5kX3Bvc2l0aW9uLngKZmF2b3JpdGU9aGVsZF9pdGVtLnNp"
-            + "emVfYW5kX3Bvc2l0aW9uLnkKZmF2b3JpdGU9aGVsZF9pdGVtLnN3aW5nCg";
+            "VELLUM1:c2NhbGUuU0VMRj02MQpzY2FsZS5QTEFZRVJTPTEwMApzY2FsZS5OUENTPTEwMAppdGVtLlJPTEw9MAppdGVtLllBVz0yNQppdGVtLlBJ"
+            + "VENIPTAKaXRlbS5TQ0FMRT0yMAppdGVtLlg9MzAKaXRlbS5ZPTE5Cml0ZW0uWj0tNTAKaXRlbS5TV0lOR19TUEVFRD0xOQppdGVtLklHTk9SRV9I"
+            + "QVNURT0xCmNoYXQuQ1RSTF9DTElDS19DT1BZPTEKY2hhdC5DTE9DS19USU1FPTAKY2hhdC5TRUFSQ0g9MQpjaGF0LlBMQVlFUl9TSVpJTkc9MQpj"
+            + "aGF0LklURU1fUk9UQVRJT049MQpjaGF0LklURU1fVFJBTlNGT1JNPTEKY2hhdC5JVEVNX1NXSU5HPTEKY2hhdC5DSEFUPTEKY2hhdC5DT01QQUNU"
+            + "X0RVUExJQ0FURVM9MQpjaGF0LkRVUExJQ0FURV9ESVNUQU5DRT0zNQpjaGF0LlRBQlM9MQpmYXZvcml0ZT1oZWxkX2l0ZW0uc2l6ZV9hbmRfcG9z"
+            + "aXRpb24uc2NhbGUKZmF2b3JpdGU9aGVsZF9pdGVtLnNpemVfYW5kX3Bvc2l0aW9uLngKZmF2b3JpdGU9aGVsZF9pdGVtLnNpemVfYW5kX3Bvc2l0"
+            + "aW9uLnkKZmF2b3JpdGU9aGVsZF9pdGVtLnN3aW5nCg";
 
     private static final String PREFIX = "VELLUM1:";
     private static final String FAVORITE_PREFIX = "screen.skyblock_companion.";
+    private static final String LEGACY_DYNAMIC_CHAT = "chat.DYNAMIC_POSITION";
+    private static final String CHAT_TABS = "chat.TABS";
     private static final int MAX_LENGTH = 8192;
 
     private record Setting(IntegerSettings.Option option, IntSupplier read, IntConsumer write) {}
@@ -86,7 +87,11 @@ final class SettingsPreset {
             String key = entry.substring(0, separator);
             String value = entry.substring(separator + 1);
             if (key.equals("favorite") && value.matches("[a-z0-9_.]+")) {
-                favoriteKeys.add(FAVORITE_PREFIX + value);
+                String favorite = FAVORITE_PREFIX + value;
+                if (!favorite.equals(SettingFavorites.REMOVED_DYNAMIC_CHAT_FAVORITE)) favoriteKeys.add(favorite);
+                continue;
+            }
+            if (key.equals(LEGACY_DYNAMIC_CHAT) && (value.equals("0") || value.equals("1")) && seen.add(key)) {
                 continue;
             }
             Setting setting = settings.get(key);
@@ -98,6 +103,9 @@ final class SettingsPreset {
                 throw new IllegalArgumentException("Preset value out of range");
             }
             changes.add(() -> setting.write().accept(number));
+        }
+        if (seen.remove(LEGACY_DYNAMIC_CHAT) && seen.add(CHAT_TABS)) {
+            changes.add(() -> settings.get(CHAT_TABS).write().accept(ChatCopyOption.TABS.defaultValue()));
         }
         if (seen.size() != settings.size()) {
             throw new IllegalArgumentException("Preset settings do not match this Vellum version");

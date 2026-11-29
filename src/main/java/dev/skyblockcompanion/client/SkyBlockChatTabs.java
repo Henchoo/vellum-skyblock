@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.client;
 
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chattabs.ChatChannel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -19,8 +20,7 @@ public final class SkyBlockChatTabs {
     public static void update(Minecraft client) {
         var current = client.getConnection();
         var server = current == null ? null : current.getServerData();
-        var sidebar = server == null || client.level == null ? null
-                : client.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+        var sidebar = server == null || !ChatCopyOption.TABS.enabled() ? null : sidebar(client);
         boolean available = sidebar != null && ChatChannel.isSkyBlock(
                 ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString());
         if (current == connection && available == enabled) return;

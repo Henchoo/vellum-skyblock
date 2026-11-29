@@ -98,11 +98,6 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     @ModifyConstant(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             constant = @Constant(intValue = 40))
     private int vellum$hudMargin(int margin) {
-        if (SkyBlockChatTabs.enabled()) margin += 18;
-        if (!ChatCopyOption.DYNAMIC_POSITION.enabled()) return margin;
-        var player = minecraft.player;
-        if (player == null || player.gameMode() == null || !player.gameMode().isSurvival()) return margin;
-        int rows = (int) Math.ceil((player.getMaxHealth() + player.getAbsorptionAmount()) / 20.0);
-        return margin + (player.getArmorValue() > 0 ? 10 : 0) + Math.max(0, rows - 1) * Math.max(3, 12 - rows);
+        return SkyBlockChatTabs.enabled() ? margin + 18 : margin;
     }
 }

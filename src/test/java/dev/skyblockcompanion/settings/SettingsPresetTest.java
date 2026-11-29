@@ -68,6 +68,7 @@ class SettingsPresetTest {
         sender.scales.set(ModelScales.Target.SELF, 135);
         sender.items.set(HeldItemOption.YAW, -70);
         sender.chat.set(ChatCopyOption.DUPLICATE_DISTANCE, 27);
+        sender.chat.set(ChatCopyOption.TABS, 0);
         sender.favorites.toggle(SCALE_FAVORITE);
 
         Path recipientPath = directory.resolve("recipient");
@@ -83,9 +84,24 @@ class SettingsPresetTest {
         assertEquals(135, reloaded.scales.get(ModelScales.Target.SELF));
         assertEquals(-70, reloaded.items.get(HeldItemOption.YAW));
         assertEquals(27, reloaded.chat.get(ChatCopyOption.DUPLICATE_DISTANCE));
+        assertEquals(0, reloaded.chat.get(ChatCopyOption.TABS));
         assertTrue(reloaded.favorites.contains(SCALE_FAVORITE));
         assertFalse(reloaded.favorites.contains(CHAT_FAVORITE));
         assertEquals(code, reloaded.preset.copyCode());
+    }
+
+    @Test
+    void loadsLegacyPresetWithDynamicPosition(@TempDir Path directory) {
+        var profile = new Profile(directory);
+        profile.chat.set(ChatCopyOption.TABS, 0);
+        String payload = new String(Base64.getUrlDecoder().decode(profile.preset.copyCode().substring("VELLUM1:".length())),
+                StandardCharsets.UTF_8);
+        String legacy = payload.replace("chat.TABS=0", "chat.DYNAMIC_POSITION=1")
+                + "favorite=chat.dynamic_position\n";
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(legacy.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(1, profile.chat.get(ChatCopyOption.TABS));
+        assertFalse(profile.favorites.hasFavorites());
     }
 
     @Test

@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class SettingFavorites {
+    static final String REMOVED_DYNAMIC_CHAT_FAVORITE = "screen.skyblock_companion.chat.dynamic_position";
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SettingFavorites.class);
     private final Path path;
     private final Set<String> keys = new TreeSet<>();
@@ -21,6 +23,7 @@ public final class SettingFavorites {
         if (Files.exists(this.path)) {
             try {
                 keys.addAll(Files.readAllLines(this.path));
+                dirty = keys.remove(REMOVED_DYNAMIC_CHAT_FAVORITE);
             } catch (IOException exception) {
                 LOGGER.warn("Could not read favorite settings from {}", this.path, exception);
             }

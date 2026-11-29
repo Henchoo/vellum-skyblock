@@ -16,8 +16,6 @@ import java.io.IOException;
 import java.util.Locale;
 
 public final class SettingsScreen extends SliderSettingsScreen {
-    private static final Component PLAYER_SIZING = Component.translatable("screen.skyblock_companion.settings.player_sizing");
-    private static final Component HELD_ITEM = Component.translatable("screen.skyblock_companion.held_item");
     private final ModelScales scales = SkyBlockCompanionClient.modelScales();
     private final IntegerSettings<HeldItemOption> heldItems = SkyBlockCompanionClient.heldItemSettings();
 
@@ -33,27 +31,29 @@ public final class SettingsScreen extends SliderSettingsScreen {
         int left = (width - buttonWidth) / 2;
         LinearLayout options = LinearLayout.vertical().spacing(2);
         options.defaultCellSetting().alignHorizontallyCenter();
-        options.addChild(new StringWidget(PLAYER_SIZING, font), settings -> settings.paddingBottom(3));
+        addHeading(options, "screen.skyblock_companion.settings.player_sizing", 0);
         for (Target target : Target.values()) {
             String key = "screen.skyblock_companion.settings.scale." + target.name().toLowerCase(Locale.ROOT);
             options.addChild(sliderRow(buttonWidth, key, target, scales.get(target), value -> scales.set(target, value)));
         }
 
-        options.addChild(new StringWidget(HELD_ITEM, font), settings -> settings.paddingTop(6).paddingBottom(3));
-        for (HeldItemOption option : HeldItemOption.values()) {
-            String key = "screen.skyblock_companion.held_item." + option.name().toLowerCase(Locale.ROOT);
-            if (option == HeldItemOption.IGNORE_HASTE) {
-                options.addChild(CycleButton.onOffBuilder(heldItems.get(option) == 1)
-                        .create(0, 0, buttonWidth, 20, Component.translatable(key),
-                                (button, enabled) -> heldItems.set(option, enabled ? 1 : 0)));
-                continue;
-            }
-            options.addChild(sliderRow(buttonWidth, key, option, heldItems.get(option), value -> heldItems.set(option, value)));
-        }
+        addHeading(options, "screen.skyblock_companion.held_item.rotation", 8);
+        addHeldItemSliders(options, buttonWidth, HeldItemOption.ROLL, HeldItemOption.YAW, HeldItemOption.PITCH);
+
+        addHeading(options, "screen.skyblock_companion.held_item.size_and_position", 8);
+        addHeldItemSliders(options, buttonWidth,
+                HeldItemOption.SCALE, HeldItemOption.X, HeldItemOption.Y, HeldItemOption.Z);
+
+        addHeading(options, "screen.skyblock_companion.held_item.swing", 8);
+        addHeldItemSliders(options, buttonWidth, HeldItemOption.SWING_SPEED);
+        options.addChild(CycleButton.onOffBuilder(heldItems.get(HeldItemOption.IGNORE_HASTE) == 1)
+                .create(0, 0, buttonWidth, 20, Component.translatable("screen.skyblock_companion.held_item.ignore_haste"),
+                        (button, enabled) -> heldItems.set(HeldItemOption.IGNORE_HASTE, enabled ? 1 : 0)));
+
+        addHeading(options, "screen.skyblock_companion.chat", 8);
         options.addChild(CycleButton.onOffBuilder(chatCopy.get(ChatCopyOption.CTRL_CLICK_COPY) == 1)
                 .create(0, 0, buttonWidth, 20, Component.translatable("screen.skyblock_companion.chat.ctrl_click_copy"),
-                        (button, enabled) -> chatCopy.set(ChatCopyOption.CTRL_CLICK_COPY, enabled ? 1 : 0)),
-                settings -> settings.paddingTop(6));
+                        (button, enabled) -> chatCopy.set(ChatCopyOption.CTRL_CLICK_COPY, enabled ? 1 : 0)));
 
         int contentTop = 27;
         int contentHeight = Math.max(1, height - 45 - contentTop);
@@ -64,6 +64,18 @@ public final class SettingsScreen extends SliderSettingsScreen {
         scrollable.setY(contentTop + (contentHeight - scrollable.getHeight()) / 2);
         scrollable.visitWidgets(this::addRenderableWidget);
         addDoneButton(left, buttonWidth);
+    }
+
+    private void addHeading(LinearLayout options, String key, int topPadding) {
+        options.addChild(new StringWidget(Component.translatable(key), font),
+                settings -> settings.paddingTop(topPadding).paddingBottom(3));
+    }
+
+    private void addHeldItemSliders(LinearLayout options, int width, HeldItemOption... group) {
+        for (HeldItemOption option : group) {
+            String key = "screen.skyblock_companion.held_item." + option.name().toLowerCase(Locale.ROOT);
+            options.addChild(sliderRow(width, key, option, heldItems.get(option), value -> heldItems.set(option, value)));
+        }
     }
 
     @Override

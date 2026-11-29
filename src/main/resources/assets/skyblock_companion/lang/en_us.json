@@ -5,7 +5,9 @@
   "screen.skyblock_companion.settings.scale.self": "My player model: %s%%",
   "screen.skyblock_companion.settings.scale.players": "Other players: %s%%",
   "screen.skyblock_companion.settings.scale.npcs": "NPCs: %s%%",
-  "screen.skyblock_companion.held_item": "Held Item",
+  "screen.skyblock_companion.held_item.rotation": "Held Item Rotation",
+  "screen.skyblock_companion.held_item.size_and_position": "Held Item Size and Position",
+  "screen.skyblock_companion.held_item.swing": "Held Item Swing",
   "screen.skyblock_companion.held_item.roll": "Roll: %s°",
   "screen.skyblock_companion.held_item.yaw": "Yaw: %s°",
   "screen.skyblock_companion.held_item.pitch": "Pitch: %s°",
@@ -15,6 +17,7 @@
   "screen.skyblock_companion.held_item.z": "Depth offset: %s",
   "screen.skyblock_companion.held_item.swing_speed": "Swing speed: %s%%",
   "screen.skyblock_companion.held_item.ignore_haste": "Ignore Haste",
+  "screen.skyblock_companion.chat": "Chat",
   "screen.skyblock_companion.chat.ctrl_click_copy": "Ctrl-Click to Copy Chat",
   "screen.skyblock_companion.settings.reset": "Reset",
   "screen.skyblock_companion.settings.save_failed": "Could not save settings. Try again."

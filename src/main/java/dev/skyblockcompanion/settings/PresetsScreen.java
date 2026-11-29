@@ -12,8 +12,15 @@ import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import org.lwjgl.glfw.GLFW;
+
+import static dev.skyblockcompanion.settings.PresetLoadPopupLayout.BUTTON_HEIGHT;
+import static dev.skyblockcompanion.settings.PresetLoadPopupLayout.PADDING;
 
 import java.io.IOException;
 import java.util.List;
@@ -34,6 +41,14 @@ final class PresetsScreen extends Screen {
     private String pastedCode;
     private String pastedName = "";
     private Component status = Component.empty();
+    private LoadPopup loadPopup;
+
+    private record LoadPopup(int x, int y, int width, PresetLoadPopupLayout layout, Component title,
+                             List<FormattedCharSequence> message, Button load, Button cancel) {
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + layout.height();
+        }
+    }
 
     PresetsScreen(SettingsScreen parent, SettingsPreset preset, SavedPresets saved) {
         super(label("presets"));
@@ -44,6 +59,7 @@ final class PresetsScreen extends Screen {
 
     @Override
     protected void init() {
+        loadPopup = null;
         if (pane != null) {
             listScroll = pane.scrollAmount();
         }
@@ -116,7 +132,8 @@ final class PresetsScreen extends Screen {
     private FrameLayout presetRow(Component name, String code, Runnable delete) {
         int actionWidth = Math.min(60, panelWidth / 5);
         var actions = LinearLayout.horizontal().spacing(4);
-        actions.addChild(action("load_preset", actionWidth, () -> load(code)));
+        actions.addChild(Button.builder(label("load_preset"), button -> confirmLoad(button, name, code))
+                .size(actionWidth, 20).build());
         actions.addChild(action("copy_saved_preset", actionWidth, () -> copy(code)));
         if (delete != null) {
             actions.addChild(action("delete_preset", actionWidth, delete));
@@ -165,13 +182,78 @@ final class PresetsScreen extends Screen {
         }
     }
 
-    private void load(String code) {
+    private void confirmLoad(Button anchor, Component name, String code) {
         Runnable apply = parse(code);
-        if (apply != null) {
+        if (apply == null) {
+            return;
+        }
+        int popupWidth = Math.min(220, width - 2 * PADDING);
+        int contentWidth = popupWidth - 2 * PADDING;
+        var message = font.split(label("preset_load_confirm"), contentWidth);
+        var layout = new PresetLoadPopupLayout(font.lineHeight, message.size());
+        int popupHeight = layout.height();
+        int anchorY = anchor.getY();
+        int leftOfAnchor = anchor.getX() - popupWidth - 4;
+        int x = Math.clamp(anchor.getX(), PADDING, width - popupWidth - PADDING);
+        int y = anchorY + anchor.getHeight() + 4;
+        if (leftOfAnchor >= PADDING) {
+            x = leftOfAnchor;
+            y = anchorY;
+        } else if (y + popupHeight > height - PADDING) {
+            y = anchorY - popupHeight - 4;
+        }
+        y = Math.clamp(y, PADDING, Math.max(PADDING, height - popupHeight - PADDING));
+        int buttonY = y + layout.buttonsY();
+        int buttonWidth = (contentWidth - 4) / 2;
+        var load = Button.builder(label("load_preset"), button -> {
+            loadPopup = null;
             apply.run();
             parent.presetApplied();
             onClose();
+        }).bounds(x + PADDING, buttonY, buttonWidth, BUTTON_HEIGHT).build();
+        var cancel = Button.builder(CommonComponents.GUI_CANCEL, button -> loadPopup = null)
+                .bounds(x + popupWidth - PADDING - buttonWidth, buttonY, buttonWidth, BUTTON_HEIGHT).build();
+        loadPopup = new LoadPopup(x, y, popupWidth, layout,
+                Component.translatable(KEY + "preset_load_title", name), message, load, cancel);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        var popup = loadPopup;
+        if (popup == null) {
+            return super.mouseClicked(event, doubleClick);
         }
+        if (!popup.contains(event.x(), event.y())) {
+            loadPopup = null;
+        } else if (!popup.load().mouseClicked(event, doubleClick)) {
+            popup.cancel().mouseClicked(event, doubleClick);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        return loadPopup != null || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        var popup = loadPopup;
+        if (popup == null) {
+            return super.keyPressed(event);
+        }
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            loadPopup = null;
+        } else if (event.key() == GLFW.GLFW_KEY_TAB) {
+            boolean focusLoad = popup.cancel().isFocused() || !popup.load().isFocused() && !event.hasShiftDown();
+            popup.load().setFocused(focusLoad);
+            popup.cancel().setFocused(!focusLoad);
+        } else if (popup.load().isFocused()) {
+            popup.load().keyPressed(event);
+        } else if (popup.cancel().isFocused()) {
+            popup.cancel().keyPressed(event);
+        }
+        return true;
     }
 
     private Runnable parse(String code) {
@@ -242,7 +324,8 @@ final class PresetsScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        var popup = loadPopup;
+        super.extractRenderState(graphics, popup == null ? mouseX : -1, popup == null ? mouseY : -1, delta);
         if (pastedCode != null) {
             int top = (height - PROMPT_HEIGHT) / 2;
             graphics.centeredText(font, label("name_pasted_preset").copy().withStyle(ChatFormatting.BOLD),
@@ -254,5 +337,21 @@ final class PresetsScreen extends Screen {
         graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, SliderSettingsScreen.TEXT);
         graphics.text(font, font.plainSubstrByWidth(status.getString(), Math.max(0, width - 3 * INSET - 64)),
                 INSET, height - 19, SliderSettingsScreen.TEXT);
+        if (popup != null) {
+            graphics.nextStratum();
+            int x = popup.x();
+            int y = popup.y();
+            var layout = popup.layout();
+            graphics.fill(x, y, x + popup.width(), y + layout.height(), 0xFF634539);
+            graphics.fill(x + 1, y + 1, x + popup.width() - 1, y + layout.height() - 1, 0xFF2A2422);
+            int textX = x + PADDING;
+            graphics.text(font, font.plainSubstrByWidth(popup.title().getString(), popup.width() - 2 * PADDING),
+                    textX, y + layout.titleY(), SliderSettingsScreen.TEXT);
+            for (int i = 0; i < popup.message().size(); i++) {
+                graphics.text(font, popup.message().get(i), textX, y + layout.messageLineY(i), SliderSettingsScreen.TEXT);
+            }
+            popup.load().extractRenderState(graphics, mouseX, mouseY, delta);
+            popup.cancel().extractRenderState(graphics, mouseX, mouseY, delta);
+        }
     }
 }

@@ -59,6 +59,8 @@
   "screen.skyblock_companion.settings.save_pasted_preset": "Save Preset",
   "screen.skyblock_companion.settings.copy_current_preset": "Copy Current",
   "screen.skyblock_companion.settings.load_preset": "Load",
+  "screen.skyblock_companion.settings.preset_load_title": "Load preset “%s”?",
+  "screen.skyblock_companion.settings.preset_load_confirm": "Replaces settings and favorites. Cancel to use Save Current first.",
   "screen.skyblock_companion.settings.delete_preset": "Delete",
   "screen.skyblock_companion.settings.preset_delete_confirm": "Delete the saved preset “%s”?",
   "screen.skyblock_companion.settings.preset_saved": "Preset saved.",

@@ -5,22 +5,76 @@ import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.modelscale.ModelScales;
 import dev.skyblockcompanion.modelscale.ModelScales.Target;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractScrollArea;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.ScrollableLayout;
-import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.layouts.FrameLayout;
+import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.layouts.SpacerElement;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public final class SettingsScreen extends SliderSettingsScreen {
-    private final java.util.List<Runnable> refreshControls = new java.util.ArrayList<>();
+    private static final String SETTINGS = "screen.skyblock_companion.settings.";
+    private static final String HELD_ITEM = "screen.skyblock_companion.held_item.";
+    private static final String CHAT = "screen.skyblock_companion.chat";
+    private static final int INSET = 12;
+    private static final int CONTENT_TOP = 36;
+
+    private enum Section {
+        PLAYER(SETTINGS + "player_sizing", ChatCopyOption.PLAYER_SIZING),
+        ROTATION(HELD_ITEM + "rotation", ChatCopyOption.ITEM_ROTATION),
+        TRANSFORM(HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
+        SWING(HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
+        CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT);
+
+        private final String labelKey;
+        private final ChatCopyOption master;
+
+        Section(String labelKey, ChatCopyOption master) {
+            this.labelKey = labelKey;
+            this.master = master;
+        }
+
+        private Component label() {
+            return Component.translatable(labelKey);
+        }
+
+        private boolean heldItem() {
+            return this == ROTATION || this == TRANSFORM || this == SWING;
+        }
+    }
+
     private final ModelScales scales = SkyBlockCompanionClient.modelScales();
     private final IntegerSettings<HeldItemOption> heldItems = SkyBlockCompanionClient.heldItemSettings();
-
     private final IntegerSettings<ChatCopyOption> chatCopy = SkyBlockCompanionClient.chatCopySettings();
+    private final EnumMap<Section, LinearLayout> sections = new EnumMap<>(Section.class);
+    private final List<FrameLayout> rows = new ArrayList<>();
+    private final List<Runnable> refreshControls = new ArrayList<>();
+    private EditBox search;
+    private AbstractScrollArea pane;
+    private String query = "";
+    private int sidebarWidth;
+    private int contentLeft;
+    private int rowWidth;
+    private int controlWidth;
+    private int contentHeight;
+    private int heldItemLabelY;
 
     public SettingsScreen(Screen parent) {
         super(parent, Component.translatable("screen.skyblock_companion.settings"));
@@ -28,89 +82,257 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     @Override
     protected void init() {
-        refreshControls.clear();
-        int buttonWidth = Math.min(200, width - 28);
-        int left = (width - buttonWidth) / 2;
-        LinearLayout options = LinearLayout.vertical().spacing(2);
-        options.defaultCellSetting().alignHorizontallyCenter();
-        LinearLayout sizing = section(options, "screen.skyblock_companion.settings.player_sizing", ChatCopyOption.PLAYER_SIZING, 0);
-        for (Target target : Target.values()) {
-            String key = "screen.skyblock_companion.settings.scale." + target.name().toLowerCase(Locale.ROOT);
-            sizing.addChild(sliderRow(buttonWidth, key, target, scales.get(target), value -> scales.set(target, value)));
+        double previousScroll = pane == null ? 0 : pane.scrollAmount();
+        pane = null;
+        sidebarWidth = Math.clamp(width / 4, 114, 164);
+        contentLeft = sidebarWidth + INSET;
+        rowWidth = Math.max(1, Math.min(720, width - contentLeft - INSET - 12));
+        controlWidth = Math.min(Math.max(1, rowWidth - 12), Math.clamp(rowWidth * 2 / 5, 82, 210));
+        contentHeight = Math.max(1, height - CONTENT_TOP - 34);
+        int navigationWidth = sidebarWidth - 2 * INSET;
+        Component searchLabel = Component.translatable(SETTINGS + "search");
+        search = addRenderableWidget(new EditBox(font, INSET, CONTENT_TOP, navigationWidth, 20, searchLabel));
+        search.setHint(searchLabel);
+        search.setValue(query);
+        search.setResponder(value -> {
+            query = value;
+            rebuildOptions();
+        });
+
+        int y = CONTENT_TOP + 26;
+        int step = Math.clamp((height - y - 42) / 6, 12, 22);
+        for (Section section : Section.values()) {
+            if (section == Section.ROTATION) {
+                heldItemLabelY = y + (step - font.lineHeight) / 2;
+                y += step;
+            }
+            int indent = section.heldItem() ? 8 : 0;
+            addRenderableWidget(new SectionLink(INSET + indent, y, navigationWidth - indent, step, section));
+            y += step;
         }
 
-        LinearLayout rotation = section(options, "screen.skyblock_companion.held_item.rotation", ChatCopyOption.ITEM_ROTATION, 8);
-        addHeldItemSliders(rotation, buttonWidth, HeldItemOption.ROLL, HeldItemOption.YAW, HeldItemOption.PITCH);
+        rebuildOptions();
+        pane.setScrollAmount(previousScroll);
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(width - INSET - 64, height - 26, 64, 20)
+                .build());
+    }
 
-        LinearLayout transform = section(options, "screen.skyblock_companion.held_item.size_and_position", ChatCopyOption.ITEM_TRANSFORM, 8);
-        addHeldItemSliders(transform, buttonWidth,
-                HeldItemOption.SCALE, HeldItemOption.X, HeldItemOption.Y, HeldItemOption.Z);
-
-        LinearLayout swing = section(options, "screen.skyblock_companion.held_item.swing", ChatCopyOption.ITEM_SWING, 8);
-        addHeldItemSliders(swing, buttonWidth, HeldItemOption.SWING_SPEED);
-        swing.addChild(CycleButton.onOffBuilder(heldItems.get(HeldItemOption.IGNORE_HASTE) == 1)
-                .create(0, 0, buttonWidth, 20, Component.translatable("screen.skyblock_companion.held_item.ignore_haste"),
-                        (button, enabled) -> heldItems.set(HeldItemOption.IGNORE_HASTE, enabled ? 1 : 0)));
-
-        LinearLayout chat = section(options, "screen.skyblock_companion.chat", ChatCopyOption.CHAT, 8);
-        for (ChatCopyOption option : ChatCopyOption.values()) {
-            if (option == ChatCopyOption.PLAYER_SIZING || option == ChatCopyOption.ITEM_ROTATION
-                    || option == ChatCopyOption.ITEM_TRANSFORM || option == ChatCopyOption.ITEM_SWING
-                    || option == ChatCopyOption.CHAT) continue;
-            String key = "screen.skyblock_companion.chat." + option.name().toLowerCase(Locale.ROOT);
-            if (option == ChatCopyOption.DUPLICATE_DISTANCE) {
-                var slider = chat.addChild(sliderRow(buttonWidth, key, option, chatCopy.get(option),
-                        value -> chatCopy.set(option, value)));
-                refreshControls.add(() -> slider.visitWidgets(widget -> widget.active = ChatCopyOption.COMPACT_DUPLICATES.enabled()));
-                continue;
+    private void rebuildOptions() {
+        if (pane != null) {
+            if (getFocused() == pane) {
+                clearFocus();
             }
-            var toggle = option == ChatCopyOption.CLOCK_TIME
-                    ? CycleButton.booleanBuilder(Component.literal("Clock time"), Component.literal("Time ago"), option.enabled())
-                    : CycleButton.onOffBuilder(option.enabled());
-            var control = chat.addChild(toggle
-                    .create(0, 0, buttonWidth, 20, Component.translatable(key),
-                            (button, enabled) -> { chatCopy.set(option, enabled ? 1 : 0); refresh(); }));
-            if (option == ChatCopyOption.CLOCK_TIME || option == ChatCopyOption.COPY_TIMESTAMP) {
-                refreshControls.add(() -> control.active = ChatCopyOption.CTRL_CLICK_COPY.enabled());
+            removeWidget(pane);
+        }
+        sections.clear();
+        rows.clear();
+        refreshControls.clear();
+        LinearLayout options = LinearLayout.vertical();
+        options.defaultCellSetting().alignHorizontallyLeft();
+
+        addSection(options, Section.PLAYER, body -> {
+            for (Target target : Target.values()) {
+                Component label = optionLabel(SETTINGS + "scale.", target);
+                if (matches(Section.PLAYER, label)) {
+                    addRow(body, label, sliderControls(controlWidth, label, "%", target, scales.get(target),
+                            value -> scales.set(target, value)), Section.PLAYER.master::enabled);
+                }
             }
+        });
+        addSection(options, Section.ROTATION, body -> addHeldItemSliders(body, Section.ROTATION,
+                "°", HeldItemOption.ROLL, HeldItemOption.YAW, HeldItemOption.PITCH));
+        addSection(options, Section.TRANSFORM, body -> {
+            addHeldItemSliders(body, Section.TRANSFORM, "%", HeldItemOption.SCALE);
+            addHeldItemSliders(body, Section.TRANSFORM, "", HeldItemOption.X, HeldItemOption.Y, HeldItemOption.Z);
+        });
+        addSection(options, Section.SWING, body -> {
+            addHeldItemSliders(body, Section.SWING, "%", HeldItemOption.SWING_SPEED);
+            HeldItemOption option = HeldItemOption.IGNORE_HASTE;
+            Component label = optionLabel(HELD_ITEM, option);
+            if (matches(Section.SWING, label)) {
+                addRow(body, label, toggle(label, CycleButton.onOffBuilder(heldItems.get(option) == 1),
+                        enabled -> heldItems.set(option, enabled ? 1 : 0)), Section.SWING.master::enabled);
+            }
+        });
+        addSection(options, Section.CHAT, this::addChatOptions);
+
+        if (sections.isEmpty()) {
+            options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
+        } else if (query.isBlank()) {
+            // Give the last section enough room to reach the top when selected in the sidebar.
+            var last = sections.get(Section.CHAT);
+            last.arrangeElements();
+            options.addChild(SpacerElement.height(Math.max(0, contentHeight - last.getHeight() - 8)));
         }
 
         refresh();
-        int contentTop = 27;
-        int contentHeight = Math.max(1, height - 45 - contentTop);
-        ScrollableLayout scrollable = new ScrollableLayout(minecraft, options, contentHeight);
+        ScrollableLayout scrollable = new ScrollableLayout(minecraft, options, contentHeight,
+                ScrollableLayout.ReserveStrategy.RIGHT);
         scrollable.arrangeElements();
-        scrollable.setMaxHeight(contentHeight);
-        scrollable.setX((width - scrollable.getWidth()) / 2);
-        scrollable.setY(contentTop + (contentHeight - scrollable.getHeight()) / 2);
-        scrollable.visitWidgets(this::addRenderableWidget);
-        addDoneButton(left, buttonWidth);
+        scrollable.setX(contentLeft);
+        scrollable.setY(CONTENT_TOP);
+        scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
     }
 
-    private LinearLayout section(LinearLayout options, String key, ChatCopyOption master, int topPadding) {
-        var heading = LinearLayout.horizontal().spacing(6);
-        heading.defaultCellSetting().alignVerticallyMiddle();
-        heading.addChild(new StringWidget(Component.translatable(key), font));
-        heading.addChild(CycleButton.onOffBuilder(master.enabled()).displayOnlyValue()
-                .create(0, 0, 36, 20, Component.translatable(key), (button, enabled) -> {
-                    chatCopy.set(master, enabled ? 1 : 0);
+    private void addSection(LinearLayout options, Section section, Consumer<LinearLayout> populate) {
+        LinearLayout body = LinearLayout.vertical();
+        int previousRows = rows.size();
+        populate.accept(body);
+        if (rows.size() != previousRows) {
+            LinearLayout group = LinearLayout.vertical();
+            Component heading = section.label().copy().withStyle(ChatFormatting.BOLD);
+            var master = toggle(section.label(), CycleButton.onOffBuilder(section.master.enabled()),
+                    enabled -> chatCopy.set(section.master, enabled ? 1 : 0));
+            group.addChild(rowLayout(heading, master, COPPER));
+            group.addChild(body);
+            options.addChild(group, cell -> cell.paddingBottom(8));
+            sections.put(section, group);
+        }
+    }
+
+    private void addHeldItemSliders(LinearLayout body, Section section, String unit, HeldItemOption... group) {
+        for (HeldItemOption option : group) {
+            Component label = optionLabel(HELD_ITEM, option);
+            if (matches(section, label)) {
+                addRow(body, label, sliderControls(controlWidth, label, unit, option, heldItems.get(option),
+                        value -> heldItems.set(option, value)), section.master::enabled);
+            }
+        }
+    }
+
+    private void addChatOptions(LinearLayout body) {
+        for (ChatCopyOption option : ChatCopyOption.values()) {
+            if (isSectionMaster(option)) {
+                continue;
+            }
+            Component label = optionLabel(CHAT + ".", option);
+            if (!matches(Section.CHAT, label)) {
+                continue;
+            }
+            switch (option) {
+                case DUPLICATE_DISTANCE -> addRow(body, label,
+                        sliderControls(controlWidth, label, "", option, chatCopy.get(option),
+                                value -> chatCopy.set(option, value)),
+                        () -> Section.CHAT.master.enabled() && ChatCopyOption.COMPACT_DUPLICATES.enabled());
+                default -> {
+                    var builder = option == ChatCopyOption.CLOCK_TIME
+                            ? CycleButton.booleanBuilder(Component.translatable(SETTINGS + "clock_time"),
+                                    Component.translatable(SETTINGS + "time_ago"), option.enabled())
+                            : CycleButton.onOffBuilder(option.enabled());
+                    addRow(body, label, toggle(label, builder, enabled -> chatCopy.set(option, enabled ? 1 : 0)),
+                            () -> Section.CHAT.master.enabled() && switch (option) {
+                                case CLOCK_TIME, COPY_TIMESTAMP -> ChatCopyOption.CTRL_CLICK_COPY.enabled();
+                                default -> true;
+                            });
+                }
+            }
+        }
+    }
+
+    private static boolean isSectionMaster(ChatCopyOption option) {
+        return switch (option) {
+            case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT -> true;
+            default -> false;
+        };
+    }
+
+    private static Component optionLabel(String prefix, Enum<?> option) {
+        return Component.translatable(prefix + option.name().toLowerCase(Locale.ROOT));
+    }
+
+    private boolean matches(Section section, Component label) {
+        String term = query.strip().toLowerCase(Locale.ROOT);
+        return contains(label, term) || contains(section.label(), term)
+                || section.heldItem() && contains(Component.translatable(SETTINGS + "held_item"), term);
+    }
+
+    private static boolean contains(Component label, String term) {
+        return label.getString().toLowerCase(Locale.ROOT).contains(term);
+    }
+
+    private CycleButton<Boolean> toggle(Component label, CycleButton.Builder<Boolean> builder,
+                                        Consumer<Boolean> update) {
+        return builder.displayOnlyValue().create(0, 0, Math.min(controlWidth, 82), 20, label,
+                (button, enabled) -> {
+                    update.accept(enabled);
                     refresh();
-                }));
-        options.addChild(heading, cell -> cell.paddingTop(topPadding).paddingBottom(3));
-        var body = LinearLayout.vertical().spacing(2);
-        options.addChild(body);
-        refreshControls.add(() -> body.visitWidgets(widget -> widget.active = master.enabled()));
-        return body;
+                    queueAutosave();
+                });
+    }
+
+    private void addRow(LinearLayout body, Component label, LayoutElement control,
+                        BooleanSupplier enabled) {
+        FrameLayout row = body.addChild(rowLayout(label, control, TEXT));
+        rows.add(row);
+        refreshControls.add(() -> control.visitWidgets(widget -> widget.active = enabled.getAsBoolean()));
+    }
+
+    private FrameLayout rowLayout(Component title, LayoutElement control, int color) {
+        FrameLayout frame = new FrameLayout(rowWidth, 26);
+        int labelWidth = rowWidth - controlWidth - 18;
+        if (labelWidth < 76) {
+            var stack = LinearLayout.vertical().spacing(4);
+            stack.addChild(label(title, rowWidth - 12, color));
+            stack.addChild(control);
+            frame.addChild(stack, cell -> cell.padding(6).alignHorizontallyLeft());
+        } else {
+            frame.addChild(label(title, labelWidth, color), cell -> cell.paddingLeft(6).alignHorizontallyLeft());
+            frame.addChild(control, cell -> cell.paddingRight(6).alignHorizontallyRight());
+        }
+        return frame;
+    }
+
+    private MultiLineTextWidget label(Component text, int width, int color) {
+        return new MultiLineTextWidget(text.copy().withColor(color), font).setMaxWidth(Math.max(1, width));
     }
 
     private void refresh() {
         refreshControls.forEach(Runnable::run);
     }
 
-    private void addHeldItemSliders(LinearLayout options, int width, HeldItemOption... group) {
-        for (HeldItemOption option : group) {
-            String key = "screen.skyblock_companion.held_item." + option.name().toLowerCase(Locale.ROOT);
-            options.addChild(sliderRow(width, key, option, heldItems.get(option), value -> heldItems.set(option, value)));
+    private void jumpTo(Section section) {
+        if (!query.isEmpty()) {
+            search.setValue("");
+        }
+        pane.setScrollAmount((int) pane.scrollAmount() + sections.get(section).getY() - CONTENT_TOP);
+    }
+
+    private Section currentSection() {
+        Section current = Section.PLAYER;
+        for (var entry : sections.entrySet()) {
+            if (entry.getValue().getY() <= CONTENT_TOP) {
+                current = entry.getKey();
+            }
+        }
+        return current;
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        graphics.fillGradient(0, 0, width, height, 0xE8241F1D, 0xF2191717);
+        graphics.fill(0, 0, sidebarWidth, height, 0xAC181414);
+        graphics.fill(sidebarWidth, CONTENT_TOP, sidebarWidth + 1, height - 34, 0xFF493831);
+        graphics.fill(0, height - 30, width, height, 0xCC171313);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, TEXT);
+        graphics.text(font, Component.translatable(SETTINGS + "held_item"), INSET + 4, heldItemLabelY, MUTED);
+        graphics.enableScissor(contentLeft, CONTENT_TOP, width, CONTENT_TOP + contentHeight);
+        for (var group : sections.values()) {
+            int y = group.getY();
+            graphics.fill(contentLeft, y, contentLeft + rowWidth, y + group.getHeight(), 0x752A2422);
+            graphics.fill(contentLeft, y, contentLeft + 2, y + group.getHeight(), 0xFF634539);
+        }
+        for (FrameLayout row : rows) {
+            graphics.fill(contentLeft + 6, row.getY(), contentLeft + rowWidth - 6, row.getY() + 1, 0xFF473834);
+        }
+        graphics.disableScissor();
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        if (hasSaveFailure()) {
+            graphics.text(font, Component.translatable(SETTINGS + "save_failed"), INSET, height - 19, 0xFFFF8B81);
         }
     }
 
@@ -119,5 +341,29 @@ public final class SettingsScreen extends SliderSettingsScreen {
         scales.save();
         heldItems.save();
         chatCopy.save();
+    }
+
+    private final class SectionLink extends Button {
+        private final Section section;
+
+        private SectionLink(int x, int y, int width, int height, Section section) {
+            super(x, y, width, height, section.label(), button -> jumpTo(section), DEFAULT_NARRATION);
+            this.section = section;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+            boolean selected = query.isBlank() && section == currentSection();
+            boolean focused = isHoveredOrFocused();
+            int x = getX();
+            int y = getY();
+            if (selected || focused) {
+                graphics.fill(x, y, x + getWidth(), y + getHeight(), selected ? 0xFF53372E : 0xFF392E2A);
+                graphics.fill(x, y, x + 2, y + getHeight(), selected ? COPPER : MUTED);
+            }
+            var text = font.plainSubstrByWidth(getMessage().getString(), getWidth() - 9);
+            graphics.text(font, text, x + 4, y + (getHeight() - font.lineHeight) / 2,
+                    selected ? COPPER : focused ? TEXT : MUTED);
+        }
     }
 }

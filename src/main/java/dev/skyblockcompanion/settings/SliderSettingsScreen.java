@@ -5,7 +5,6 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,8 +13,15 @@ import java.io.IOException;
 import java.util.function.IntConsumer;
 
 abstract class SliderSettingsScreen extends Screen {
+    protected static final int TEXT = 0xFFF3E6D6;
+    protected static final int MUTED = 0xFFBEAA98;
+    protected static final int COPPER = 0xFFE1A17D;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SliderSettingsScreen.class);
+    private static final int AUTOSAVE_DELAY_TICKS = 5;
+    private static final int RETRY_DELAY_TICKS = 100;
     private final Screen parent;
+    private int ticksUntilSave;
     private boolean saveFailed;
 
     SliderSettingsScreen(Screen parent, Component title) {
@@ -23,13 +29,12 @@ abstract class SliderSettingsScreen extends Screen {
         this.parent = parent;
     }
 
-    protected final LinearLayout sliderRow(int width, String key, IntegerSettings.Option option,
-                                   int initialValue, IntConsumer update) {
+    protected final LinearLayout sliderControls(int width, Component label, String unit,
+                                                IntegerSettings.Option option, int initialValue, IntConsumer update) {
         Component resetLabel = Component.translatable("screen.skyblock_companion.settings.reset");
-        int resetWidth = font.width(resetLabel) + 16;
-        int sliderWidth = width - resetWidth - 4;
+        int resetWidth = Math.min(width / 2, font.width(resetLabel) + 10);
         LinearLayout row = LinearLayout.horizontal().spacing(4);
-        SettingSlider slider = row.addChild(new SettingSlider(0, 0, sliderWidth, key, option,
+        SettingSlider slider = row.addChild(new SettingSlider(width - resetWidth - 4, label, unit, option,
                 initialValue, update));
         row.addChild(Button.builder(resetLabel, button -> slider.reset())
                 .size(resetWidth, AbstractSliderButton.DEFAULT_HEIGHT)
@@ -37,36 +42,50 @@ abstract class SliderSettingsScreen extends Screen {
         return row;
     }
 
-    protected final void addDoneButton(int x, int width) {
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(x, height - 30, width, 20)
-                .build());
+    protected final void queueAutosave() {
+        if (ticksUntilSave == 0 || (saveFailed && ticksUntilSave > AUTOSAVE_DELAY_TICKS)) {
+            ticksUntilSave = AUTOSAVE_DELAY_TICKS;
+        }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(font, title, width / 2, 12, 0xFFFFFFFF);
-        if (saveFailed) {
-            graphics.centeredText(font, Component.translatable("screen.skyblock_companion.settings.save_failed"),
-                    width / 2, height - 43, 0xFFFF6666);
+    public void tick() {
+        if (ticksUntilSave > 0 && --ticksUntilSave == 0) {
+            save();
         }
     }
 
     @Override
     public final void onClose() {
-        if (save()) {
+        if (flush()) {
             minecraft.gui.setScreen(parent);
         }
     }
 
-    protected final boolean save() {
+    @Override
+    public void removed() {
+        flush();
+    }
+
+    protected final boolean hasSaveFailure() {
+        return saveFailed;
+    }
+
+    private boolean flush() {
+        return ticksUntilSave == 0 || save();
+    }
+
+    private boolean save() {
         try {
             saveSettings();
+            ticksUntilSave = 0;
             saveFailed = false;
             return true;
         } catch (IOException exception) {
-            LOGGER.warn("Could not save settings for {}", title.getString(), exception);
+            if (!saveFailed) {
+                LOGGER.warn("Could not save settings for {}", title.getString(), exception);
+            }
+            ticksUntilSave = RETRY_DELAY_TICKS;
             saveFailed = true;
             return false;
         }
@@ -74,17 +93,21 @@ abstract class SliderSettingsScreen extends Screen {
 
     protected abstract void saveSettings() throws IOException;
 
-    private static final class SettingSlider extends AbstractSliderButton {
-        private final String key;
+    private final class SettingSlider extends AbstractSliderButton {
+        private final Component label;
+        private final String unit;
         private final IntegerSettings.Option option;
         private final IntConsumer update;
+        private int appliedValue;
 
-        private SettingSlider(int x, int y, int width, String key, IntegerSettings.Option option,
+        private SettingSlider(int width, Component label, String unit, IntegerSettings.Option option,
                               int initialValue, IntConsumer update) {
-            super(x, y, width, DEFAULT_HEIGHT, Component.empty(), fraction(option, initialValue));
-            this.key = key;
+            super(0, 0, width, DEFAULT_HEIGHT, Component.empty(), fraction(option, initialValue));
+            this.label = label;
+            this.unit = unit;
             this.option = option;
             this.update = update;
+            appliedValue = initialValue;
             updateMessage();
         }
 
@@ -102,12 +125,35 @@ abstract class SliderSettingsScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.translatable(key, currentValue()));
+            setMessage(Component.translatable("screen.skyblock_companion.settings.slider_value",
+                    label, currentValue() + unit));
         }
 
         @Override
         protected void applyValue() {
-            update.accept(currentValue());
+            int current = currentValue();
+            if (current != appliedValue) {
+                update.accept(current);
+                appliedValue = current;
+                queueAutosave();
+            }
+        }
+
+        @Override
+        public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+            int left = getX() + HANDLE_WIDTH / 2;
+            int right = getX() + getWidth() - HANDLE_WIDTH / 2;
+            int y = getY() + 15;
+            int thumb = left + (int) Math.round(value * (right - left));
+            int accent = active ? COPPER : 0xFF786C63;
+            if (active && isHoveredOrFocused()) {
+                graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF3B302C);
+            }
+            graphics.text(font, currentValue() + unit, getX() + 4, getY() + 2, active ? TEXT : MUTED);
+            graphics.fill(left, y, right, y + 2, 0xFF594943);
+            graphics.fill(left, y, thumb, y + 2, accent);
+            graphics.fill(thumb - 2, y - 2, thumb + 2, y + 4, accent);
+            handleCursor(graphics);
         }
     }
 }

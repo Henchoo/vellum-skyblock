@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.client.mixin;
 
+import dev.skyblockcompanion.chatcopy.ChatClipboardText;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chatcopy.ChatMessageHitTest;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
@@ -33,7 +34,7 @@ abstract class ChatScreenMixin {
         Minecraft client = Minecraft.getInstance();
         GuiMessage message = ChatMessageHitTest.find(client, client.gui.hud.getChat(), event.x(), event.y());
         if (message != null) {
-            client.keyboardHandler.setClipboard(message.content().getString());
+            client.keyboardHandler.setClipboard(ChatClipboardText.fromMessage(message.content()));
             callback.setReturnValue(true);
         }
     }

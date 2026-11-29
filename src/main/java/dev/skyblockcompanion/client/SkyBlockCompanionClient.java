@@ -1,10 +1,14 @@
 package dev.skyblockcompanion.client;
 
+import com.mojang.brigadier.Command;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.modelscale.ModelScales;
 import dev.skyblockcompanion.settings.IntegerSettings;
+import dev.skyblockcompanion.settings.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +47,13 @@ public final class SkyBlockCompanionClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
+                dispatcher.register(ClientCommands.literal("vellum").executes(context -> {
+                    var client = context.getSource().getClient();
+                    // Open after chat finishes handling the submitted command.
+                    client.schedule(() -> client.gui.setScreen(new SettingsScreen(null)));
+                    return Command.SINGLE_SUCCESS;
+                })));
         LOGGER.info("Vellum initialized");
     }
 }

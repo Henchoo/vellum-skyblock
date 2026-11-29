@@ -97,9 +97,8 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
 
     @ModifyConstant(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             constant = @Constant(intValue = 40))
-    private int vellum$hudMargin(int margin, ChatComponent.ChatGraphicsAccess graphics,
-                                 int tick, int height, ChatComponent.DisplayMode mode) {
-        if (mode.foreground && SkyBlockChatTabs.enabled()) margin += 18;
+    private int vellum$hudMargin(int margin) {
+        if (SkyBlockChatTabs.enabled()) margin += 18;
         if (!ChatCopyOption.DYNAMIC_POSITION.enabled()) return margin;
         var player = minecraft.player;
         if (player == null || player.gameMode() == null || !player.gameMode().isSurvival()) return margin;

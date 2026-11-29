@@ -34,6 +34,8 @@ public final class BlazeRecap {
     private Long lastKill;
     private long gapTotal;
     private long gaps;
+    private long sessionSpawnTotal;
+    private long sessionSpawns;
     private long sessionFightTotal;
     private long sessionFights;
     private boolean dirty;
@@ -67,6 +69,15 @@ public final class BlazeRecap {
                 if (fightStart == null) {
                     tier = TIERS.indexOf(spawn.group(1));
                     fightStart = now;
+                    if (questStart != null) {
+                        long duration = now - questStart;
+                        sessionSpawnTotal += duration;
+                        sessionSpawns++;
+                        add("spawn-total", duration);
+                        add("spawns", 1);
+                        dirty = true;
+                        return true;
+                    }
                 }
             } else {
                 resetQuest();
@@ -150,14 +161,17 @@ public final class BlazeRecap {
         sessionUnknownTier = 0;
         breakChain();
         gapTotal = gaps = sessionFightTotal = sessionFights = 0;
+        sessionSpawnTotal = sessionSpawns = 0;
     }
 
     public List<String> summary() {
         var lines = new ArrayList<String>();
         lines.add("Fastest fight " + average(read("fastest"), read("fights") > 0 ? 1 : 0)
-                + "  •  All-time avg " + average(read("fight-total"), read("fights")));
-        lines.add("Session avg fight " + average(sessionFightTotal, sessionFights)
+                + "  •  All-time avg kill " + average(read("fight-total"), read("fights")));
+        lines.add("Session avg kill " + average(sessionFightTotal, sessionFights)
                 + "  •  Avg kill interval " + average(gapTotal, gaps));
+        lines.add("Session avg spawn " + average(sessionSpawnTotal, sessionSpawns)
+                + "  •  All-time avg spawn " + average(read("spawn-total"), read("spawns")));
         var kills = new ArrayList<String>();
         for (int index = 0; index < TIERS.size(); index++) {
             String tierName = TIERS.get(index);

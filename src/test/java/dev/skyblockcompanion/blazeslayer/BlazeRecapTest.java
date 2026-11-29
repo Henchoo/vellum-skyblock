@@ -19,15 +19,17 @@ class BlazeRecapTest {
         kill(recap, "IV", 0, 10_000, 31_000);
         kill(recap, "III", 35_000, 49_000, 62_000);
         assertEquals(List.of(
-                "Fastest fight 13.0s  •  All-time avg 17.0s",
-                "Session avg fight 17.0s  •  Avg kill interval 31.0s",
+                "Fastest fight 13.0s  •  All-time avg kill 17.0s",
+                "Session avg kill 17.0s  •  Avg kill interval 31.0s",
+                "Session avg spawn 12.0s  •  All-time avg spawn 12.0s",
                 "Kills (session/all time)  •  I 0/0   II 0/0   III 1/1   IV 1/1"), recap.summary());
 
         recap.save();
         var reopened = new BlazeRecap(file);
         reopened.load();
         assertEquals(recap.summary().getFirst(), reopened.summary().getFirst());
-        assertEquals("Session avg fight —  •  Avg kill interval —", reopened.summary().get(1));
+        assertEquals("Session avg kill —  •  Avg kill interval —", reopened.summary().get(1));
+        assertEquals("Session avg spawn —  •  All-time avg spawn 12.0s", reopened.summary().get(2));
         assertTrue(reopened.summary().getLast().endsWith("III 0/1   IV 0/1"));
     }
 
@@ -49,8 +51,9 @@ class BlazeRecapTest {
         kill(recap, "IV", 0, 34_000, 76_000);
         kill(recap, "IV", 76_000, 97_000, 138_000);
         assertEquals(List.of(
-                "Fastest fight 41.0s  •  All-time avg 41.5s",
-                "Session avg fight 41.5s  •  Avg kill interval 1m 02.0s",
+                "Fastest fight 41.0s  •  All-time avg kill 41.5s",
+                "Session avg kill 41.5s  •  Avg kill interval 1m 02.0s",
+                "Session avg spawn 27.5s  •  All-time avg spawn 27.5s",
                 "Kills (session/all time)  •  I 0/0   II 0/0   III 0/0   IV 2/2"), recap.summary());
     }
 
@@ -66,8 +69,9 @@ class BlazeRecapTest {
         assertTrue(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,317 XP!", 94_000));
         kill(recap, "IV", 94_000, 109_000, 155_000);
         assertEquals(List.of(
-                "Fastest fight 41.0s  •  All-time avg 43.5s",
-                "Session avg fight 43.5s  •  Avg kill interval 53.5s",
+                "Fastest fight 41.0s  •  All-time avg kill 43.5s",
+                "Session avg kill 43.5s  •  Avg kill interval 53.5s",
+                "Session avg spawn 15.0s  •  All-time avg spawn 15.0s",
                 "Kills (session/all time)  •  I 0/0   II 0/0   III 0/0   IV 2/2",
                 "Unknown tier 1/1"), recap.summary());
     }
@@ -86,7 +90,7 @@ class BlazeRecapTest {
         spawn(recap, "II", 750);
         assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", 800));
         assertFalse(recap.observeChat("SLAYER QUEST COMPLETE!", 1000));
-        assertTrue(recap.summary().getFirst().endsWith("All-time avg 0.1s"));
+        assertTrue(recap.summary().getFirst().endsWith("All-time avg kill 0.1s"));
         assertTrue(recap.summary().getLast().contains("II 1/1"));
     }
 

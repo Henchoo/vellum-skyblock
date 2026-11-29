@@ -1,6 +1,8 @@
 package dev.skyblockcompanion.client.mixin;
 
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
+import dev.skyblockcompanion.chattabs.ChatChannel;
+import dev.skyblockcompanion.client.SkyBlockChatTabs;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import dev.skyblockcompanion.chat.ChatTimestamp;
@@ -50,8 +52,11 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     private int vellum$historyLimit(int vanilla) { return ChatTools.HISTORY_LIMIT; }
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
-    private void vellum$search(GuiMessage message, CallbackInfo ci) {
-        if (!ChatTools.matches(message.content())) ci.cancel();
+    private void vellum$filterChat(GuiMessage message, CallbackInfo ci) {
+        if (!ChatTools.matches(message.content()) || (SkyBlockChatTabs.selected() != ChatChannel.ALL
+                && !SkyBlockChatTabs.selected().includes(message.content().getString()))) {
+            ci.cancel();
+        }
     }
 
     @ModifyExpressionValue(method = "addMessage", at = @At(value = "NEW", target = "net/minecraft/client/multiplayer/chat/GuiMessage"))
@@ -92,7 +97,9 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
 
     @ModifyConstant(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             constant = @Constant(intValue = 40))
-    private int vellum$hudMargin(int margin) {
+    private int vellum$hudMargin(int margin, ChatComponent.ChatGraphicsAccess graphics,
+                                 int tick, int height, ChatComponent.DisplayMode mode) {
+        if (mode.foreground && SkyBlockChatTabs.enabled()) margin += 18;
         if (!ChatCopyOption.DYNAMIC_POSITION.enabled()) return margin;
         var player = minecraft.player;
         if (player == null || player.gameMode() == null || !player.gameMode().isSurvival()) return margin;

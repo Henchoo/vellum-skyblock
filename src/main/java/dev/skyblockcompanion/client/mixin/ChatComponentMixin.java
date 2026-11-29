@@ -23,21 +23,30 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
     @Unique
     private float vellum$renderedScale;
 
+    @Unique
+    private int vellum$renderedWidth;
+
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             at = @At(value = "INVOKE", ordinal = 0,
                     target = "Lnet/minecraft/client/gui/components/ChatComponent;forEachLine(Lnet/minecraft/client/gui/components/ChatComponent$AlphaCalculator;Lnet/minecraft/client/gui/components/ChatComponent$LineConsumer;)I"))
     private void vellum$captureRenderPosition(CallbackInfo callback,
             @Local(argsOnly = true) ChatComponent.DisplayMode mode,
-            @Local(index = 9) float scale, @Local(index = 11) int bottom) {
+            @Local(index = 9) float scale, @Local(index = 10) int width, @Local(index = 11) int bottom) {
         if (mode.foreground) {
             vellum$renderedScale = scale;
             vellum$renderedBottom = bottom;
+            vellum$renderedWidth = width;
         }
     }
 
     @Override
     public int vellum$getRenderedBottom() {
         return vellum$renderedBottom;
+    }
+
+    @Override
+    public int vellum$getRenderedWidth() {
+        return vellum$renderedWidth;
     }
 
     @Override
@@ -56,7 +65,7 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
         }
 
         var window = client.getWindow();
-        GuiMessage hovered = ChatMessageHitTest.find(client, chat,
+        GuiMessage hovered = ChatMessageHitTest.find(chat,
                 client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window));
         // Wrapped lines share the same parent, so all visible rows of the message get the same tint.
         return hovered == line.parent() ? 0xC0365678 : background;

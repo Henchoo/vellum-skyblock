@@ -2,7 +2,6 @@ package dev.skyblockcompanion.chatcopy;
 
 import dev.skyblockcompanion.client.mixin.ChatComponentAccessor;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 
@@ -12,11 +11,17 @@ public final class ChatMessageHitTest {
     private ChatMessageHitTest() {
     }
 
-    public static GuiMessage find(Minecraft client, ChatComponent chat, double mouseX, double mouseY) {
+    public static GuiMessage find(ChatComponent chat, double mouseX, double mouseY) {
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
         ChatRenderPosition position = (ChatRenderPosition) chat;
         float scale = position.vellum$getRenderedScale();
         if (scale <= 0) {
+            return null;
+        }
+
+        // The row background spans -4 to width + 8, with the chat origin translated 4 pixels right.
+        double x = mouseX / scale;
+        if (x < 0 || x >= position.vellum$getRenderedWidth() + 12) {
             return null;
         }
 
@@ -30,8 +35,6 @@ public final class ChatMessageHitTest {
             return null;
         }
 
-        GuiMessage.Line line = lines.get(index);
-        double x = mouseX / scale - 4;
-        return x >= 0 && x < client.font.width(line.content()) ? line.parent() : null;
+        return lines.get(index).parent();
     }
 }

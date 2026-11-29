@@ -32,7 +32,7 @@ abstract class ChatScreenMixin {
         }
 
         Minecraft client = Minecraft.getInstance();
-        GuiMessage message = ChatMessageHitTest.find(client, client.gui.hud.getChat(), event.x(), event.y());
+        GuiMessage message = ChatMessageHitTest.find(client.gui.hud.getChat(), event.x(), event.y());
         if (message != null) {
             client.keyboardHandler.setClipboard(ChatClipboardText.fromMessage(message.content()));
             callback.setReturnValue(true);

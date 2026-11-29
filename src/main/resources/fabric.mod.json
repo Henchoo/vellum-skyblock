@@ -3,6 +3,7 @@
   "id": "skyblock_companion",
   "version": "${version}",
   "name": "Vellum",
+  "icon": "assets/skyblock_companion/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.skyblockcompanion.client.SkyBlockCompanionClient"]

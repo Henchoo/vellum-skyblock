@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 import java.util.List;
 
 @Mixin(ChatComponent.class)
-interface ChatComponentAccessor {
+public interface ChatComponentAccessor {
     @Accessor("trimmedMessages")
     List<GuiMessage.Line> vellum$getTrimmedMessages();
 

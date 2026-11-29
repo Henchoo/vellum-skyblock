@@ -318,7 +318,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         if (color == TEXT) {
             rows.add(original);
         }
-        if (favorites.contains(key)) {
+        if (query.isBlank() && favorites.contains(key)) {
             rows.add(favoriteRows.addChild(settingRow(key, label, label, createControl.get(), enabled, TEXT)));
         }
     }

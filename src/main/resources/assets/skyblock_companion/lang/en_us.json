@@ -14,6 +14,7 @@
   "screen.skyblock_companion.held_item.z": "Depth offset: %s",
   "screen.skyblock_companion.held_item.swing_speed": "Swing speed: %s%%",
   "screen.skyblock_companion.held_item.ignore_haste": "Ignore Haste",
+  "screen.skyblock_companion.chat.ctrl_click_copy": "Ctrl-Click to Copy Chat",
   "screen.skyblock_companion.settings.reset": "Reset",
   "screen.skyblock_companion.settings.save_failed": "Could not save settings. Try again."
 }

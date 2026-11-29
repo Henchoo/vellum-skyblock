@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.client;
 
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.modelscale.ModelScales;
 import dev.skyblockcompanion.settings.IntegerSettings;
@@ -28,6 +29,16 @@ public final class SkyBlockCompanionClient implements ClientModInitializer {
         private static final IntegerSettings<HeldItemOption> INSTANCE = new IntegerSettings<>(
                 FabricLoader.getInstance().getConfigDir().resolve("skyblock_companion-held-item.properties"),
                 HeldItemOption.class);
+    }
+
+    public static IntegerSettings<ChatCopyOption> chatCopySettings() {
+        return ChatCopyConfig.INSTANCE;
+    }
+
+    private static final class ChatCopyConfig {
+        private static final IntegerSettings<ChatCopyOption> INSTANCE = new IntegerSettings<>(
+                FabricLoader.getInstance().getConfigDir().resolve("skyblock_companion-chat.properties"),
+                ChatCopyOption.class);
     }
 
     @Override

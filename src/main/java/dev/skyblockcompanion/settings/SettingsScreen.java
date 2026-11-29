@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.settings;
 
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.modelscale.ModelScales;
@@ -19,6 +20,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private static final Component HELD_ITEM = Component.translatable("screen.skyblock_companion.held_item");
     private final ModelScales scales = SkyBlockCompanionClient.modelScales();
     private final IntegerSettings<HeldItemOption> heldItems = SkyBlockCompanionClient.heldItemSettings();
+
+    private final IntegerSettings<ChatCopyOption> chatCopy = SkyBlockCompanionClient.chatCopySettings();
 
     public SettingsScreen(Screen parent) {
         super(parent, Component.translatable("screen.skyblock_companion.settings"));
@@ -47,6 +50,11 @@ public final class SettingsScreen extends SliderSettingsScreen {
             }
             options.addChild(sliderRow(buttonWidth, key, option, heldItems.get(option), value -> heldItems.set(option, value)));
         }
+        options.addChild(CycleButton.onOffBuilder(chatCopy.get(ChatCopyOption.CTRL_CLICK_COPY) == 1)
+                .create(0, 0, buttonWidth, 20, Component.translatable("screen.skyblock_companion.chat.ctrl_click_copy"),
+                        (button, enabled) -> chatCopy.set(ChatCopyOption.CTRL_CLICK_COPY, enabled ? 1 : 0)),
+                settings -> settings.paddingTop(6));
+
         int contentTop = 27;
         int contentHeight = Math.max(1, height - 45 - contentTop);
         ScrollableLayout scrollable = new ScrollableLayout(minecraft, options, contentHeight);
@@ -62,5 +70,6 @@ public final class SettingsScreen extends SliderSettingsScreen {
     protected void saveSettings() throws IOException {
         scales.save();
         heldItems.save();
+        chatCopy.save();
     }
 }

@@ -23,12 +23,11 @@ abstract class ChatSearchMixin extends Screen {
     private void vellum$addSearch(CallbackInfo ci) {
         int fieldWidth = Math.max(1, Math.min(width - 6,
                 net.minecraft.client.gui.components.ChatComponent.getWidth(minecraft.options.chatWidth().get()) + 8));
-        input.setWidth(fieldWidth);
         if (!ChatCopyOption.SEARCH.enabled()) return;
         input.setCanLoseFocus(true);
         Component label = Component.literal("Search chat");
         vellum$search = new EditBox(minecraft.fontFilterFishy, input.getX(), input.getY() - input.getHeight() - 2,
-                input.getWidth(), input.getHeight(), label);
+                fieldWidth, input.getHeight(), label);
         vellum$search.setBordered(false);
         vellum$search.setHint(label);
         vellum$search.setMaxLength(256);
@@ -39,12 +38,6 @@ abstract class ChatSearchMixin extends Screen {
         });
         vellum$search.setValue(ChatTools.lastQuery);
         addRenderableWidget(vellum$search);
-    }
-
-    @org.spongepowered.asm.mixin.injection.ModifyArg(method = "extractRenderState", index = 2,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V", ordinal = 0))
-    private int vellum$inputRightEdge(int original) {
-        return input.getX() + input.getWidth() + 2;
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))

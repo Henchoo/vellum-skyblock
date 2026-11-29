@@ -66,15 +66,20 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
             if (incoming.source() != old.source()) continue;
             int count = 1;
             if (base.getContents() instanceof TranslatableContents t && t.getKey().equals("vellum.chat.count")
-                    && t.getArgs().length == 2 && t.getArgs()[0] instanceof Component original) {
+                    && (t.getArgs().length == 2 || t.getArgs().length == 4)
+                    && t.getArgs()[0] instanceof Component original) {
                 base = original;
-                try { count = Integer.parseInt(t.getArgs()[1].toString()); }
+                Object countArg = t.getArgs()[1];
+                try { count = Integer.parseInt(countArg instanceof Component styledCount ? styledCount.getString() : countArg.toString()); }
                 catch (NumberFormatException ignored) { continue; }
             }
             if (!key.equals(ChatClipboardText.fromMessage(base))) continue;
             allMessages.remove(i);
             trimmedMessages.removeIf(line -> line.parent() == old);
-            text = Component.translatableWithFallback("vellum.chat.count", "%s (x%s)", text, Integer.toString(count + 1));
+            text = Component.translatableWithFallback("vellum.chat.count", "%1$s %3$s%2$s%4$s", text,
+                    Component.literal(Integer.toString(count + 1)).withColor(0xFFDE2F),
+                    Component.literal("(").withColor(0x707592).append(Component.literal("x").withColor(0xA8BFD2)),
+                    Component.literal(")").withColor(0x707592));
             break;
         }
         return text == incoming.content() ? incoming : new GuiMessage(incoming.addedTime(), text, incoming.signature(), incoming.source(), incoming.tag());

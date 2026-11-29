@@ -23,6 +23,7 @@ final class PresetsScreen extends Screen {
     private static final String KEY = "screen.skyblock_companion.settings.";
     private static final int INSET = 12;
     private static final int LIST_TOP = 84;
+    private static final int PROMPT_HEIGHT = 92;
     private final SettingsScreen parent;
     private final SettingsPreset preset;
     private final SavedPresets saved;
@@ -47,21 +48,13 @@ final class PresetsScreen extends Screen {
             listScroll = pane.scrollAmount();
         }
         pane = null;
-        panelWidth = Math.max(1, Math.min(720, width - 2 * INSET - 12));
-        int half = (panelWidth - 4) / 2;
-        Component nameLabel = label("preset_name");
-        var name = addRenderableWidget(new EditBox(font, INSET, 36, panelWidth, 20, nameLabel));
-        name.setMaxLength(40);
-        name.setHint(nameLabel);
         if (pastedCode != null) {
-            name.setValue(pastedName);
-            name.setResponder(value -> pastedName = value);
-            button("save_pasted_preset", INSET, 60, half, () -> save(pastedName, pastedCode));
-            addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
-                    .bounds(INSET + half + 4, 60, half, 20).build());
-            setInitialFocus(name);
+            initNamePrompt();
             return;
         }
+        panelWidth = Math.max(1, Math.min(720, width - 2 * INSET - 12));
+        int half = (panelWidth - 4) / 2;
+        var name = nameField(INSET, 36, panelWidth);
         name.setValue(draftName);
         name.setResponder(value -> draftName = value);
 
@@ -81,6 +74,29 @@ final class PresetsScreen extends Screen {
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width - INSET - 64, height - 26, 64, 20).build());
+    }
+
+    private void initNamePrompt() {
+        panelWidth = Math.min(256, width - 2 * INSET);
+        int left = (width - panelWidth) / 2 + INSET;
+        int top = (height - PROMPT_HEIGHT) / 2;
+        int fieldWidth = panelWidth - 2 * INSET;
+        int half = (fieldWidth - 4) / 2;
+        var name = nameField(left, top + 24, fieldWidth);
+        name.setValue(pastedName);
+        name.setResponder(value -> pastedName = value);
+        button("save_pasted_preset", left, top + 49, half, () -> save(pastedName, pastedCode));
+        addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
+                .bounds(left + half + 4, top + 49, fieldWidth - half - 4, 20).build());
+        setInitialFocus(name);
+    }
+
+    private EditBox nameField(int x, int y, int width) {
+        Component nameLabel = label("preset_name");
+        var name = addRenderableWidget(new EditBox(font, x, y, width, 20, nameLabel));
+        name.setMaxLength(40);
+        name.setHint(nameLabel);
+        return name;
     }
 
     private void addSavedRows(Properties entries, List<String> names, double previousScroll) {
@@ -212,7 +228,12 @@ final class PresetsScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         SliderSettingsScreen.drawSettingsBackground(graphics, width, height, 0);
-        if (pane != null && height - 34 > LIST_TOP) {
+        if (pastedCode != null) {
+            int left = (width - panelWidth) / 2;
+            int top = (height - PROMPT_HEIGHT) / 2;
+            graphics.fill(left, top, left + panelWidth, top + PROMPT_HEIGHT, 0xFF2A2422);
+            graphics.fill(left, top, left + 2, top + PROMPT_HEIGHT, 0xFF634539);
+        } else if (pane != null && height - 34 > LIST_TOP) {
             graphics.fill(INSET, LIST_TOP, INSET + panelWidth, height - 34, 0x752A2422);
             graphics.fill(INSET, LIST_TOP, INSET + 2, height - 34, 0xFF634539);
         }
@@ -221,8 +242,15 @@ final class PresetsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        Component heading = pastedCode == null ? title : label("name_pasted_preset");
-        graphics.text(font, heading.copy().withStyle(ChatFormatting.BOLD), INSET, 15, SliderSettingsScreen.TEXT);
+        if (pastedCode != null) {
+            int top = (height - PROMPT_HEIGHT) / 2;
+            graphics.centeredText(font, label("name_pasted_preset").copy().withStyle(ChatFormatting.BOLD),
+                    width / 2, top + 10, SliderSettingsScreen.TEXT);
+            graphics.centeredText(font, font.plainSubstrByWidth(status.getString(), panelWidth - 2 * INSET),
+                    width / 2, top + 76, SliderSettingsScreen.TEXT);
+            return;
+        }
+        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, SliderSettingsScreen.TEXT);
         graphics.text(font, font.plainSubstrByWidth(status.getString(), Math.max(0, width - 3 * INSET - 64)),
                 INSET, height - 19, SliderSettingsScreen.TEXT);
     }

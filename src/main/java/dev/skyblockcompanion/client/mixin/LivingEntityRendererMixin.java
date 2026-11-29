@@ -1,6 +1,7 @@
 package dev.skyblockcompanion.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.skyblockcompanion.client.InventoryPreview;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.modelscale.ModelScales.Target;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,6 +33,10 @@ abstract class LivingEntityRendererMixin {
             at = @At("TAIL"))
     private void skyblockCompanion$scaleModel(LivingEntity entity, LivingEntityRenderState state,
                                              float partialTick, CallbackInfo callback) {
+        // Inventory uses the vanilla scale to normalize the preview bounds.
+        if (InventoryPreview.isExtracting(entity)) {
+            return;
+        }
         Target target;
         if (entity instanceof LocalPlayer) {
             target = Target.SELF;

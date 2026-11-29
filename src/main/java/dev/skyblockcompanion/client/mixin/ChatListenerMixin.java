@@ -11,11 +11,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.time.Instant;
+
 @Mixin(ChatListener.class)
 abstract class ChatListenerMixin {
-    @Inject(method = "handleSystemMessage", at = @At("HEAD"))
-    private void vellum$observeSlayerChat(Component message, boolean overlay, CallbackInfo ci) {
-        if (!overlay) BlazeSlayerClient.observeChat(message.getString());
+    @Inject(method = "logSystemMessage", at = @At("HEAD"))
+    private void vellum$observeSlayerChat(Component message, Instant receivedAt, CallbackInfo ci) {
+        BlazeSlayerClient.observeChat(message.getString());
     }
 
     @Inject(method = "handlePlayerChatMessage", at = @At("HEAD"))

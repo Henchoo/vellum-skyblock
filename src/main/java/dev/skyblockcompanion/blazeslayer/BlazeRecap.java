@@ -14,10 +14,13 @@ import java.util.regex.Pattern;
 
 public final class BlazeRecap {
     private static final long BREAK_MILLIS = 120_000;
+    private static final long COMPLETION_CONFIRMATION_MILLIS = 5_000;
     private static final List<String> TIERS = List.of("I", "II", "III", "IV");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final Pattern BLAZE_SPAWN = Pattern.compile(
             "SLAYER BOSS! The Inferno Demonlord (IV|III|II|I) spawned!");
+    private static final Pattern BLAZE_XP = Pattern.compile(
+            "Blaze Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
     private final Properties totals = new Properties();
     private final long[] sessionKills = new long[TIERS.size()];
     private final Path file;
@@ -25,6 +28,9 @@ public final class BlazeRecap {
     private Long questStart;
     private Long idleSince;
     private Long fightStart;
+    private Long cocoonTime;
+    private Long pendingCompletion;
+    private long sessionUnknownTier;
     private Long lastKill;
     private long gapTotal;
     private long gaps;
@@ -47,14 +53,18 @@ public final class BlazeRecap {
 
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
+        if (pendingCompletion != null && now - pendingCompletion > COMPLETION_CONFIRMATION_MILLIS) {
+            pendingCompletion = null;
+        }
+        if (pendingCompletion != null && BLAZE_XP.matcher(line).matches()) {
+            recordKill(pendingCompletion);
+            return true;
+        }
         if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
+            pendingCompletion = null;
             var spawn = BLAZE_SPAWN.matcher(line);
             if (spawn.matches()) {
                 if (fightStart == null) {
-                    if (idleSince != null && (questStart == null ? now : questStart) - idleSince >= BREAK_MILLIS) {
-                        breakChain();
-                    }
-                    idleSince = null;
                     tier = TIERS.indexOf(spawn.group(1));
                     fightStart = now;
                 }
@@ -71,40 +81,62 @@ public final class BlazeRecap {
                 yield false;
             }
             case "SLAYER QUEST FAILED!" -> {
+                if (lastKill != null && (questStart != null || fightStart != null)) idleSince = now;
                 resetQuest();
-                if (lastKill != null && idleSince == null) idleSince = now;
                 yield false;
             }
             case "SLAYER QUEST COMPLETE!" -> {
-                if (fightStart == null) yield false;
-                sessionKills[tier]++;
-                add("tier-" + TIERS.get(tier), 1);
-                if (lastKill != null) {
-                    gapTotal += now - lastKill;
-                    gaps++;
+                if (fightStart == null) {
+                    if (questStart != null && pendingCompletion == null) pendingCompletion = now;
+                    yield false;
                 }
-                lastKill = now;
-                long duration = Math.max(1, now - fightStart);
-                sessionFightTotal += duration;
-                sessionFights++;
-                add("fight-total", duration);
-                add("fights", 1);
-                if (read("fastest") == 0 || duration < read("fastest")) {
-                    totals.setProperty("fastest", Long.toString(duration));
-                }
-                resetQuest();
-                idleSince = now;
-                dirty = true;
+                recordKill(now);
                 yield true;
+            }
+            case "YOU COCOONED YOUR SLAYER BOSS" -> {
+                if (fightStart != null && cocoonTime == null) cocoonTime = now;
+                yield false;
             }
             default -> false;
         };
+    }
+
+    private void recordKill(long now) {
+        long activityStart = questStart != null ? questStart : fightStart != null ? fightStart : now;
+        if (idleSince != null && activityStart - idleSince >= BREAK_MILLIS) breakChain();
+        if (tier < 0) {
+            sessionUnknownTier++;
+            add("tier-unknown", 1);
+        } else {
+            sessionKills[tier]++;
+            add("tier-" + TIERS.get(tier), 1);
+        }
+        if (lastKill != null) {
+            gapTotal += now - lastKill;
+            gaps++;
+        }
+        lastKill = now;
+        if (fightStart != null) {
+            long duration = Math.max(1, (cocoonTime == null ? now : cocoonTime) - fightStart);
+            sessionFightTotal += duration;
+            sessionFights++;
+            add("fight-total", duration);
+            add("fights", 1);
+            if (read("fastest") == 0 || duration < read("fastest")) {
+                totals.setProperty("fastest", Long.toString(duration));
+            }
+        }
+        resetQuest();
+        idleSince = now;
+        dirty = true;
     }
 
     public void resetQuest() {
         tier = -1;
         questStart = null;
         fightStart = null;
+        cocoonTime = null;
+        pendingCompletion = null;
     }
 
     private void breakChain() {
@@ -115,6 +147,7 @@ public final class BlazeRecap {
     public void resetSession() {
         resetQuest();
         Arrays.fill(sessionKills, 0);
+        sessionUnknownTier = 0;
         breakChain();
         gapTotal = gaps = sessionFightTotal = sessionFights = 0;
     }
@@ -131,6 +164,8 @@ public final class BlazeRecap {
             kills.add(tierName + " " + sessionKills[index] + "/" + read("tier-" + tierName));
         }
         lines.add("Kills (session/all time)  •  " + String.join("   ", kills));
+        long unknownTier = read("tier-unknown");
+        if (unknownTier > 0) lines.add("Unknown tier " + sessionUnknownTier + "/" + unknownTier);
         return lines;
     }
 

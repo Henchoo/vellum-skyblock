@@ -55,6 +55,24 @@ class BlazeRecapTest {
     }
 
     @Test
+    void replaysCocoonAndCompletionWithoutSpawn() {
+        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        spawn(recap, "IV", 0);
+        assertFalse(recap.observeChat("  YOU COCOONED YOUR SLAYER BOSS", 41_000));
+        assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", 48_000));
+        assertFalse(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,817 XP!", 48_000));
+        recap.observeChat("  SLAYER QUEST STARTED!", 48_000);
+        assertFalse(recap.observeChat("  SLAYER QUEST COMPLETE!", 94_000));
+        assertTrue(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,317 XP!", 94_000));
+        kill(recap, "IV", 94_000, 109_000, 155_000);
+        assertEquals(List.of(
+                "Fastest fight 41.0s  •  All-time avg 43.5s",
+                "Session avg fight 43.5s  •  Avg kill interval 53.5s",
+                "Kills (session/all time)  •  I 0/0   II 0/0   III 0/0   IV 2/2",
+                "Unknown tier 1/1"), recap.summary());
+    }
+
+    @Test
     void countsCompletionOnceAndIgnoresOtherSlayersAndFailures() {
         var recap = new BlazeRecap(directory.resolve("blaze.properties"));
         recap.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 0);

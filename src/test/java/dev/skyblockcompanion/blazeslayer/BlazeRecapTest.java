@@ -44,33 +44,41 @@ class BlazeRecapTest {
     }
 
     @Test
-    void countsAnUntimedKillOnceAndIgnoresOtherSlayersAndFailures() {
+    void replaysTwoTierFourKillsFromLocalChat() {
         var recap = new BlazeRecap(directory.resolve("blaze.properties"));
-        recap.observeSidebar(List.of("Slayer Quest", "Voidgloom Seraph IV", "Slay the boss!"), 0);
+        kill(recap, "IV", 0, 34_000, 76_000);
+        kill(recap, "IV", 76_000, 97_000, 138_000);
+        assertEquals(List.of(
+                "Fastest fight 41.0s  •  All-time avg 41.5s",
+                "Session avg fight 41.5s  •  Avg kill interval 1m 02.0s",
+                "Kills (session/all time)  •  I 0/0   II 0/0   III 0/0   IV 2/2"), recap.summary());
+    }
+
+    @Test
+    void countsCompletionOnceAndIgnoresOtherSlayersAndFailures() {
+        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        recap.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 0);
         assertFalse(recap.observeChat("SLAYER QUEST COMPLETE!", 100));
-        sidebar(recap, "II", "Slay the boss!", 200);
+        spawn(recap, "II", 200);
         assertFalse(recap.observeChat("Party > Player: SLAYER QUEST COMPLETE!", 300));
         assertFalse(recap.observeChat("SLAYER QUEST FAILED!", 400));
-        sidebar(recap, "II", "Boss slain!", 500);
         assertFalse(recap.observeChat("SLAYER QUEST COMPLETE!", 600));
 
-        recap.observeChat("SLAYER QUEST STARTED!", 650);
-        sidebar(recap, "II", "Slay the boss!", 700);
+        spawn(recap, "II", 700);
+        spawn(recap, "II", 750);
         assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", 800));
-        sidebar(recap, "II", "Boss slain!", 900);
         assertFalse(recap.observeChat("SLAYER QUEST COMPLETE!", 1000));
-        assertTrue(recap.summary().getFirst().endsWith("All-time avg —"));
+        assertTrue(recap.summary().getFirst().endsWith("All-time avg 0.1s"));
         assertTrue(recap.summary().getLast().contains("II 1/1"));
     }
 
     private static void kill(BlazeRecap recap, String tier, long start, long spawn, long kill) {
         recap.observeChat("  SLAYER QUEST STARTED!", start);
-        sidebar(recap, tier, "0/3,000 Combat XP", start);
-        sidebar(recap, tier, "Slay the boss!", spawn);
+        spawn(recap, tier, spawn);
         assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", kill));
     }
 
-    private static void sidebar(BlazeRecap recap, String tier, String progress, long now) {
-        recap.observeSidebar(List.of("Slayer Quest", "Inferno Demonlord " + tier, progress), now);
+    private static void spawn(BlazeRecap recap, String tier, long now) {
+        recap.observeChat("SLAYER BOSS! The Inferno Demonlord " + tier + " spawned!", now);
     }
 }

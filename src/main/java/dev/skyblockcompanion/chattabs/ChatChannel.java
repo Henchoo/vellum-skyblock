@@ -51,10 +51,13 @@ public enum ChatChannel {
     }
 
     public static boolean isSkyBlock(String host, String sidebar) {
+        return isHypixel(host) && SKYBLOCK_TITLE.matcher(plain(sidebar)).matches();
+    }
+
+    public static boolean isHypixel(String host) {
         String domain = host.toLowerCase(Locale.ROOT);
         if (domain.endsWith(".")) domain = domain.substring(0, domain.length() - 1);
-        return (domain.equals("hypixel.net") || domain.endsWith(".hypixel.net"))
-                && SKYBLOCK_TITLE.matcher(plain(sidebar)).matches();
+        return domain.equals("hypixel.net") || domain.endsWith(".hypixel.net");
     }
 
     private static String plain(String text) {

@@ -36,7 +36,7 @@ public final class SkyBlockChatTabs {
         if (wasFiltered) client.gui.hud.getChat().rescaleChat();
     }
 
-    static Objective sidebar(Minecraft client) {
+    private static Objective sidebar(Minecraft client) {
         if (client.level == null || client.player == null) return null;
         var scoreboard = client.level.getScoreboard();
         var team = scoreboard.getPlayersTeam(client.player.getScoreboardName());

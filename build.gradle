@@ -25,7 +25,6 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${loader_version}"
 
     implementation fabricApi.module('fabric-command-api-v2', fabric_api_version)
-    implementation fabricApi.module('fabric-lifecycle-events-v1', fabric_api_version)
     compileOnly "com.terraformersmc:modmenu:${modmenu_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'

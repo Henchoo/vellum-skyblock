@@ -10,13 +10,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.scores.PlayerScoreEntry;
-import net.minecraft.world.scores.PlayerTeam;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.Comparator;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -29,31 +26,11 @@ public final class BlazeSlayerClient {
 
     private BlazeSlayerClient() {}
 
-    static void tick(Minecraft client) {
-        updateSession(client);
-        var sidebar = SkyBlockChatTabs.sidebar(client);
-        var server = connection == null ? null : connection.getServerData();
-        if (sidebar == null || server == null || !ChatChannel.isSkyBlock(
-                ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString())) {
-            recap.resetQuest();
-            if (sidebar != null) recap.breakChain();
-            return;
-        }
-
-        var scoreboard = client.level.getScoreboard();
-        var lines = scoreboard.listPlayerScores(sidebar).stream()
-                .filter(entry -> !entry.isHidden())
-                .sorted(Comparator.comparingInt(PlayerScoreEntry::value).reversed()
-                        .thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER))
-                .limit(15)
-                .map(entry -> PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(entry.owner()),
-                        entry.ownerName()).getString())
-                .toList();
-        recap.observeSidebar(lines, now());
-    }
-
     public static void observeChat(String message) {
         var client = Minecraft.getInstance();
+        var current = client.getConnection();
+        var server = current == null ? null : current.getServerData();
+        if (server == null || !ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) return;
         updateSession(client);
         if (recap.observeChat(message, now())) save();
     }

@@ -2,6 +2,7 @@ package dev.skyblockcompanion.client.mixin;
 
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chat.ChatTools;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,7 +24,9 @@ abstract class ChatSearchMixin extends Screen {
         if (!ChatCopyOption.SEARCH.enabled()) return;
         input.setCanLoseFocus(true);
         Component label = Component.literal("Search chat");
-        vellum$search = new EditBox(font, 4, height - 34, Math.min(width - 8, 200), 16, label);
+        vellum$search = new EditBox(minecraft.fontFilterFishy, input.getX(), input.getY() - input.getHeight() - 2,
+                input.getWidth(), input.getHeight(), label);
+        vellum$search.setBordered(false);
         vellum$search.setHint(label);
         vellum$search.setMaxLength(256);
         vellum$search.setResponder(query -> {
@@ -33,6 +36,15 @@ abstract class ChatSearchMixin extends Screen {
         });
         vellum$search.setValue(ChatTools.lastQuery);
         addRenderableWidget(vellum$search);
+    }
+
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void vellum$drawSearchBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+                                             float delta, CallbackInfo ci) {
+        if (vellum$search == null) return;
+        int top = vellum$search.getY() - 2;
+        graphics.fill(vellum$search.getX() - 2, top, width - 2, top + vellum$search.getHeight(),
+                minecraft.options.getBackgroundColor(0x80000000));
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)

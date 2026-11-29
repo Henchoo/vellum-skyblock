@@ -34,17 +34,31 @@ try {
     }
 
     $properties = ConvertFrom-StringData (Get-Content -LiteralPath "$PSScriptRoot/gradle.properties" -Raw)
-    $jarName = "skyblock-companion-$($properties.mod_version).jar"
+    $jarName = "vellum-$($properties.mod_version).jar"
     $source = Join-Path $PSScriptRoot "build/libs/$jarName"
-    $destination = Join-Path $env:APPDATA "PrismLauncher/instances/26.2/minecraft/mods/$jarName"
-    if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) {
-        throw "Expected the existing Vellum JAR at $destination."
+    $modsDirectory = Join-Path $env:APPDATA 'PrismLauncher/instances/26.2/minecraft/mods'
+    $destination = Join-Path $modsDirectory $jarName
+    $legacyDestination = Join-Path $modsDirectory "skyblock-companion-$($properties.mod_version).jar"
+    $hasLegacyJar = Test-Path -LiteralPath $legacyDestination -PathType Leaf
+    $hasRenamedJar = Test-Path -LiteralPath $destination -PathType Leaf
+    if ($hasLegacyJar -and $hasRenamedJar) {
+        throw "Found two Vellum JARs at $destination and $legacyDestination."
+    }
+    if (-not ($hasLegacyJar -or $hasRenamedJar)) {
+        throw "Expected an existing Vellum JAR at $destination or $legacyDestination."
     }
 
+    $installedJar = $destination
+    if ($hasLegacyJar) {
+        $installedJar = $legacyDestination
+    }
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
-    Copy-Item -LiteralPath $source -Destination $destination -Force
-    if ((Get-FileHash -LiteralPath $destination).Hash -ne $sourceHash) {
+    Copy-Item -LiteralPath $source -Destination $installedJar -Force
+    if ((Get-FileHash -LiteralPath $installedJar).Hash -ne $sourceHash) {
         throw "The installed Vellum JAR differs from $source."
+    }
+    if ($hasLegacyJar) {
+        Rename-Item -LiteralPath $installedJar -NewName $jarName
     }
     Write-Output "Replaced $destination"
 } finally {

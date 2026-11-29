@@ -56,7 +56,7 @@ public final class IntegerSettings<T extends Enum<T> & IntegerSettings.Option> {
         Properties properties = new Properties();
         values.forEach((target, value) -> properties.setProperty(key(target), value.toString()));
         Files.createDirectories(path.getParent());
-        Path temporary = Files.createTempFile(path.getParent(), "skyblock-companion-", ".tmp");
+        Path temporary = Files.createTempFile(path.getParent(), "vellum-", ".tmp");
         try {
             try (var writer = Files.newBufferedWriter(temporary)) {
                 properties.store(writer, "Vellum settings");

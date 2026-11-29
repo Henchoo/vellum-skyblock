@@ -222,7 +222,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                             : CycleButton.onOffBuilder(option.enabled());
                     addRow(body, label, toggle(label, builder, enabled -> chatCopy.set(option, enabled ? 1 : 0)),
                             () -> Section.CHAT.master.enabled() && switch (option) {
-                                case CLOCK_TIME, COPY_TIMESTAMP -> ChatCopyOption.CTRL_CLICK_COPY.enabled();
+                                case CLOCK_TIME -> ChatCopyOption.CTRL_CLICK_COPY.enabled();
                                 default -> true;
                             });
                 }

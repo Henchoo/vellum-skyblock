@@ -4,9 +4,8 @@ import dev.skyblockcompanion.client.SkyBlockCompanionClient;
 import dev.skyblockcompanion.settings.IntegerSettings;
 
 public enum ChatCopyOption implements IntegerSettings.Option {
-    CTRL_CLICK_COPY,
+    CTRL_CLICK_COPY, // Retain the persisted setting key for chat copying.
     CLOCK_TIME,
-    COPY_TIMESTAMP(0, 1, 0),
     SEARCH,
     PLAYER_SIZING,
     ITEM_ROTATION,

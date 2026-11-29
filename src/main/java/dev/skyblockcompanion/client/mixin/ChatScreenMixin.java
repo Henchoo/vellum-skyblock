@@ -29,6 +29,9 @@ abstract class ChatScreenMixin {
     private ChatComponent.DisplayMode displayMode;
 
     @Unique
+    private GuiMessage vellum$previousCopyClick;
+
+    @Unique
     private static String vellum$timeLabel(GuiMessage message) {
         Instant time = ChatTimestamp.time(message);
         return time == null ? null : ChatTimestamp.format(time, ChatCopyOption.CLOCK_TIME.enabled(),
@@ -52,7 +55,9 @@ abstract class ChatScreenMixin {
             target = "Lnet/minecraft/client/input/MouseButtonEvent;button()I"), cancellable = true)
     private void vellum$copyChatMessage(MouseButtonEvent event, boolean doubleClick,
                                         CallbackInfoReturnable<Boolean> callback) {
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT || !event.hasControlDown()
+        GuiMessage previous = vellum$previousCopyClick;
+        vellum$previousCopyClick = null;
+        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 || event.hasShiftDown() || event.hasAltDown() || !displayMode.foreground
                 || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) {
             return;
@@ -61,8 +66,12 @@ abstract class ChatScreenMixin {
         Minecraft client = Minecraft.getInstance();
         GuiMessage message = ChatMessageHitTest.find(client.gui.hud.getChat(), event.x(), event.y());
         if (message != null) {
+            boolean includeTimestamp = doubleClick && message == previous;
+            if (!includeTimestamp) {
+                vellum$previousCopyClick = message;
+            }
             String text = ChatClipboardText.fromMessage(message.content());
-            String label = ChatCopyOption.COPY_TIMESTAMP.enabled() ? vellum$timeLabel(message) : null;
+            String label = includeTimestamp ? vellum$timeLabel(message) : null;
             client.keyboardHandler.setClipboard(label == null ? text : "[" + label + "] " + text);
             callback.setReturnValue(true);
         }

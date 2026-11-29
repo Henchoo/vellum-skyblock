@@ -7,6 +7,13 @@ version = mod_version
 
 repositories {
     mavenCentral()
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/'
+        content {
+            includeModule 'com.terraformersmc', 'modmenu'
+        }
+    }
 }
 
 java {
@@ -18,6 +25,7 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${loader_version}"
 
     implementation fabricApi.module('fabric-command-api-v2', fabric_api_version)
+    compileOnly "com.terraformersmc:modmenu:${modmenu_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

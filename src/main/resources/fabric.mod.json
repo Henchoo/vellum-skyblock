@@ -6,7 +6,8 @@
   "icon": "assets/skyblock_companion/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.skyblockcompanion.client.SkyBlockCompanionClient"]
+    "client": ["dev.skyblockcompanion.client.SkyBlockCompanionClient"],
+    "modmenu": ["dev.skyblockcompanion.client.ModMenuIntegration"]
   },
   "mixins": ["skyblock_companion.mixins.json"],
   "depends": {

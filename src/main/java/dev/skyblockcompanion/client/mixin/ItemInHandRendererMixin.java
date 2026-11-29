@@ -2,6 +2,7 @@ package dev.skyblockcompanion.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
@@ -13,6 +14,8 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -64,8 +67,12 @@ abstract class ItemInHandRendererMixin {
         int roll = settings.get(HeldItemOption.ROLL);
         float scale = settings.get(HeldItemOption.SCALE) / 100.0f;
 
-        // Apply offsets in view space so swing and equip rotations do not change their direction.
-        poses.last().pose().translateLocal(x, y, z);
+        if (x != 0.0f || y != 0.0f || z != 0.0f) {
+            // The renderer applies the model-view matrix to submitted hand poses.
+            Vector3f poseOffset = new Matrix4f(RenderSystem.getModelViewStack()).invert()
+                    .transformDirection(x, y, z, new Vector3f());
+            poses.last().pose().translateLocal(poseOffset);
+        }
         if (yaw != 0) {
             poses.mulPose(Axis.YP.rotationDegrees(yaw));
         }

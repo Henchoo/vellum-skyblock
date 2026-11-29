@@ -9,6 +9,8 @@ The NPC slider covers vanilla NPCs and player-shaped entities with version-2 pro
 
 Use the **Held Item** section to adjust the first-person item model in either hand. Roll and yaw range from -180° to 180°, scale from 0% to 200%, and position offsets from -50 to 50 on each axis. At 0%, held items are hidden. Positive offsets move the item right, up, or toward the camera. Each slider has its own reset button. Both sections save when you close Vellum Settings with **Done** or **Esc**.
 
+**Swing speed** adjusts your player's visible swing from 25% to 200%. The default is 100%.
+
 ## Project layout
 
 - `src/main/java/dev/skyblockcompanion/client/` holds the Fabric client entrypoint.

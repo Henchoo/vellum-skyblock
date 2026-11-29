@@ -12,6 +12,7 @@
   "screen.skyblock_companion.held_item.x": "Horizontal offset: %s",
   "screen.skyblock_companion.held_item.y": "Vertical offset: %s",
   "screen.skyblock_companion.held_item.z": "Depth offset: %s",
+  "screen.skyblock_companion.held_item.swing_speed": "Swing speed: %s%%",
   "screen.skyblock_companion.settings.reset": "Reset",
   "screen.skyblock_companion.settings.save_failed": "Could not save settings. Try again."
 }

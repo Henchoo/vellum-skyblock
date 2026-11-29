@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "dev.skyblockcompanion.client.mixin",
-  "client": ["PauseScreenMixin", "LivingEntityRendererMixin", "ItemInHandRendererMixin"],
+  "client": ["PauseScreenMixin", "LivingEntityRendererMixin", "ItemInHandRendererMixin", "LocalSwingMixin"],
   "injectors": {
     "defaultRequire": 1
   }

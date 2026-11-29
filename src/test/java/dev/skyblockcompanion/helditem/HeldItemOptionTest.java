@@ -14,6 +14,15 @@ class HeldItemOptionTest {
     Path directory;
 
     @Test
+    void adjustsSwingDurationInTicks() {
+        assertEquals(24, HeldItemOption.swingDuration(6, 25));
+        assertEquals(6, HeldItemOption.swingDuration(6, 100));
+        assertEquals(3, HeldItemOption.swingDuration(6, 200));
+        assertEquals(1, HeldItemOption.swingDuration(1, 200));
+        assertEquals(0, HeldItemOption.swingDuration(0, 25));
+    }
+
+    @Test
     void savesZeroScale() throws IOException {
         Path file = directory.resolve("held-item.properties");
         IntegerSettings<HeldItemOption> settings = new IntegerSettings<>(file, HeldItemOption.class);

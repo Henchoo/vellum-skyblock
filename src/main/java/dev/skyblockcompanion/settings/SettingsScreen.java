@@ -18,7 +18,7 @@ import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
-import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -132,36 +132,19 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
         rebuildOptions();
         pane.setScrollAmount(previousScroll);
-        int presetWidth = Math.min(94, (width - 3 * INSET - font.width(title) - 8) / 2);
-        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "copy_preset"), button -> {
-            minecraft.keyboardHandler.setClipboard(preset.copyCode());
-            presetStatus = Component.translatable(SETTINGS + "preset_copied");
-        }).bounds(width - INSET - 2 * presetWidth - 4, 8, presetWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "paste_preset"), button -> pastePreset())
-                .bounds(width - INSET - presetWidth, 8, presetWidth, 20)
+        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "presets"), button ->
+                        minecraft.gui.setScreen(new PresetsScreen(this, preset, new SavedPresets(
+                                FabricLoader.getInstance().getConfigDir().resolve("vellum-presets.properties")))))
+                .bounds(width - INSET - 80, 8, 80, 20)
                 .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width - INSET - 64, height - 26, 64, 20)
                 .build());
     }
 
-    private void pastePreset() {
-        Runnable apply;
-        try {
-            apply = preset.readCode(minecraft.keyboardHandler.getClipboard());
-        } catch (IllegalArgumentException exception) {
-            presetStatus = Component.translatable(SETTINGS + "preset_invalid");
-            return;
-        }
-        minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
-            if (confirmed) {
-                apply.run();
-                queueAutosave();
-                presetStatus = Component.translatable(SETTINGS + "preset_applied");
-            }
-            minecraft.gui.setScreen(this);
-        }, Component.translatable(SETTINGS + "paste_preset"),
-                Component.translatable(SETTINGS + "preset_confirm")));
+    void presetApplied() {
+        queueAutosave();
+        presetStatus = Component.translatable(SETTINGS + "preset_applied");
     }
 
     private void rebuildOptions() {

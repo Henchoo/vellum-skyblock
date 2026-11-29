@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +20,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SettingsPresetTest {
     private static final String SCALE_FAVORITE = "screen.skyblock_companion.settings.player_sizing.self";
     private static final String CHAT_FAVORITE = "screen.skyblock_companion.chat.search";
+
+    @Test
+    void switchesBetweenSavedPresetsAndKeepsDeletionAcrossReloads(@TempDir Path directory) throws IOException {
+        var profile = new Profile(directory);
+        Path path = directory.resolve("vellum-presets.properties");
+        var saved = new SavedPresets(path);
+        String normal = profile.preset.copyCode();
+        profile.scales.set(ModelScales.Target.SELF, 135);
+        String larger = profile.preset.copyCode();
+        assertTrue(saved.add("Normal", normal));
+        assertTrue(saved.add("Larger / test", larger));
+        assertFalse(saved.add("normal", larger));
+
+        var reloaded = new SavedPresets(path);
+        var entries = reloaded.read();
+        assertEquals(List.of("Larger / test", "Normal"), reloaded.names(entries));
+        profile.preset.readCode(entries.getProperty("Normal")).run();
+        assertEquals(100, profile.scales.get(ModelScales.Target.SELF));
+        profile.preset.readCode(entries.getProperty("Larger / test")).run();
+        assertEquals(135, profile.scales.get(ModelScales.Target.SELF));
+
+        reloaded.delete("Larger / test");
+        var afterDeletion = new SavedPresets(path).read();
+        assertEquals(List.of("Normal"), reloaded.names(afterDeletion));
+        assertEquals(normal, afterDeletion.getProperty("Normal"));
+        assertEquals(135, profile.scales.get(ModelScales.Target.SELF));
+    }
 
     @Test
     void copiesAllSettingsAndReplacesFavorites(@TempDir Path directory) throws IOException {

@@ -405,10 +405,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fillGradient(0, 0, width, height, 0xE8241F1D, 0xF2191717);
-        graphics.fill(0, 0, sidebarWidth, height, 0xAC181414);
-        graphics.fill(sidebarWidth, CONTENT_TOP, sidebarWidth + 1, height - 34, 0xFF493831);
-        graphics.fill(0, height - 30, width, height, 0xCC171313);
+        drawSettingsBackground(graphics, width, height, sidebarWidth);
     }
 
     @Override

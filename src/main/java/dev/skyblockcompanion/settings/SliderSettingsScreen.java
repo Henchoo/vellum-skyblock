@@ -19,6 +19,15 @@ abstract class SliderSettingsScreen extends Screen {
     protected static final int MUTED = 0xFFBEAA98;
     protected static final int COPPER = 0xFFE1A17D;
 
+    static void drawSettingsBackground(GuiGraphicsExtractor graphics, int width, int height, int sidebarWidth) {
+        graphics.fillGradient(0, 0, width, height, 0xE8241F1D, 0xF2191717);
+        if (sidebarWidth > 0) {
+            graphics.fill(0, 0, sidebarWidth, height, 0xAC181414);
+            graphics.fill(sidebarWidth, 36, sidebarWidth + 1, height - 34, 0xFF493831);
+        }
+        graphics.fill(0, height - 30, width, height, 0xCC171313);
+    }
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SliderSettingsScreen.class);
     private static final int AUTOSAVE_DELAY_TICKS = 5;
     private static final int RETRY_DELAY_TICKS = 100;

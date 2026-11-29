@@ -57,14 +57,13 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
 
     @ModifyExpressionValue(method = "addMessage", at = @At(value = "NEW", target = "net/minecraft/client/multiplayer/chat/GuiMessage"))
     private GuiMessage vellum$compact(GuiMessage incoming) {
-        if (!visibleMessageFilter.test(incoming) || ChatTools.isSeparator(incoming.content())) return incoming;
+        if (!visibleMessageFilter.test(incoming)) return incoming;
         Component text = incoming.source() == GuiMessageSource.PLAYER && ChatCopyOption.PLAYER_NAME_FORMAT.enabled() ? ChatTools.playerFormat(incoming.content()) : incoming.content();
         String key = ChatClipboardText.fromMessage(text);
-        int window = ChatCopyOption.COMPACT_DUPLICATES.enabled() ? Math.min(ChatTools.DUPLICATE_WINDOW, allMessages.size()) : 0;
+        int window = ChatCopyOption.COMPACT_DUPLICATES.enabled() ? Math.min(ChatCopyOption.DUPLICATE_DISTANCE.value(), allMessages.size()) : 0;
         for (int i = 0; i < window; i++) {
             GuiMessage old = allMessages.get(i);
             Component base = old.content();
-            if (ChatTools.isSeparator(base)) break;
             if (incoming.source() != old.source()) continue;
             int count = 1;
             if (base.getContents() instanceof TranslatableContents t && t.getKey().equals("vellum.chat.count")

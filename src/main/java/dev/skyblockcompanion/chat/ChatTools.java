@@ -7,14 +7,13 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Properties;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.ChatFormatting;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.slf4j.LoggerFactory;
 
 public final class ChatTools {
     public static final int HISTORY_LIMIT = 16384;
-    public static final int DUPLICATE_WINDOW = 10;
     public static String lastQuery = "";
     private static String filter = "";
     private static String nameFormat = "<$>";
@@ -64,10 +63,6 @@ public final class ChatTools {
 
     private static Component asComponent(Object value) {
         return value instanceof Component component ? component : Component.literal(String.valueOf(value));
-    }
-
-    public static Component separator(String label) {
-        return Component.translatableWithFallback("vellum.chat.boundary", "[%s]", label).withStyle(ChatFormatting.AQUA);
     }
 
     public static boolean isSeparator(Component message) {

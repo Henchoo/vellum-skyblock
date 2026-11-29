@@ -22,7 +22,7 @@
   "screen.skyblock_companion.chat.search": "Chat Search",
   "screen.skyblock_companion.chat.persistent_history": "Persistent Chat History",
   "screen.skyblock_companion.chat.compact_duplicates": "Compact Duplicate Messages",
-  "screen.skyblock_companion.chat.session_separators": "World and Server Separators",
+  "screen.skyblock_companion.chat.duplicate_distance": "Look back: %s messages",
   "screen.skyblock_companion.chat.dynamic_position": "Dynamic Chat Position",
   "screen.skyblock_companion.chat.player_name_format": "Player Name Formatting",
   "screen.skyblock_companion.settings.reset": "Reset",

@@ -8,23 +8,41 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     SEARCH,
     PERSISTENT_HISTORY,
     COMPACT_DUPLICATES,
-    SESSION_SEPARATORS,
+    DUPLICATE_DISTANCE(1, 100, 10),
     DYNAMIC_POSITION,
     PLAYER_NAME_FORMAT;
 
+    private final int min;
+    private final int max;
+    private final int defaultValue;
+
+    ChatCopyOption() {
+        this(0, 1, 1);
+    }
+
+    ChatCopyOption(int min, int max, int defaultValue) {
+        this.min = min;
+        this.max = max;
+        this.defaultValue = defaultValue;
+    }
+
+    public int value() {
+        return SkyBlockCompanionClient.chatCopySettings().get(this);
+    }
+
     public boolean enabled() {
-        return SkyBlockCompanionClient.chatCopySettings().get(this) == 1;
+        return value() == 1;
     }
 
     public int min() {
-        return 0;
+        return min;
     }
 
     public int max() {
-        return 1;
+        return max;
     }
 
     public int defaultValue() {
-        return 1;
+        return defaultValue;
     }
 }

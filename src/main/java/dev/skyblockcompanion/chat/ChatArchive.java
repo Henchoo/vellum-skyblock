@@ -42,7 +42,7 @@ public final class ChatArchive {
             for (var element : root.getAsJsonArray("messages")) {
                 var row = element.getAsJsonObject();
                 var text = ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, row.get("text")).result();
-                if (text.isPresent()) restored.add(new GuiMessage(-10000, text.get(), null,
+                if (text.isPresent() && !ChatTools.isSeparator(text.get())) restored.add(new GuiMessage(-10000, text.get(), null,
                         GuiMessageSource.valueOf(row.get("source").getAsString()), null));
                 if (restored.size() == ChatTools.HISTORY_LIMIT) break;
             }

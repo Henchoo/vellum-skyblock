@@ -53,6 +53,11 @@ public final class SettingsScreen extends SliderSettingsScreen {
         addHeading(options, "screen.skyblock_companion.chat", 8);
         for (ChatCopyOption option : ChatCopyOption.values()) {
             String key = "screen.skyblock_companion.chat." + option.name().toLowerCase(Locale.ROOT);
+            if (option == ChatCopyOption.DUPLICATE_DISTANCE) {
+                options.addChild(sliderRow(buttonWidth, key, option, chatCopy.get(option),
+                        value -> chatCopy.set(option, value)));
+                continue;
+            }
             options.addChild(CycleButton.onOffBuilder(chatCopy.get(option) == 1)
                     .create(0, 0, buttonWidth, 20, Component.translatable(key),
                             (button, enabled) -> chatCopy.set(option, enabled ? 1 : 0)));

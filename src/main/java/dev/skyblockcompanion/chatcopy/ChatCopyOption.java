@@ -9,8 +9,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     PERSISTENT_HISTORY,
     COMPACT_DUPLICATES,
     DUPLICATE_DISTANCE(1, 100, 10),
-    DYNAMIC_POSITION,
-    PLAYER_NAME_FORMAT;
+    DYNAMIC_POSITION;
 
     private final int min;
     private final int max;

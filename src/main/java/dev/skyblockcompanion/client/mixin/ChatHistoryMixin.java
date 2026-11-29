@@ -37,7 +37,6 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     @Override public void vellum$load() {
         if (vellum$loaded) return;
         vellum$loaded = true;
-        ChatTools.loadSettings();
         if (!ChatCopyOption.PERSISTENT_HISTORY.enabled()) return;
         ChatArchive.load(vellum$path(), allMessages, recentChat);
         rescaleChat();
@@ -58,7 +57,7 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     @ModifyExpressionValue(method = "addMessage", at = @At(value = "NEW", target = "net/minecraft/client/multiplayer/chat/GuiMessage"))
     private GuiMessage vellum$compact(GuiMessage incoming) {
         if (!visibleMessageFilter.test(incoming)) return incoming;
-        Component text = incoming.source() == GuiMessageSource.PLAYER && ChatCopyOption.PLAYER_NAME_FORMAT.enabled() ? ChatTools.playerFormat(incoming.content()) : incoming.content();
+        Component text = incoming.content();
         String key = ChatClipboardText.fromMessage(text);
         int window = ChatCopyOption.COMPACT_DUPLICATES.enabled() ? Math.min(ChatCopyOption.DUPLICATE_DISTANCE.value(), allMessages.size()) : 0;
         for (int i = 0; i < window; i++) {

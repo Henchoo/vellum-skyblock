@@ -24,7 +24,6 @@
   "screen.skyblock_companion.chat.compact_duplicates": "Compact Duplicate Messages",
   "screen.skyblock_companion.chat.duplicate_distance": "Look back: %s messages",
   "screen.skyblock_companion.chat.dynamic_position": "Dynamic Chat Position",
-  "screen.skyblock_companion.chat.player_name_format": "Player Name Formatting",
   "screen.skyblock_companion.settings.reset": "Reset",
   "screen.skyblock_companion.settings.save_failed": "Could not save settings. Try again."
 }

@@ -22,13 +22,16 @@ import java.util.Properties;
 final class PresetsScreen extends Screen {
     private static final String KEY = "screen.skyblock_companion.settings.";
     private static final int INSET = 12;
-    private static final int LIST_TOP = 108;
+    private static final int LIST_TOP = 84;
     private final SettingsScreen parent;
     private final SettingsPreset preset;
     private final SavedPresets saved;
     private int panelWidth;
     private AbstractScrollArea pane;
+    private double listScroll;
     private String draftName = "";
+    private String pastedCode;
+    private String pastedName = "";
     private Component status = Component.empty();
 
     PresetsScreen(SettingsScreen parent, SettingsPreset preset, SavedPresets saved) {
@@ -40,8 +43,28 @@ final class PresetsScreen extends Screen {
 
     @Override
     protected void init() {
-        double previousScroll = pane == null ? 0 : pane.scrollAmount();
+        if (pane != null) {
+            listScroll = pane.scrollAmount();
+        }
         pane = null;
+        panelWidth = Math.max(1, Math.min(720, width - 2 * INSET - 12));
+        int half = (panelWidth - 4) / 2;
+        Component nameLabel = label("preset_name");
+        var name = addRenderableWidget(new EditBox(font, INSET, 36, panelWidth, 20, nameLabel));
+        name.setMaxLength(40);
+        name.setHint(nameLabel);
+        if (pastedCode != null) {
+            name.setValue(pastedName);
+            name.setResponder(value -> pastedName = value);
+            button("save_pasted_preset", INSET, 60, half, () -> save(pastedName, pastedCode));
+            addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
+                    .bounds(INSET + half + 4, 60, half, 20).build());
+            setInitialFocus(name);
+            return;
+        }
+        name.setValue(draftName);
+        name.setResponder(value -> draftName = value);
+
         Properties entries = new Properties();
         boolean available = true;
         try {
@@ -50,21 +73,11 @@ final class PresetsScreen extends Screen {
             available = false;
             status = label("presets_read_failed");
         }
-        panelWidth = Math.max(1, Math.min(720, width - 2 * INSET - 12));
-        int half = (panelWidth - 4) / 2;
-        Component nameLabel = label("preset_name");
-        var name = addRenderableWidget(new EditBox(font, INSET, 36, panelWidth, 20, nameLabel));
-        name.setMaxLength(40);
-        name.setHint(nameLabel);
-        name.setValue(draftName);
-        name.setResponder(value -> draftName = value);
-
-        button("save_current_preset", INSET, 60, half, () -> save(preset.copyCode())).active = available;
-        button("save_pasted_preset", INSET + half + 4, 60, half, () -> save(clipboard())).active = available;
-        button("copy_current_preset", INSET, 84, half, () -> copy(preset.copyCode()));
-        button("paste_preset", INSET + half + 4, 84, half, () -> load(clipboard(), true));
+        button("save_current_preset", INSET, 60, half, () -> save(draftName, preset.copyCode())).active = available;
+        button("paste_preset", INSET + half + 4, 60, half, this::promptForPastedName).active = available;
+        button("copy_current_preset", width - INSET - 94, 8, 94, () -> copy(preset.copyCode()));
         if (available) {
-            addSavedRows(entries, saved.names(entries), previousScroll);
+            addSavedRows(entries, saved.names(entries), listScroll);
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width - INSET - 64, height - 26, 64, 20).build());
@@ -87,7 +100,7 @@ final class PresetsScreen extends Screen {
             title.setTooltip(Tooltip.create(fullName));
             row.addChild(title, cell -> cell.paddingLeft(8).alignHorizontallyLeft().alignVerticallyMiddle());
             var actions = LinearLayout.horizontal().spacing(4);
-            actions.addChild(action("load_preset", actionWidth, () -> load(code, false)));
+            actions.addChild(action("load_preset", actionWidth, () -> load(code)));
             actions.addChild(action("copy_saved_preset", actionWidth, () -> copy(code)));
             actions.addChild(action("delete_preset", actionWidth, () -> confirmDelete(presetName)));
             row.addChild(actions, cell -> cell.paddingRight(4).alignHorizontallyRight().alignVerticallyMiddle());
@@ -102,13 +115,10 @@ final class PresetsScreen extends Screen {
         pane.setScrollAmount(previousScroll);
     }
 
-    private void save(String code) {
-        String presetName = draftName.strip();
+    private void save(String name, String code) {
+        String presetName = name.strip();
         if (presetName.isEmpty()) {
             status = label("preset_name_required");
-            return;
-        }
-        if (parse(code) == null) {
             return;
         }
         try {
@@ -120,33 +130,31 @@ final class PresetsScreen extends Screen {
             status = label("presets_write_failed");
             return;
         }
-        draftName = "";
+        if (pastedCode == null) {
+            draftName = "";
+        }
+        pastedCode = null;
+        pastedName = "";
         status = label("preset_saved");
         rebuildWidgets();
     }
 
-    private void load(String code, boolean confirm) {
-        Runnable apply = parse(code);
-        if (apply == null) {
-            return;
-        }
-        if (confirm) {
-            minecraft.gui.setScreen(new ConfirmScreen(accepted -> {
-                if (accepted) {
-                    applyAndReturn(apply);
-                } else {
-                    minecraft.gui.setScreen(this);
-                }
-            }, label("paste_preset"), label("preset_confirm")));
-        } else {
-            applyAndReturn(apply);
+    private void promptForPastedName() {
+        String code = minecraft.keyboardHandler.getClipboard().strip();
+        if (parse(code) != null) {
+            pastedCode = code;
+            status = Component.empty();
+            rebuildWidgets();
         }
     }
 
-    private void applyAndReturn(Runnable apply) {
-        apply.run();
-        parent.presetApplied();
-        onClose();
+    private void load(String code) {
+        Runnable apply = parse(code);
+        if (apply != null) {
+            apply.run();
+            parent.presetApplied();
+            onClose();
+        }
     }
 
     private Runnable parse(String code) {
@@ -172,10 +180,6 @@ final class PresetsScreen extends Screen {
         }, label("delete_preset"), Component.translatable(KEY + "preset_delete_confirm", presetName)));
     }
 
-    private String clipboard() {
-        return minecraft.keyboardHandler.getClipboard();
-    }
-
     private void copy(String code) {
         minecraft.keyboardHandler.setClipboard(code);
         status = label("preset_copied");
@@ -195,6 +199,13 @@ final class PresetsScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (pastedCode != null) {
+            pastedCode = null;
+            pastedName = "";
+            status = Component.empty();
+            rebuildWidgets();
+            return;
+        }
         minecraft.gui.setScreen(parent);
     }
 
@@ -210,7 +221,8 @@ final class PresetsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, SliderSettingsScreen.TEXT);
+        Component heading = pastedCode == null ? title : label("name_pasted_preset");
+        graphics.text(font, heading.copy().withStyle(ChatFormatting.BOLD), INSET, 15, SliderSettingsScreen.TEXT);
         graphics.text(font, font.plainSubstrByWidth(status.getString(), Math.max(0, width - 3 * INSET - 64)),
                 INSET, height - 19, SliderSettingsScreen.TEXT);
     }

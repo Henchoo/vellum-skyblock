@@ -1,0 +1,49 @@
+package dev.skyblockcompanion.client.mixin;
+
+import dev.skyblockcompanion.chat.ChatTools;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.*;
+
+@Mixin(ChatScreen.class)
+abstract class ChatSearchMixin extends Screen {
+    @Shadow protected EditBox input;
+    @Unique private EditBox vellum$search;
+    protected ChatSearchMixin(Component title) { super(title); }
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void vellum$addSearch(CallbackInfo ci) {
+        input.setCanLoseFocus(true);
+        Component label = Component.literal("Search chat");
+        vellum$search = new EditBox(font, 4, height - 34, Math.min(width - 8, 200), 16, label);
+        vellum$search.setHint(label);
+        vellum$search.setMaxLength(256);
+        vellum$search.setResponder(query -> {
+            ChatTools.lastQuery = query;
+            ChatTools.setFilter(query);
+            minecraft.gui.hud.getChat().rescaleChat();
+        });
+        vellum$search.setValue(ChatTools.lastQuery);
+        addRenderableWidget(vellum$search);
+    }
+
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void vellum$searchKey(KeyEvent key, CallbackInfoReturnable<Boolean> ci) {
+        if (getFocused() != vellum$search || key.key() == GLFW.GLFW_KEY_ESCAPE) return;
+        if (key.key() == GLFW.GLFW_KEY_ENTER || key.key() == GLFW.GLFW_KEY_KP_ENTER) setFocused(input);
+        else vellum$search.keyPressed(key);
+        ci.setReturnValue(true);
+    }
+
+    @Inject(method = "removed", at = @At("TAIL"))
+    private void vellum$clearSearch(CallbackInfo ci) {
+        ChatTools.setFilter("");
+        if (!ChatTools.lastQuery.isEmpty()) minecraft.gui.hud.getChat().rescaleChat();
+    }
+}

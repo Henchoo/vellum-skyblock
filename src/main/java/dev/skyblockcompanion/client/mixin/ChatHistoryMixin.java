@@ -1,0 +1,90 @@
+package dev.skyblockcompanion.client.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+
+import dev.skyblockcompanion.chat.ChatArchive;
+import dev.skyblockcompanion.chat.ChatTools;
+import dev.skyblockcompanion.chatcopy.ChatClipboardText;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.multiplayer.chat.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.ArrayListDeque;
+import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Predicate;
+
+@Mixin(ChatComponent.class)
+abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistory {
+    @Shadow @Final private List<GuiMessage> allMessages;
+    @Shadow @Final private List<GuiMessage.Line> trimmedMessages;
+    @Shadow @Final private ArrayListDeque<String> recentChat;
+    @Shadow @Final private Minecraft minecraft;
+    @Shadow private Predicate<GuiMessage> visibleMessageFilter;
+    @Shadow public abstract void rescaleChat();
+    @Unique private boolean vellum$loaded;
+
+    @Unique private Path vellum$path() {
+        return minecraft.gameDirectory.toPath().resolve("vellum-chat-history.json");
+    }
+
+    @Override public void vellum$load() {
+        if (vellum$loaded) return;
+        vellum$loaded = true;
+        ChatTools.loadSettings();
+        ChatArchive.load(vellum$path(), allMessages, recentChat);
+        rescaleChat();
+    }
+
+    @Override public void vellum$save() {
+        if (vellum$loaded) ChatArchive.save(vellum$path(), allMessages, recentChat);
+    }
+
+    @ModifyExpressionValue(method = {"addMessageToQueue", "addMessageToDisplayQueue"}, at = @At(value = "CONSTANT", args = "intValue=100"))
+    private int vellum$historyLimit(int vanilla) { return ChatTools.HISTORY_LIMIT; }
+
+    @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
+    private void vellum$search(GuiMessage message, CallbackInfo ci) {
+        if (!ChatTools.matches(message.content())) ci.cancel();
+    }
+
+    @ModifyExpressionValue(method = "addMessage", at = @At(value = "NEW", target = "net/minecraft/client/multiplayer/chat/GuiMessage"))
+    private GuiMessage vellum$compact(GuiMessage incoming) {
+        if (!visibleMessageFilter.test(incoming) || ChatTools.isSeparator(incoming.content())) return incoming;
+        Component text = incoming.source() == GuiMessageSource.PLAYER ? ChatTools.playerFormat(incoming.content()) : incoming.content();
+        String key = ChatClipboardText.fromMessage(text);
+        for (int i = 0; i < Math.min(ChatTools.DUPLICATE_WINDOW, allMessages.size()); i++) {
+            GuiMessage old = allMessages.get(i);
+            Component base = old.content();
+            if (ChatTools.isSeparator(base)) break;
+            if (incoming.source() != old.source()) continue;
+            int count = 1;
+            if (base.getContents() instanceof TranslatableContents t && t.getKey().equals("vellum.chat.count")
+                    && t.getArgs().length == 2 && t.getArgs()[0] instanceof Component original) {
+                base = original;
+                try { count = Integer.parseInt(t.getArgs()[1].toString()); }
+                catch (NumberFormatException ignored) { continue; }
+            }
+            if (!key.equals(ChatClipboardText.fromMessage(base))) continue;
+            allMessages.remove(i);
+            trimmedMessages.removeIf(line -> line.parent() == old);
+            text = Component.translatableWithFallback("vellum.chat.count", "%s (x%s)", text, Integer.toString(count + 1));
+            break;
+        }
+        return text == incoming.content() ? incoming : new GuiMessage(incoming.addedTime(), text, incoming.signature(), incoming.source(), incoming.tag());
+    }
+
+    @ModifyConstant(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
+            constant = @Constant(intValue = 40))
+    private int vellum$hudMargin(int margin) {
+        var player = minecraft.player;
+        if (player == null || player.gameMode() == null || !player.gameMode().isSurvival()) return margin;
+        int rows = (int) Math.ceil((player.getMaxHealth() + player.getAbsorptionAmount()) / 20.0);
+        return margin + (player.getArmorValue() > 0 ? 10 : 0) + Math.max(0, rows - 1) * Math.max(3, 12 - rows);
+    }
+}

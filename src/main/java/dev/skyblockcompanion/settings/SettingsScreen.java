@@ -58,7 +58,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
                         value -> chatCopy.set(option, value)));
                 continue;
             }
-            options.addChild(CycleButton.onOffBuilder(chatCopy.get(option) == 1)
+            var toggle = option == ChatCopyOption.CLOCK_TIME
+                    ? CycleButton.booleanBuilder(Component.literal("Clock time"), Component.literal("Time ago"), option.enabled())
+                    : CycleButton.onOffBuilder(option.enabled());
+            options.addChild(toggle
                     .create(0, 0, buttonWidth, 20, Component.translatable(key),
                             (button, enabled) -> chatCopy.set(option, enabled ? 1 : 0)));
         }

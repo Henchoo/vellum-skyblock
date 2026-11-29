@@ -3,6 +3,7 @@ package dev.skyblockcompanion.client.mixin;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
+import dev.skyblockcompanion.chat.ChatTimestamp;
 import dev.skyblockcompanion.chat.ChatArchive;
 import dev.skyblockcompanion.chat.ChatTools;
 import dev.skyblockcompanion.chatcopy.ChatClipboardText;
@@ -78,6 +79,11 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
             break;
         }
         return text == incoming.content() ? incoming : new GuiMessage(incoming.addedTime(), text, incoming.signature(), incoming.source(), incoming.tag());
+    }
+
+    @Inject(method = "addMessageToQueue", at = @At("HEAD"))
+    private void vellum$timestamp(GuiMessage message, CallbackInfo ci) {
+        ChatTimestamp.received(message);
     }
 
     @ModifyConstant(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",

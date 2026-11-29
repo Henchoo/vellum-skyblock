@@ -20,6 +20,8 @@ public final class ChatArchive {
             row.add("text", ComponentSerialization.CODEC.encodeStart(JsonOps.INSTANCE, message.content())
                     .result().orElseGet(() -> new JsonPrimitive(message.content().getString())));
             row.addProperty("source", message.source().name());
+            var time = ChatTimestamp.time(message);
+            if (time != null) row.addProperty("timestamp", time.toEpochMilli());
             rows.add(row);
         }
         root.add("messages", rows);
@@ -42,8 +44,13 @@ public final class ChatArchive {
             for (var element : root.getAsJsonArray("messages")) {
                 var row = element.getAsJsonObject();
                 var text = ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, row.get("text")).result();
-                if (text.isPresent() && !ChatTools.isSeparator(text.get())) restored.add(new GuiMessage(-10000, text.get(), null,
-                        GuiMessageSource.valueOf(row.get("source").getAsString()), null));
+                if (text.isPresent() && !ChatTools.isSeparator(text.get())) {
+                    var message = new GuiMessage(-10000, text.get(), null,
+                            GuiMessageSource.valueOf(row.get("source").getAsString()), null);
+                    restored.add(message);
+                    if (row.has("timestamp")) ChatTimestamp.remember(message,
+                            java.time.Instant.ofEpochMilli(row.get("timestamp").getAsLong()));
+                }
                 if (restored.size() == ChatTools.HISTORY_LIMIT) break;
             }
             for (var entry : root.getAsJsonArray("sent")) history.add(entry.getAsString());

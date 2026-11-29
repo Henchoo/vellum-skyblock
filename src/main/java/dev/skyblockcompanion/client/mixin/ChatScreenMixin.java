@@ -4,6 +4,13 @@ import dev.skyblockcompanion.chatcopy.ChatClipboardText;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chatcopy.ChatMessageHitTest;
 import dev.skyblockcompanion.client.SkyBlockCompanionClient;
+import dev.skyblockcompanion.chat.ChatTimestamp;
+import java.time.Instant;
+import java.time.ZoneId;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -21,6 +28,26 @@ abstract class ChatScreenMixin {
     @Shadow
     private ChatComponent.DisplayMode displayMode;
 
+    @Unique
+    private static String vellum$timeLabel(GuiMessage message) {
+        Instant time = ChatTimestamp.time(message);
+        return time == null ? null : ChatTimestamp.format(time, ChatCopyOption.CLOCK_TIME.enabled(),
+                Instant.now(), ZoneId.systemDefault());
+    }
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void vellum$hoverTime(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        Minecraft client = Minecraft.getInstance();
+        if (!displayMode.foreground || !client.hasControlDown() || client.hasAltDown() || client.hasShiftDown()
+                || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) return;
+        var window = client.getWindow();
+        GuiMessage hovered = ChatMessageHitTest.find(client.gui.hud.getChat(),
+                client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window));
+        if (hovered == null) return;
+        String label = vellum$timeLabel(hovered);
+        if (label != null) graphics.setTooltipForNextFrame(Component.literal(label), mouseX, mouseY);
+    }
+
     @Inject(method = "mouseClicked", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/input/MouseButtonEvent;button()I"), cancellable = true)
     private void vellum$copyChatMessage(MouseButtonEvent event, boolean doubleClick,
@@ -34,7 +61,9 @@ abstract class ChatScreenMixin {
         Minecraft client = Minecraft.getInstance();
         GuiMessage message = ChatMessageHitTest.find(client.gui.hud.getChat(), event.x(), event.y());
         if (message != null) {
-            client.keyboardHandler.setClipboard(ChatClipboardText.fromMessage(message.content()));
+            String text = ChatClipboardText.fromMessage(message.content());
+            String label = ChatCopyOption.COPY_TIMESTAMP.enabled() ? vellum$timeLabel(message) : null;
+            client.keyboardHandler.setClipboard(label == null ? text : "[" + label + "] " + text);
             callback.setReturnValue(true);
         }
     }

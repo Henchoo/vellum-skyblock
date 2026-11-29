@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 abstract class ChatSearchMixin extends Screen {
     @Shadow protected EditBox input;
     @Shadow private CommandSuggestions commandSuggestions;
+    @Shadow public abstract void moveInHistory(int direction);
     @Unique private EditBox vellum$search;
     protected ChatSearchMixin(Component title) { super(title); }
 
@@ -64,6 +65,21 @@ abstract class ChatSearchMixin extends Screen {
         if (vellum$search == null || getFocused() != vellum$search || key.key() == GLFW.GLFW_KEY_ESCAPE) return;
         if (key.key() == GLFW.GLFW_KEY_ENTER || key.key() == GLFW.GLFW_KEY_KP_ENTER) setFocused(input);
         else vellum$search.keyPressed(key);
+        ci.setReturnValue(true);
+    }
+
+    @Inject(method = "keyPressed", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z"),
+            cancellable = true)
+    private void vellum$recallChatBeforeFocusNavigation(KeyEvent key, CallbackInfoReturnable<Boolean> ci) {
+        if (getFocused() != input) return;
+        if (key.key() == GLFW.GLFW_KEY_UP) {
+            moveInHistory(-1);
+        } else if (key.key() == GLFW.GLFW_KEY_DOWN) {
+            moveInHistory(1);
+        } else {
+            return;
+        }
         ci.setReturnValue(true);
     }
 

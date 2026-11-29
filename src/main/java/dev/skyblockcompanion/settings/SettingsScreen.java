@@ -338,8 +338,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     private FrameLayout settingRow(String key, Component label, Component title, LayoutElement control,
                                    BooleanSupplier enabled, int color) {
+        Tooltip help = Tooltip.create(Component.translatable(key + ".tooltip"));
+        control.visitWidgets(widget -> widget.setTooltip(help));
         refreshControls.add(() -> control.visitWidgets(widget -> widget.active = enabled.getAsBoolean()));
-        return rowLayout(title, control, star(key, label), color);
+        return rowLayout(title, control, star(key, label), color, help);
     }
 
     private Button star(String key, Component label) {
@@ -360,19 +362,21 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 .createNarration(ignored -> action.copy()).build();
     }
 
-    private FrameLayout rowLayout(Component title, LayoutElement control, Button star, int color) {
+    private FrameLayout rowLayout(Component title, LayoutElement control, Button star, int color, Tooltip help) {
         FrameLayout frame = new FrameLayout(rowWidth, 26);
         LinearLayout actions = LinearLayout.horizontal().spacing(4);
         actions.addChild(control);
         actions.addChild(star);
         int labelWidth = rowWidth - controlWidth - STAR_WIDTH - 22;
+        MultiLineTextWidget titleWidget = label(title, labelWidth < 76 ? rowWidth - 12 : labelWidth, color);
+        titleWidget.setTooltip(help);
         if (labelWidth < 76) {
             var stack = LinearLayout.vertical().spacing(4);
-            stack.addChild(label(title, rowWidth - 12, color));
+            stack.addChild(titleWidget);
             stack.addChild(actions);
             frame.addChild(stack, cell -> cell.padding(6).alignHorizontallyLeft());
         } else {
-            frame.addChild(label(title, labelWidth, color), cell -> cell.paddingLeft(6).alignHorizontallyLeft());
+            frame.addChild(titleWidget, cell -> cell.paddingLeft(6).alignHorizontallyLeft());
             frame.addChild(actions, cell -> cell.paddingRight(6).alignHorizontallyRight());
         }
         return frame;

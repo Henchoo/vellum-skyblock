@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
@@ -35,6 +36,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private static final String CHAT = "screen.skyblock_companion.chat";
     private static final int INSET = 12;
     private static final int CONTENT_TOP = 36;
+    private static final int STAR_WIDTH = 20;
 
     private enum Section {
         PLAYER(SETTINGS + "player_sizing", ChatCopyOption.PLAYER_SIZING),
@@ -63,10 +65,14 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private final ModelScales scales = SkyBlockCompanionClient.modelScales();
     private final IntegerSettings<HeldItemOption> heldItems = SkyBlockCompanionClient.heldItemSettings();
     private final IntegerSettings<ChatCopyOption> chatCopy = SkyBlockCompanionClient.chatCopySettings();
+    private final SettingFavorites favorites = SkyBlockCompanionClient.settingFavorites();
     private final EnumMap<Section, LinearLayout> sections = new EnumMap<>(Section.class);
     private final List<FrameLayout> rows = new ArrayList<>();
     private final List<Runnable> refreshControls = new ArrayList<>();
     private EditBox search;
+    private Button favoritesLink;
+    private LinearLayout favoriteRows;
+    private LinearLayout favoriteGroup;
     private AbstractScrollArea pane;
     private String query = "";
     private int sidebarWidth;
@@ -87,7 +93,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         sidebarWidth = Math.clamp(width / 4, 114, 164);
         contentLeft = sidebarWidth + INSET;
         rowWidth = Math.max(1, Math.min(720, width - contentLeft - INSET - 12));
-        controlWidth = Math.min(Math.max(1, rowWidth - 12), Math.clamp(rowWidth * 2 / 5, 82, 210));
+        controlWidth = Math.min(Math.max(1, rowWidth - STAR_WIDTH - 16), Math.clamp(rowWidth * 2 / 5, 82, 210));
         contentHeight = Math.max(1, height - CONTENT_TOP - 34);
         int navigationWidth = sidebarWidth - 2 * INSET;
         Component searchLabel = Component.translatable(SETTINGS + "search");
@@ -100,7 +106,14 @@ public final class SettingsScreen extends SliderSettingsScreen {
         });
 
         int y = CONTENT_TOP + 26;
-        int step = Math.clamp((height - y - 42) / 6, 12, 22);
+        int step = Math.clamp((height - y - 42) / 7, 12, 22);
+        favoritesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "favorites"), button -> {
+            if (!query.isEmpty()) {
+                search.setValue("");
+            }
+            pane.setScrollAmount(0);
+        }).bounds(INSET, y, navigationWidth, step).build());
+        y += step;
         for (Section section : Section.values()) {
             if (section == Section.ROTATION) {
                 heldItemLabelY = y + (step - font.lineHeight) / 2;
@@ -130,12 +143,17 @@ public final class SettingsScreen extends SliderSettingsScreen {
         refreshControls.clear();
         LinearLayout options = LinearLayout.vertical();
         options.defaultCellSetting().alignHorizontallyLeft();
+        favoriteRows = LinearLayout.vertical();
+        favoriteGroup = LinearLayout.vertical();
+        favoriteGroup.addChild(label(Component.translatable(SETTINGS + "favorites")
+                .withStyle(ChatFormatting.BOLD), rowWidth - 12, COPPER), cell -> cell.padding(6));
+        favoriteGroup.addChild(favoriteRows);
 
         addSection(options, Section.PLAYER, body -> {
             for (Target target : Target.values()) {
                 Component label = optionLabel(SETTINGS + "scale.", target);
                 if (matches(Section.PLAYER, label)) {
-                    addRow(body, label, sliderControls(controlWidth, label, "%", target, scales.get(target),
+                    addRow(body, Section.PLAYER, target, label, sliderControls(controlWidth, label, "%", target, scales.get(target),
                             value -> scales.set(target, value)), Section.PLAYER.master::enabled);
                 }
             }
@@ -151,11 +169,22 @@ public final class SettingsScreen extends SliderSettingsScreen {
             HeldItemOption option = HeldItemOption.IGNORE_HASTE;
             Component label = optionLabel(HELD_ITEM, option);
             if (matches(Section.SWING, label)) {
-                addRow(body, label, toggle(label, CycleButton.onOffBuilder(heldItems.get(option) == 1),
+                addRow(body, Section.SWING, option, label, toggle(label, CycleButton.onOffBuilder(heldItems.get(option) == 1),
                         enabled -> heldItems.set(option, enabled ? 1 : 0)), Section.SWING.master::enabled);
             }
         });
         addSection(options, Section.CHAT, this::addChatOptions);
+
+        favoriteRows.arrangeElements();
+        if (favoriteRows.getHeight() > 0) {
+            LinearLayout withFavorites = LinearLayout.vertical();
+            withFavorites.addChild(favoriteGroup, cell -> cell.paddingBottom(8));
+            withFavorites.addChild(options);
+            options = withFavorites;
+        } else {
+            favoriteGroup = null;
+        }
+        favoritesLink.active = favorites.hasFavorites();
 
         if (sections.isEmpty()) {
             options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
@@ -179,12 +208,18 @@ public final class SettingsScreen extends SliderSettingsScreen {
         LinearLayout body = LinearLayout.vertical();
         int previousRows = rows.size();
         populate.accept(body);
-        if (rows.size() != previousRows) {
+        if (rows.size() != previousRows || matches(section, section.label())) {
             LinearLayout group = LinearLayout.vertical();
             Component heading = section.label().copy().withStyle(ChatFormatting.BOLD);
             var master = toggle(section.label(), CycleButton.onOffBuilder(section.master.enabled()),
                     enabled -> chatCopy.set(section.master, enabled ? 1 : 0));
-            group.addChild(rowLayout(heading, master, COPPER));
+            String key = section.labelKey;
+            if (favorites.contains(key)) {
+                favoriteRows.addChild(rowLayout(section.label(), master, star(key, section.label()), TEXT));
+                group.addChild(label(heading, rowWidth - 12, COPPER), cell -> cell.padding(6));
+            } else {
+                group.addChild(rowLayout(heading, master, star(key, section.label()), COPPER));
+            }
             group.addChild(body);
             options.addChild(group, cell -> cell.paddingBottom(8));
             sections.put(section, group);
@@ -195,7 +230,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         for (HeldItemOption option : group) {
             Component label = optionLabel(HELD_ITEM, option);
             if (matches(section, label)) {
-                addRow(body, label, sliderControls(controlWidth, label, unit, option, heldItems.get(option),
+                addRow(body, section, option, label, sliderControls(controlWidth, label, unit, option, heldItems.get(option),
                         value -> heldItems.set(option, value)), section.master::enabled);
             }
         }
@@ -211,7 +246,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 continue;
             }
             switch (option) {
-                case DUPLICATE_DISTANCE -> addRow(body, label,
+                case DUPLICATE_DISTANCE -> addRow(body, Section.CHAT, option, label,
                         sliderControls(controlWidth, label, "", option, chatCopy.get(option),
                                 value -> chatCopy.set(option, value)),
                         () -> Section.CHAT.master.enabled() && ChatCopyOption.COMPACT_DUPLICATES.enabled());
@@ -220,7 +255,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
                             ? CycleButton.booleanBuilder(Component.translatable(SETTINGS + "clock_time"),
                                     Component.translatable(SETTINGS + "time_ago"), option.enabled())
                             : CycleButton.onOffBuilder(option.enabled());
-                    addRow(body, label, toggle(label, builder, enabled -> chatCopy.set(option, enabled ? 1 : 0)),
+                    addRow(body, Section.CHAT, option, label,
+                            toggle(label, builder, enabled -> chatCopy.set(option, enabled ? 1 : 0)),
                             () -> Section.CHAT.master.enabled() && switch (option) {
                                 case CLOCK_TIME -> ChatCopyOption.CTRL_CLICK_COPY.enabled();
                                 default -> true;
@@ -261,24 +297,46 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 });
     }
 
-    private void addRow(LinearLayout body, Component label, LayoutElement control,
+    private void addRow(LinearLayout body, Section section, Enum<?> option, Component label, LayoutElement control,
                         BooleanSupplier enabled) {
-        FrameLayout row = body.addChild(rowLayout(label, control, TEXT));
+        String key = section.labelKey + "." + option.name().toLowerCase(Locale.ROOT);
+        LinearLayout destination = favorites.contains(key) ? favoriteRows : body;
+        FrameLayout row = destination.addChild(rowLayout(label, control, star(key, label), TEXT));
         rows.add(row);
         refreshControls.add(() -> control.visitWidgets(widget -> widget.active = enabled.getAsBoolean()));
     }
 
-    private FrameLayout rowLayout(Component title, LayoutElement control, int color) {
+    private Button star(String key, Component label) {
+        boolean favorite = favorites.contains(key);
+        Component action = Component.translatable(SETTINGS + (favorite ? "unfavorite" : "favorite"), label);
+        return Button.builder(Component.literal(favorite ? "★" : "☆"), button -> {
+            favorites.toggle(key);
+            queueAutosave();
+            minecraft.schedule(() -> {
+                if (minecraft.gui.screen() == this) {
+                    double scroll = pane.scrollAmount();
+                    rebuildOptions();
+                    pane.setScrollAmount(scroll);
+                }
+            });
+        }).size(STAR_WIDTH, 20).tooltip(Tooltip.create(action))
+                .createNarration(ignored -> action.copy()).build();
+    }
+
+    private FrameLayout rowLayout(Component title, LayoutElement control, Button star, int color) {
         FrameLayout frame = new FrameLayout(rowWidth, 26);
-        int labelWidth = rowWidth - controlWidth - 18;
+        LinearLayout actions = LinearLayout.horizontal().spacing(4);
+        actions.addChild(control);
+        actions.addChild(star);
+        int labelWidth = rowWidth - controlWidth - STAR_WIDTH - 22;
         if (labelWidth < 76) {
             var stack = LinearLayout.vertical().spacing(4);
             stack.addChild(label(title, rowWidth - 12, color));
-            stack.addChild(control);
+            stack.addChild(actions);
             frame.addChild(stack, cell -> cell.padding(6).alignHorizontallyLeft());
         } else {
             frame.addChild(label(title, labelWidth, color), cell -> cell.paddingLeft(6).alignHorizontallyLeft());
-            frame.addChild(control, cell -> cell.paddingRight(6).alignHorizontallyRight());
+            frame.addChild(actions, cell -> cell.paddingRight(6).alignHorizontallyRight());
         }
         return frame;
     }
@@ -321,11 +379,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
         graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, TEXT);
         graphics.text(font, Component.translatable(SETTINGS + "held_item"), INSET + 4, heldItemLabelY, MUTED);
         graphics.enableScissor(contentLeft, CONTENT_TOP, width, CONTENT_TOP + contentHeight);
-        for (var group : sections.values()) {
-            int y = group.getY();
-            graphics.fill(contentLeft, y, contentLeft + rowWidth, y + group.getHeight(), 0x752A2422);
-            graphics.fill(contentLeft, y, contentLeft + 2, y + group.getHeight(), 0xFF634539);
+        if (favoriteGroup != null) {
+            drawGroup(graphics, favoriteGroup);
         }
+        sections.values().forEach(group -> drawGroup(graphics, group));
         for (FrameLayout row : rows) {
             graphics.fill(contentLeft + 6, row.getY(), contentLeft + rowWidth - 6, row.getY() + 1, 0xFF473834);
         }
@@ -336,11 +393,18 @@ public final class SettingsScreen extends SliderSettingsScreen {
         }
     }
 
+    private void drawGroup(GuiGraphicsExtractor graphics, LinearLayout group) {
+        int y = group.getY();
+        graphics.fill(contentLeft, y, contentLeft + rowWidth, y + group.getHeight(), 0x752A2422);
+        graphics.fill(contentLeft, y, contentLeft + 2, y + group.getHeight(), 0xFF634539);
+    }
+
     @Override
     protected void saveSettings() throws IOException {
         scales.save();
         heldItems.save();
         chatCopy.save();
+        favorites.save();
     }
 
     private final class SectionLink extends Button {

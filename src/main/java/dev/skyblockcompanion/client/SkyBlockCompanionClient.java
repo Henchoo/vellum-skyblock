@@ -5,6 +5,7 @@ import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.helditem.HeldItemOption;
 import dev.skyblockcompanion.modelscale.ModelScales;
 import dev.skyblockcompanion.settings.IntegerSettings;
+import dev.skyblockcompanion.settings.SettingFavorites;
 import dev.skyblockcompanion.settings.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -43,6 +44,15 @@ public final class SkyBlockCompanionClient implements ClientModInitializer {
         private static final IntegerSettings<ChatCopyOption> INSTANCE = new IntegerSettings<>(
                 FabricLoader.getInstance().getConfigDir().resolve("skyblock_companion-chat.properties"),
                 ChatCopyOption.class);
+    }
+
+    public static SettingFavorites settingFavorites() {
+        return FavoritesConfig.INSTANCE;
+    }
+
+    private static final class FavoritesConfig {
+        private static final SettingFavorites INSTANCE = new SettingFavorites(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-favorite-settings.txt"));
     }
 
     @Override

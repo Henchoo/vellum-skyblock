@@ -1,0 +1,63 @@
+package dev.skyblockcompanion.settings;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Set;
+import java.util.TreeSet;
+
+public final class SettingFavorites {
+    private static final Logger LOGGER = LoggerFactory.getLogger(SettingFavorites.class);
+    private final Path path;
+    private final Set<String> keys = new TreeSet<>();
+    private boolean dirty;
+
+    public SettingFavorites(Path path) {
+        this.path = path.toAbsolutePath();
+        if (Files.exists(this.path)) {
+            try {
+                keys.addAll(Files.readAllLines(this.path));
+            } catch (IOException exception) {
+                LOGGER.warn("Could not read favorite settings from {}", this.path, exception);
+            }
+        }
+    }
+
+    boolean contains(String key) {
+        return keys.contains(key);
+    }
+
+    boolean hasFavorites() {
+        return !keys.isEmpty();
+    }
+
+    void toggle(String key) {
+        if (!keys.remove(key)) {
+            keys.add(key);
+        }
+        dirty = true;
+    }
+
+    void save() throws IOException {
+        if (!dirty) {
+            return;
+        }
+        Files.createDirectories(path.getParent());
+        Path temporary = Files.createTempFile(path.getParent(), "vellum-favorites-", ".tmp");
+        try {
+            Files.write(temporary, keys);
+            try {
+                Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+            dirty = false;
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+}

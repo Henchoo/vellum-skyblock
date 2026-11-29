@@ -35,6 +35,18 @@ public final class SettingFavorites {
         return !keys.isEmpty();
     }
 
+    Set<String> snapshot() {
+        return new TreeSet<>(keys);
+    }
+
+    void replace(Set<String> replacement) {
+        if (!keys.equals(replacement)) {
+            keys.clear();
+            keys.addAll(replacement);
+            dirty = true;
+        }
+    }
+
     void toggle(String key) {
         if (!keys.remove(key)) {
             keys.add(key);

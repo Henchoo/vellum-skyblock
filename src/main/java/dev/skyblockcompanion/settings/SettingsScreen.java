@@ -18,6 +18,7 @@ import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -69,6 +70,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private final IntegerSettings<HeldItemOption> heldItems = SkyBlockCompanionClient.heldItemSettings();
     private final IntegerSettings<ChatCopyOption> chatCopy = SkyBlockCompanionClient.chatCopySettings();
     private final SettingFavorites favorites = SkyBlockCompanionClient.settingFavorites();
+    private final SettingsPreset preset = new SettingsPreset(scales, heldItems, chatCopy, favorites);
     private final EnumMap<Section, LinearLayout> sections = new EnumMap<>(Section.class);
     private final List<FrameLayout> rows = new ArrayList<>();
     private final List<Runnable> refreshControls = new ArrayList<>();
@@ -78,6 +80,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private LinearLayout favoriteGroup;
     private AbstractScrollArea pane;
     private String query = "";
+    private Component presetStatus = Component.empty();
     private int sidebarWidth;
     private int contentLeft;
     private int rowWidth;
@@ -129,9 +132,36 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
         rebuildOptions();
         pane.setScrollAmount(previousScroll);
+        int presetWidth = Math.min(94, (width - 3 * INSET - font.width(title) - 8) / 2);
+        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "copy_preset"), button -> {
+            minecraft.keyboardHandler.setClipboard(preset.copyCode());
+            presetStatus = Component.translatable(SETTINGS + "preset_copied");
+        }).bounds(width - INSET - 2 * presetWidth - 4, 8, presetWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "paste_preset"), button -> pastePreset())
+                .bounds(width - INSET - presetWidth, 8, presetWidth, 20)
+                .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width - INSET - 64, height - 26, 64, 20)
                 .build());
+    }
+
+    private void pastePreset() {
+        Runnable apply;
+        try {
+            apply = preset.readCode(minecraft.keyboardHandler.getClipboard());
+        } catch (IllegalArgumentException exception) {
+            presetStatus = Component.translatable(SETTINGS + "preset_invalid");
+            return;
+        }
+        minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed) {
+                apply.run();
+                queueAutosave();
+                presetStatus = Component.translatable(SETTINGS + "preset_applied");
+            }
+            minecraft.gui.setScreen(this);
+        }, Component.translatable(SETTINGS + "paste_preset"),
+                Component.translatable(SETTINGS + "preset_confirm")));
     }
 
     private void rebuildOptions() {
@@ -414,6 +444,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (hasSaveFailure()) {
             graphics.text(font, Component.translatable(SETTINGS + "save_failed"), INSET, height - 19, 0xFFFF8B81);
+        } else {
+            graphics.text(font, font.plainSubstrByWidth(presetStatus.getString(), Math.max(0, width - 3 * INSET - 64)),
+                    INSET, height - 19, TEXT);
         }
     }
 

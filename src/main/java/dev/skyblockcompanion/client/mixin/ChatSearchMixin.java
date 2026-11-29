@@ -3,6 +3,7 @@ package dev.skyblockcompanion.client.mixin;
 import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chat.ChatTools;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 @Mixin(ChatScreen.class)
 abstract class ChatSearchMixin extends Screen {
     @Shadow protected EditBox input;
+    @Shadow private CommandSuggestions commandSuggestions;
     @Unique private EditBox vellum$search;
     protected ChatSearchMixin(Component title) { super(title); }
 
@@ -23,6 +25,7 @@ abstract class ChatSearchMixin extends Screen {
     private void vellum$addSearch(CallbackInfo ci) {
         int fieldWidth = Math.max(1, Math.min(width - 6,
                 net.minecraft.client.gui.components.ChatComponent.getWidth(minecraft.options.chatWidth().get()) + 8));
+        vellum$search = null;
         if (!ChatCopyOption.SEARCH.enabled()) return;
         input.setCanLoseFocus(true);
         Component label = Component.literal("Search chat");
@@ -44,6 +47,13 @@ abstract class ChatSearchMixin extends Screen {
     private void vellum$drawSearchBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                              float delta, CallbackInfo ci) {
         if (vellum$search == null) return;
+        var usage = ((CommandSuggestionsAccessor) commandSuggestions).vellum$getCommandUsage();
+        vellum$search.visible = !commandSuggestions.isVisible() && usage.isEmpty();
+        if (!vellum$search.visible) {
+            if (getFocused() == vellum$search) setFocused(input);
+            return;
+        }
+
         int top = vellum$search.getY() - 2;
         graphics.fill(vellum$search.getX() - 2, top, vellum$search.getX() + vellum$search.getWidth() + 2, top + vellum$search.getHeight(),
                 minecraft.options.getBackgroundColor(0x80000000));

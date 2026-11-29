@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
 
 public final class SkyBlockChatTabs {
     private static ClientPacketListener connection;
@@ -33,6 +34,17 @@ public final class SkyBlockChatTabs {
         recipient = "";
         if (wasEnabled) client.gui.hud.getChat().discardDraft();
         if (wasFiltered) client.gui.hud.getChat().rescaleChat();
+    }
+
+    private static Objective sidebar(Minecraft client) {
+        if (client.level == null || client.player == null) return null;
+        var scoreboard = client.level.getScoreboard();
+        var team = scoreboard.getPlayersTeam(client.player.getScoreboardName());
+        if (team != null) {
+            var teamSidebar = team.getColor().map(color -> scoreboard.getDisplayObjective(color.displaySlot()));
+            if (teamSidebar.isPresent()) return teamSidebar.get();
+        }
+        return scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
     }
 
     public static boolean enabled() {

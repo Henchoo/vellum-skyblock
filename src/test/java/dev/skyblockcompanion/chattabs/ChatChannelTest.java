@@ -34,6 +34,8 @@ class ChatChannelTest {
     @Test
     void requiresBothTheHypixelHostAndSkyBlockScoreboard() {
         assertTrue(isSkyBlock("MC.HYPIXEL.NET.", "§6SKYBLOCK"));
+        assertTrue(isSkyBlock("hypixel.net", "\uE067 §6SKYBLOCK \u2726"));
+        assertFalse(isSkyBlock("hypixel.net", "SKYBLOCK LOBBY"));
         assertFalse(isSkyBlock("hypixel.net.example.org", "SKYBLOCK"));
         assertFalse(isSkyBlock("nothypixel.net", "SKYBLOCK"));
         assertFalse(isSkyBlock("mc.hypixel.net", "BED WARS"));

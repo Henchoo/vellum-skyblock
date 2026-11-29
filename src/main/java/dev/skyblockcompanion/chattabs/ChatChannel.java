@@ -16,6 +16,8 @@ public enum ChatChannel {
                     + "(?: +\\[[^\\]\\r\\n]+])*: ");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
 
+    private static final Pattern SKYBLOCK_TITLE = Pattern.compile("(?i)[^\\p{L}\\p{N}]*SKYBLOCK[^\\p{L}\\p{N}]*");
+
     private final String label;
     private final String command;
 
@@ -51,7 +53,7 @@ public enum ChatChannel {
         String domain = host.toLowerCase(Locale.ROOT);
         if (domain.endsWith(".")) domain = domain.substring(0, domain.length() - 1);
         return (domain.equals("hypixel.net") || domain.endsWith(".hypixel.net"))
-                && plain(sidebar).strip().equalsIgnoreCase("SKYBLOCK");
+                && SKYBLOCK_TITLE.matcher(plain(sidebar)).matches();
     }
 
     private static String plain(String text) {

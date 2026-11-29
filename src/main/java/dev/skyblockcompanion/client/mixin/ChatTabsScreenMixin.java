@@ -72,6 +72,10 @@ abstract class ChatTabsScreenMixin extends Screen {
 
     @Unique
     private void vellum$updateButtons() {
+        if (!vellum$openedWithTabs && displayMode.foreground && SkyBlockChatTabs.enabled()) {
+            vellum$session = SkyBlockChatTabs.session();
+            vellum$openedWithTabs = true;
+        }
         for (var entry : vellum$tabs.entrySet()) {
             entry.getValue().visible = vellum$active();
             entry.getValue().active = vellum$active() && entry.getKey() != SkyBlockChatTabs.selected();

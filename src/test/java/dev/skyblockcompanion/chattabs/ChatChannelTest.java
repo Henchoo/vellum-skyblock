@@ -10,6 +10,10 @@ class ChatChannelTest {
     void recognizesHypixelChatHeadersWithRanksAndGuildTags() {
         assertTrue(PARTY.includes("§9Party > §b[MVP+] Alex: hello"));
         assertTrue(GUILD.includes("Guild > [VIP] Alex [Officer]: hello"));
+        assertTrue(GUILD.includes("Guild > ♲ [MVP+] Alex [MARSH]: hello"));
+        assertTrue(PARTY.includes("Party > [MVP+] ♲ Alex: hello"));
+        assertTrue(PRIVATE.includes("From ♲ [MVP+] Alex: hello"));
+        assertFalse(GUILD.includes("Guild > ♲ Alex joined the guild."));
         assertTrue(PRIVATE.includes("From [MVP++] Alex: hello"));
         assertTrue(PRIVATE.includes("To [VIP] Sam_123: hello"));
         assertFalse(GUILD.includes("Officer > [VIP] Alex: hello"));

@@ -11,8 +11,9 @@ public enum ChatChannel {
 
     private static final String PLAYER = "[A-Za-z0-9_]{1,16}";
     private static final Pattern USERNAME = Pattern.compile(PLAYER);
+    private static final String SENDER_DECORATION = "(?:\\[[^\\]\\r\\n]+]|[\\p{S}\\p{Co}\\p{M}\\p{Cf}]+) +";
     private static final Pattern MESSAGE_HEADER = Pattern.compile(
-            "(Party > |Guild > |From |To )(?:\\[[^\\]\\r\\n]+] +)*" + PLAYER
+            "(Party > |Guild > |From |To )(?:" + SENDER_DECORATION + ")*" + PLAYER
                     + "(?: +\\[[^\\]\\r\\n]+])*: ");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
 

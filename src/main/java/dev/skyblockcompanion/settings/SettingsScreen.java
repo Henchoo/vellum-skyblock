@@ -51,9 +51,12 @@ public final class SettingsScreen extends SliderSettingsScreen {
                         (button, enabled) -> heldItems.set(HeldItemOption.IGNORE_HASTE, enabled ? 1 : 0)));
 
         addHeading(options, "screen.skyblock_companion.chat", 8);
-        options.addChild(CycleButton.onOffBuilder(chatCopy.get(ChatCopyOption.CTRL_CLICK_COPY) == 1)
-                .create(0, 0, buttonWidth, 20, Component.translatable("screen.skyblock_companion.chat.ctrl_click_copy"),
-                        (button, enabled) -> chatCopy.set(ChatCopyOption.CTRL_CLICK_COPY, enabled ? 1 : 0)));
+        for (ChatCopyOption option : ChatCopyOption.values()) {
+            String key = "screen.skyblock_companion.chat." + option.name().toLowerCase(Locale.ROOT);
+            options.addChild(CycleButton.onOffBuilder(chatCopy.get(option) == 1)
+                    .create(0, 0, buttonWidth, 20, Component.translatable(key),
+                            (button, enabled) -> chatCopy.set(option, enabled ? 1 : 0)));
+        }
 
         int contentTop = 27;
         int contentHeight = Math.max(1, height - 45 - contentTop);

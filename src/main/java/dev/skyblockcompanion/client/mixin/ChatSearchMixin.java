@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.client.mixin;
 
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chat.ChatTools;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -19,6 +20,7 @@ abstract class ChatSearchMixin extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void vellum$addSearch(CallbackInfo ci) {
+        if (!ChatCopyOption.SEARCH.enabled()) return;
         input.setCanLoseFocus(true);
         Component label = Component.literal("Search chat");
         vellum$search = new EditBox(font, 4, height - 34, Math.min(width - 8, 200), 16, label);
@@ -35,7 +37,7 @@ abstract class ChatSearchMixin extends Screen {
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void vellum$searchKey(KeyEvent key, CallbackInfoReturnable<Boolean> ci) {
-        if (getFocused() != vellum$search || key.key() == GLFW.GLFW_KEY_ESCAPE) return;
+        if (vellum$search == null || getFocused() != vellum$search || key.key() == GLFW.GLFW_KEY_ESCAPE) return;
         if (key.key() == GLFW.GLFW_KEY_ENTER || key.key() == GLFW.GLFW_KEY_KP_ENTER) setFocused(input);
         else vellum$search.keyPressed(key);
         ci.setReturnValue(true);

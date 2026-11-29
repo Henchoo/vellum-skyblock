@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.client.mixin;
 
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import dev.skyblockcompanion.chat.ChatHistory;
 import dev.skyblockcompanion.chat.ChatTools;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,7 @@ abstract class ChatSessionMixin {
         var mc = Minecraft.getInstance();
         var chat = mc.gui.hud.getChat();
         ((ChatHistory) chat).vellum$load();
+        if (!ChatCopyOption.SESSION_SEPARATORS.enabled()) return;
         var server = mc.getCurrentServer();
         var local = mc.getSingleplayerServer();
         String label = local != null ? local.getWorldData().getLevelName() : server != null ? server.name : "Multiplayer";

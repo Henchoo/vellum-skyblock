@@ -1,5 +1,6 @@
 package dev.skyblockcompanion.client.mixin;
 
+import dev.skyblockcompanion.chatcopy.ChatCopyOption;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import dev.skyblockcompanion.chat.ChatArchive;
@@ -37,16 +38,17 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
         if (vellum$loaded) return;
         vellum$loaded = true;
         ChatTools.loadSettings();
+        if (!ChatCopyOption.PERSISTENT_HISTORY.enabled()) return;
         ChatArchive.load(vellum$path(), allMessages, recentChat);
         rescaleChat();
     }
 
     @Override public void vellum$save() {
-        if (vellum$loaded) ChatArchive.save(vellum$path(), allMessages, recentChat);
+        if (vellum$loaded && ChatCopyOption.PERSISTENT_HISTORY.enabled()) ChatArchive.save(vellum$path(), allMessages, recentChat);
     }
 
     @ModifyExpressionValue(method = {"addMessageToQueue", "addMessageToDisplayQueue"}, at = @At(value = "CONSTANT", args = "intValue=100"))
-    private int vellum$historyLimit(int vanilla) { return ChatTools.HISTORY_LIMIT; }
+    private int vellum$historyLimit(int vanilla) { return ChatCopyOption.PERSISTENT_HISTORY.enabled() ? ChatTools.HISTORY_LIMIT : vanilla; }
 
     @Inject(method = "addMessageToDisplayQueue", at = @At("HEAD"), cancellable = true)
     private void vellum$search(GuiMessage message, CallbackInfo ci) {
@@ -56,9 +58,10 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     @ModifyExpressionValue(method = "addMessage", at = @At(value = "NEW", target = "net/minecraft/client/multiplayer/chat/GuiMessage"))
     private GuiMessage vellum$compact(GuiMessage incoming) {
         if (!visibleMessageFilter.test(incoming) || ChatTools.isSeparator(incoming.content())) return incoming;
-        Component text = incoming.source() == GuiMessageSource.PLAYER ? ChatTools.playerFormat(incoming.content()) : incoming.content();
+        Component text = incoming.source() == GuiMessageSource.PLAYER && ChatCopyOption.PLAYER_NAME_FORMAT.enabled() ? ChatTools.playerFormat(incoming.content()) : incoming.content();
         String key = ChatClipboardText.fromMessage(text);
-        for (int i = 0; i < Math.min(ChatTools.DUPLICATE_WINDOW, allMessages.size()); i++) {
+        int window = ChatCopyOption.COMPACT_DUPLICATES.enabled() ? Math.min(ChatTools.DUPLICATE_WINDOW, allMessages.size()) : 0;
+        for (int i = 0; i < window; i++) {
             GuiMessage old = allMessages.get(i);
             Component base = old.content();
             if (ChatTools.isSeparator(base)) break;
@@ -82,6 +85,7 @@ abstract class ChatHistoryMixin implements dev.skyblockcompanion.chat.ChatHistor
     @ModifyConstant(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             constant = @Constant(intValue = 40))
     private int vellum$hudMargin(int margin) {
+        if (!ChatCopyOption.DYNAMIC_POSITION.enabled()) return margin;
         var player = minecraft.player;
         if (player == null || player.gameMode() == null || !player.gameMode().isSurvival()) return margin;
         int rows = (int) Math.ceil((player.getMaxHealth() + player.getAbsorptionAmount()) / 20.0);

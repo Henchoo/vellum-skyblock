@@ -49,6 +49,20 @@ class SettingsPresetTest {
     }
 
     @Test
+    void builtInPresetAppliesOnlyWhenLoaded(@TempDir Path directory) {
+        var profile = new Profile(directory);
+        String original = profile.preset.copyCode();
+        Runnable load = profile.preset.readCode(SettingsPreset.BUILT_IN_CODE);
+        assertEquals(original, profile.preset.copyCode());
+
+        load.run();
+        assertEquals(61, profile.scales.get(ModelScales.Target.SELF));
+        assertEquals(25, profile.items.get(HeldItemOption.YAW));
+        assertEquals(35, profile.chat.get(ChatCopyOption.DUPLICATE_DISTANCE));
+        assertTrue(profile.favorites.contains("screen.skyblock_companion.held_item.swing"));
+    }
+
+    @Test
     void copiesAllSettingsAndReplacesFavorites(@TempDir Path directory) throws IOException {
         var sender = new Profile(directory.resolve("sender"));
         sender.scales.set(ModelScales.Target.SELF, 135);

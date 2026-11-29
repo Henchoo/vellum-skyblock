@@ -18,6 +18,16 @@ import java.util.function.ObjIntConsumer;
 import java.util.function.ToIntFunction;
 
 final class SettingsPreset {
+    static final String BUILT_IN_CODE =
+            "VELLUM1:c2NhbGUuU0VMRj02MQpzY2FsZS5QTEFZRVJTPTEwMApzY2FsZS5OUENTPTEwMAppdGVtLlJPTEw9MAppdGVtLllB"
+            + "Vz0yNQppdGVtLlBJVENIPTAKaXRlbS5TQ0FMRT0yMAppdGVtLlg9MzAKaXRlbS5ZPTE5Cml0ZW0uWj0tNTAKaXRlbS5TV0lO"
+            + "R19TUEVFRD0xOQppdGVtLklHTk9SRV9IQVNURT0xCmNoYXQuQ1RSTF9DTElDS19DT1BZPTEKY2hhdC5DTE9DS19USU1FPTAK"
+            + "Y2hhdC5TRUFSQ0g9MQpjaGF0LlBMQVlFUl9TSVpJTkc9MQpjaGF0LklURU1fUk9UQVRJT049MQpjaGF0LklURU1fVFJBTlNG"
+            + "T1JNPTEKY2hhdC5JVEVNX1NXSU5HPTEKY2hhdC5DSEFUPTEKY2hhdC5DT01QQUNUX0RVUExJQ0FURVM9MQpjaGF0LkRVUExJ"
+            + "Q0FURV9ESVNUQU5DRT0zNQpjaGF0LkRZTkFNSUNfUE9TSVRJT049MApmYXZvcml0ZT1oZWxkX2l0ZW0uc2l6ZV9hbmRfcG9z"
+            + "aXRpb24uc2NhbGUKZmF2b3JpdGU9aGVsZF9pdGVtLnNpemVfYW5kX3Bvc2l0aW9uLngKZmF2b3JpdGU9aGVsZF9pdGVtLnNp"
+            + "emVfYW5kX3Bvc2l0aW9uLnkKZmF2b3JpdGU9aGVsZF9pdGVtLnN3aW5nCg";
+
     private static final String PREFIX = "VELLUM1:";
     private static final String FAVORITE_PREFIX = "screen.skyblock_companion.";
     private static final int MAX_LENGTH = 8192;

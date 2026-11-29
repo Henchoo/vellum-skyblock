@@ -53,7 +53,7 @@
   "screen.skyblock_companion.settings.copy_saved_preset": "Copy",
   "screen.skyblock_companion.settings.presets": "Presets",
   "screen.skyblock_companion.settings.preset_name": "Preset name",
-  "screen.skyblock_companion.settings.no_saved_presets": "No saved presets",
+  "screen.skyblock_companion.settings.built_in_preset": "Vellum (Built-in)",
   "screen.skyblock_companion.settings.save_current_preset": "Save Current",
   "screen.skyblock_companion.settings.name_pasted_preset": "Name the pasted preset",
   "screen.skyblock_companion.settings.save_pasted_preset": "Save Preset",

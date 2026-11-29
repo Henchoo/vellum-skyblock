@@ -69,9 +69,7 @@ final class PresetsScreen extends Screen {
         button("save_current_preset", INSET, 60, half, () -> save(draftName, preset.copyCode())).active = available;
         button("paste_preset", INSET + half + 4, 60, half, this::promptForPastedName).active = available;
         button("copy_current_preset", width - INSET - 94, 8, 94, () -> copy(preset.copyCode()));
-        if (available) {
-            addSavedRows(entries, saved.names(entries), listScroll);
-        }
+        addPresetRows(entries, saved.names(entries), listScroll);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width - INSET - 64, height - 26, 64, 20).build());
     }
@@ -99,28 +97,12 @@ final class PresetsScreen extends Screen {
         return name;
     }
 
-    private void addSavedRows(Properties entries, List<String> names, double previousScroll) {
+    private void addPresetRows(Properties entries, List<String> names, double previousScroll) {
         var rows = LinearLayout.vertical().spacing(2);
-        if (names.isEmpty()) {
-            rows.addChild(new StringWidget(label("no_saved_presets").copy().withColor(SliderSettingsScreen.MUTED & 0xFFFFFF),
-                    font), cell -> cell.padding(8));
-        }
-        int actionWidth = Math.min(60, panelWidth / 5);
-        int nameWidth = Math.max(1, panelWidth - 3 * actionWidth - 24);
+        rows.addChild(presetRow(label("built_in_preset"), SettingsPreset.BUILT_IN_CODE, null));
         for (String presetName : names) {
-            String code = entries.getProperty(presetName);
-            var row = new FrameLayout(0, 0, panelWidth, 26);
-            Component fullName = Component.literal(presetName);
-            Component displayName = Component.literal(font.plainSubstrByWidth(presetName, nameWidth));
-            var title = new StringWidget(displayName.copy().withColor(SliderSettingsScreen.TEXT & 0xFFFFFF), font);
-            title.setTooltip(Tooltip.create(fullName));
-            row.addChild(title, cell -> cell.paddingLeft(8).alignHorizontallyLeft().alignVerticallyMiddle());
-            var actions = LinearLayout.horizontal().spacing(4);
-            actions.addChild(action("load_preset", actionWidth, () -> load(code)));
-            actions.addChild(action("copy_saved_preset", actionWidth, () -> copy(code)));
-            actions.addChild(action("delete_preset", actionWidth, () -> confirmDelete(presetName)));
-            row.addChild(actions, cell -> cell.paddingRight(4).alignHorizontallyRight().alignVerticallyMiddle());
-            rows.addChild(row);
+            rows.addChild(presetRow(Component.literal(presetName), entries.getProperty(presetName),
+                    () -> confirmDelete(presetName)));
         }
         var scrollable = new ScrollableLayout(minecraft, rows, Math.max(1, height - LIST_TOP - 34),
                 ScrollableLayout.ReserveStrategy.RIGHT);
@@ -129,6 +111,25 @@ final class PresetsScreen extends Screen {
         scrollable.setY(LIST_TOP);
         scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
         pane.setScrollAmount(previousScroll);
+    }
+
+    private FrameLayout presetRow(Component name, String code, Runnable delete) {
+        int actionWidth = Math.min(60, panelWidth / 5);
+        var actions = LinearLayout.horizontal().spacing(4);
+        actions.addChild(action("load_preset", actionWidth, () -> load(code)));
+        actions.addChild(action("copy_saved_preset", actionWidth, () -> copy(code)));
+        if (delete != null) {
+            actions.addChild(action("delete_preset", actionWidth, delete));
+        }
+        actions.arrangeElements();
+        int nameWidth = Math.max(1, panelWidth - actions.getWidth() - 16);
+        var displayName = Component.literal(font.plainSubstrByWidth(name.getString(), nameWidth));
+        var title = new StringWidget(displayName.withColor(SliderSettingsScreen.TEXT & 0xFFFFFF), font);
+        title.setTooltip(Tooltip.create(name));
+        var row = new FrameLayout(0, 0, panelWidth, 26);
+        row.addChild(title, cell -> cell.paddingLeft(8).alignHorizontallyLeft().alignVerticallyMiddle());
+        row.addChild(actions, cell -> cell.paddingRight(4).alignHorizontallyRight().alignVerticallyMiddle());
+        return row;
     }
 
     private void save(String name, String code) {

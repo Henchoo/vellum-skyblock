@@ -11,6 +11,7 @@
 - Start new work on a dedicated branch from `master`.
 - Make logical commits as the work progresses. Keep each commit focused on one coherent change.
 - When the branch is finished and verified, squash merge it into `master` as one commit.
+- Delete the local working branch after verifying its changes are on `master`.
 
 ## Source layout
 

@@ -3,6 +3,7 @@ package dev.skyblockcompanion.settings;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -22,16 +23,18 @@ abstract class SliderSettingsScreen extends Screen {
         this.parent = parent;
     }
 
-    protected final void addSlider(int x, int y, int width, String key, IntegerSettings.Option option,
+    protected final LinearLayout sliderRow(int width, String key, IntegerSettings.Option option,
                                    int initialValue, IntConsumer update) {
         Component resetLabel = Component.translatable("screen.skyblock_companion.settings.reset");
         int resetWidth = font.width(resetLabel) + 16;
         int sliderWidth = width - resetWidth - 4;
-        SettingSlider slider = addRenderableWidget(new SettingSlider(x, y, sliderWidth, key, option,
+        LinearLayout row = LinearLayout.horizontal().spacing(4);
+        SettingSlider slider = row.addChild(new SettingSlider(0, 0, sliderWidth, key, option,
                 initialValue, update));
-        addRenderableWidget(Button.builder(resetLabel, button -> slider.reset())
-                .bounds(x + sliderWidth + 4, y, resetWidth, AbstractSliderButton.DEFAULT_HEIGHT)
+        row.addChild(Button.builder(resetLabel, button -> slider.reset())
+                .size(resetWidth, AbstractSliderButton.DEFAULT_HEIGHT)
                 .build());
+        return row;
     }
 
     protected final void addDoneButton(int x, int width) {

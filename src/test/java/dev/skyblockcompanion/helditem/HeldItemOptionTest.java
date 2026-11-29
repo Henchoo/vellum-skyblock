@@ -14,6 +14,17 @@ class HeldItemOptionTest {
     Path directory;
 
     @Test
+    void savesZeroScale() throws IOException {
+        Path file = directory.resolve("held-item.properties");
+        IntegerSettings<HeldItemOption> settings = new IntegerSettings<>(file, HeldItemOption.class);
+        settings.set(HeldItemOption.SCALE, 0);
+        settings.save();
+
+        IntegerSettings<HeldItemOption> saved = new IntegerSettings<>(file, HeldItemOption.class);
+        assertEquals(0, saved.get(HeldItemOption.SCALE));
+    }
+
+    @Test
     void restoresSavedTransformsAndKeepsNeutralDefaultsForOtherOptions() throws IOException {
         Path file = directory.resolve("held-item.properties");
         IntegerSettings<HeldItemOption> settings = new IntegerSettings<>(file, HeldItemOption.class);

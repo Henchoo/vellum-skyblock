@@ -29,7 +29,7 @@ class ModelScalesTest {
 
         ModelScales loaded = new ModelScales(path);
         assertEquals(125, loaded.get(Target.SELF));
-        assertEquals(50, loaded.get(Target.PLAYERS));
+        assertEquals(0, loaded.get(Target.PLAYERS));
         assertEquals(200, loaded.get(Target.NPCS));
     }
 

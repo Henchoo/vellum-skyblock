@@ -3,11 +3,11 @@
 A client-side Fabric mod scaffold for Hypixel SkyBlock, targeting Minecraft 26.2 and JDK 25.
 
 In game, press **Esc** and select **Vellum** to open the mod's settings.
-Drag the sliders to scale your third-person model, other players, and NPCs from 50% to 200%.
+Drag the sliders to scale your third-person model, other players, and NPCs from 0% to 200%. At 0%, the selected models are hidden.
 Close the screen with **Done** or **Esc** to save. These settings affect client rendering.
 The NPC slider covers vanilla NPCs and player-shaped entities with version-2 profile UUIDs.
 
-Use the **Held Item** section to adjust the first-person item model in either hand. Roll and yaw range from -180° to 180°, scale from 50% to 200%, and position offsets from -50 to 50 on each axis. Positive offsets move the item right, up, or toward the camera. Each slider has its own reset button. Both sections save when you close Vellum Settings with **Done** or **Esc**.
+Use the **Held Item** section to adjust the first-person item model in either hand. Roll and yaw range from -180° to 180°, scale from 0% to 200%, and position offsets from -50 to 50 on each axis. At 0%, held items are hidden. Positive offsets move the item right, up, or toward the camera. Each slider has its own reset button. Both sections save when you close Vellum Settings with **Done** or **Esc**.
 
 ## Project layout
 

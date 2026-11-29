@@ -27,6 +27,9 @@ abstract class ItemInHandRendererMixin {
             return;
         }
 
+        if (SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
+            return;
+        }
         poses.pushPose();
         try {
             skyblockCompanion$applyTransform(poses);
@@ -39,6 +42,9 @@ abstract class ItemInHandRendererMixin {
     @WrapMethod(method = "renderMap")
     private void skyblockCompanion$transformMap(PoseStack poses, SubmitNodeCollector collector, int light,
                                                 ItemStack item, Operation<Void> original) {
+        if (SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
+            return;
+        }
         poses.pushPose();
         try {
             skyblockCompanion$applyTransform(poses);

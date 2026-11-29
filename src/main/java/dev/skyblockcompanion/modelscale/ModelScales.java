@@ -14,7 +14,7 @@ public final class ModelScales {
         @Override public int defaultValue() { return DEFAULT; }
     }
 
-    public static final int MIN = 50;
+    public static final int MIN = 0;
     public static final int MAX = 200;
     public static final int DEFAULT = 100;
 

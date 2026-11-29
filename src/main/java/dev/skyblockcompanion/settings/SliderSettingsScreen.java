@@ -10,7 +10,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 abstract class SliderSettingsScreen extends Screen {
     protected static final int TEXT = 0xFFF3E6D6;
@@ -30,12 +32,14 @@ abstract class SliderSettingsScreen extends Screen {
     }
 
     protected final LinearLayout sliderControls(int width, Component label, String unit,
-                                                IntegerSettings.Option option, int initialValue, IntConsumer update) {
+                                                IntegerSettings.Option option, IntSupplier read, IntConsumer update,
+                                                Consumer<Runnable> registerRefresh) {
         Component resetLabel = Component.translatable("screen.skyblock_companion.settings.reset");
         int resetWidth = Math.min(width / 2, font.width(resetLabel) + 10);
         LinearLayout row = LinearLayout.horizontal().spacing(4);
         SettingSlider slider = row.addChild(new SettingSlider(width - resetWidth - 4, label, unit, option,
-                initialValue, update));
+                read.getAsInt(), update));
+        registerRefresh.accept(() -> slider.syncValue(read.getAsInt()));
         row.addChild(Button.builder(resetLabel, button -> slider.reset())
                 .size(resetWidth, AbstractSliderButton.DEFAULT_HEIGHT)
                 .build());
@@ -123,6 +127,13 @@ abstract class SliderSettingsScreen extends Screen {
             setValue(fraction(option, option.defaultValue()));
         }
 
+        private void syncValue(int current) {
+            if (current != appliedValue) {
+                appliedValue = current;
+                setValue(fraction(option, current));
+            }
+        }
+
         @Override
         protected void updateMessage() {
             setMessage(Component.translatable("screen.skyblock_companion.settings.slider_value",
@@ -133,8 +144,8 @@ abstract class SliderSettingsScreen extends Screen {
         protected void applyValue() {
             int current = currentValue();
             if (current != appliedValue) {
-                update.accept(current);
                 appliedValue = current;
+                update.accept(current);
                 queueAutosave();
             }
         }

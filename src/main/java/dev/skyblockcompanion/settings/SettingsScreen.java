@@ -29,6 +29,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 public final class SettingsScreen extends SliderSettingsScreen {
     private static final String SETTINGS = "screen.skyblock_companion.settings.";
@@ -153,8 +156,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
             for (Target target : Target.values()) {
                 Component label = optionLabel(SETTINGS + "scale.", target);
                 if (matches(Section.PLAYER, label)) {
-                    addRow(body, Section.PLAYER, target, label, sliderControls(controlWidth, label, "%", target, scales.get(target),
-                            value -> scales.set(target, value)), Section.PLAYER.master::enabled);
+                    addRow(body, Section.PLAYER, target, label, () -> slider(label, "%", target,
+                            () -> scales.get(target), value -> scales.set(target, value)), Section.PLAYER.master::enabled);
                 }
             }
         });
@@ -169,8 +172,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
             HeldItemOption option = HeldItemOption.IGNORE_HASTE;
             Component label = optionLabel(HELD_ITEM, option);
             if (matches(Section.SWING, label)) {
-                addRow(body, Section.SWING, option, label, toggle(label, CycleButton.onOffBuilder(heldItems.get(option) == 1),
-                        enabled -> heldItems.set(option, enabled ? 1 : 0)), Section.SWING.master::enabled);
+                addRow(body, Section.SWING, option, label, () -> toggle(label, CycleButton.onOffBuilder(false),
+                        () -> heldItems.get(option) == 1, enabled -> heldItems.set(option, enabled ? 1 : 0)),
+                        Section.SWING.master::enabled);
             }
         });
         addSection(options, Section.CHAT, this::addChatOptions);
@@ -210,16 +214,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
         populate.accept(body);
         if (rows.size() != previousRows || matches(section, section.label())) {
             LinearLayout group = LinearLayout.vertical();
-            Component heading = section.label().copy().withStyle(ChatFormatting.BOLD);
-            var master = toggle(section.label(), CycleButton.onOffBuilder(section.master.enabled()),
-                    enabled -> chatCopy.set(section.master, enabled ? 1 : 0));
-            String key = section.labelKey;
-            if (favorites.contains(key)) {
-                favoriteRows.addChild(rowLayout(section.label(), master, star(key, section.label()), TEXT));
-                group.addChild(label(heading, rowWidth - 12, COPPER), cell -> cell.padding(6));
-            } else {
-                group.addChild(rowLayout(heading, master, star(key, section.label()), COPPER));
-            }
+            Component title = section.label();
+            addSetting(group, section.labelKey, title, () -> toggle(title, CycleButton.onOffBuilder(false),
+                    section.master::enabled, enabled -> chatCopy.set(section.master, enabled ? 1 : 0)), () -> true, COPPER);
             group.addChild(body);
             options.addChild(group, cell -> cell.paddingBottom(8));
             sections.put(section, group);
@@ -230,8 +227,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         for (HeldItemOption option : group) {
             Component label = optionLabel(HELD_ITEM, option);
             if (matches(section, label)) {
-                addRow(body, section, option, label, sliderControls(controlWidth, label, unit, option, heldItems.get(option),
-                        value -> heldItems.set(option, value)), section.master::enabled);
+                addRow(body, section, option, label, () -> slider(label, unit, option,
+                        () -> heldItems.get(option), value -> heldItems.set(option, value)), section.master::enabled);
             }
         }
     }
@@ -247,21 +244,12 @@ public final class SettingsScreen extends SliderSettingsScreen {
             }
             switch (option) {
                 case DUPLICATE_DISTANCE -> addRow(body, Section.CHAT, option, label,
-                        sliderControls(controlWidth, label, "", option, chatCopy.get(option),
+                        () -> slider(label, "", option, () -> chatCopy.get(option),
                                 value -> chatCopy.set(option, value)),
                         () -> Section.CHAT.master.enabled() && ChatCopyOption.COMPACT_DUPLICATES.enabled());
-                default -> {
-                    var builder = option == ChatCopyOption.CLOCK_TIME
-                            ? CycleButton.booleanBuilder(Component.translatable(SETTINGS + "clock_time"),
-                                    Component.translatable(SETTINGS + "time_ago"), option.enabled())
-                            : CycleButton.onOffBuilder(option.enabled());
-                    addRow(body, Section.CHAT, option, label,
-                            toggle(label, builder, enabled -> chatCopy.set(option, enabled ? 1 : 0)),
-                            () -> Section.CHAT.master.enabled() && switch (option) {
-                                case CLOCK_TIME -> ChatCopyOption.CTRL_CLICK_COPY.enabled();
-                                default -> true;
-                            });
-                }
+                default -> addRow(body, Section.CHAT, option, label, () -> chatToggle(label, option),
+                        () -> Section.CHAT.master.enabled()
+                                && (option != ChatCopyOption.CLOCK_TIME || ChatCopyOption.CTRL_CLICK_COPY.enabled()));
             }
         }
     }
@@ -287,28 +275,64 @@ public final class SettingsScreen extends SliderSettingsScreen {
         return label.getString().toLowerCase(Locale.ROOT).contains(term);
     }
 
+    private LayoutElement slider(Component label, String unit, IntegerSettings.Option option,
+                                 IntSupplier read, IntConsumer write) {
+        return sliderControls(controlWidth, label, unit, option, read, value -> {
+            write.accept(value);
+            refresh();
+        }, refreshControls::add);
+    }
+
+    private CycleButton<Boolean> chatToggle(Component label, ChatCopyOption option) {
+        var builder = option == ChatCopyOption.CLOCK_TIME
+                ? CycleButton.booleanBuilder(Component.translatable(SETTINGS + "clock_time"),
+                        Component.translatable(SETTINGS + "time_ago"), false)
+                : CycleButton.onOffBuilder(false);
+        return toggle(label, builder, () -> chatCopy.get(option) == 1,
+                enabled -> chatCopy.set(option, enabled ? 1 : 0));
+    }
+
     private CycleButton<Boolean> toggle(Component label, CycleButton.Builder<Boolean> builder,
-                                        Consumer<Boolean> update) {
-        return builder.displayOnlyValue().create(0, 0, Math.min(controlWidth, 82), 20, label,
+                                        BooleanSupplier read, Consumer<Boolean> update) {
+        var control = builder.displayOnlyValue().create(0, 0, Math.min(controlWidth, 82), 20, label,
                 (button, enabled) -> {
                     update.accept(enabled);
                     refresh();
                     queueAutosave();
                 });
+        refreshControls.add(() -> control.setValue(read.getAsBoolean()));
+        return control;
     }
 
-    private void addRow(LinearLayout body, Section section, Enum<?> option, Component label, LayoutElement control,
+    private void addRow(LinearLayout body, Section section, Enum<?> option, Component label,
+                        Supplier<LayoutElement> createControl,
                         BooleanSupplier enabled) {
         String key = section.labelKey + "." + option.name().toLowerCase(Locale.ROOT);
-        LinearLayout destination = favorites.contains(key) ? favoriteRows : body;
-        FrameLayout row = destination.addChild(rowLayout(label, control, star(key, label), TEXT));
-        rows.add(row);
+        addSetting(body, key, label, createControl, enabled, TEXT);
+    }
+
+    private void addSetting(LinearLayout body, String key, Component label, Supplier<LayoutElement> createControl,
+                            BooleanSupplier enabled, int color) {
+        Component title = color == COPPER ? label.copy().withStyle(ChatFormatting.BOLD) : label;
+        FrameLayout original = body.addChild(settingRow(key, label, title, createControl.get(), enabled, color));
+        if (color == TEXT) {
+            rows.add(original);
+        }
+        if (favorites.contains(key)) {
+            rows.add(favoriteRows.addChild(settingRow(key, label, label, createControl.get(), enabled, TEXT)));
+        }
+    }
+
+    private FrameLayout settingRow(String key, Component label, Component title, LayoutElement control,
+                                   BooleanSupplier enabled, int color) {
         refreshControls.add(() -> control.visitWidgets(widget -> widget.active = enabled.getAsBoolean()));
+        return rowLayout(title, control, star(key, label), color);
     }
 
     private Button star(String key, Component label) {
         boolean favorite = favorites.contains(key);
         Component action = Component.translatable(SETTINGS + (favorite ? "unfavorite" : "favorite"), label);
+        Component hint = Component.translatable(SETTINGS + (favorite ? "unfavorite_hint" : "favorite_hint"));
         return Button.builder(Component.literal(favorite ? "★" : "☆"), button -> {
             favorites.toggle(key);
             queueAutosave();
@@ -319,7 +343,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                     pane.setScrollAmount(scroll);
                 }
             });
-        }).size(STAR_WIDTH, 20).tooltip(Tooltip.create(action))
+        }).size(STAR_WIDTH, 20).tooltip(Tooltip.create(hint))
                 .createNarration(ignored -> action.copy()).build();
     }
 

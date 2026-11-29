@@ -30,6 +30,8 @@
   "screen.skyblock_companion.settings.favorites": "Favorites",
   "screen.skyblock_companion.settings.favorite": "Favorite %s",
   "screen.skyblock_companion.settings.unfavorite": "Remove %s from favorites",
+  "screen.skyblock_companion.settings.favorite_hint": "Favorite",
+  "screen.skyblock_companion.settings.unfavorite_hint": "Remove from favorites",
   "screen.skyblock_companion.settings.no_results": "No matching settings",
   "screen.skyblock_companion.settings.slider_value": "%s: %s",
   "screen.skyblock_companion.settings.clock_time": "Clock time",

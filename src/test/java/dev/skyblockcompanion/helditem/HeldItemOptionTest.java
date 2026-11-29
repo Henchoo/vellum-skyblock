@@ -15,6 +15,8 @@ class HeldItemOptionTest {
 
     @Test
     void adjustsSwingDurationInTicks() {
+        assertEquals(6, HeldItemOption.swingDuration(6, 0));
+        assertEquals(600, HeldItemOption.swingDuration(6, 1));
         assertEquals(24, HeldItemOption.swingDuration(6, 25));
         assertEquals(6, HeldItemOption.swingDuration(6, 100));
         assertEquals(3, HeldItemOption.swingDuration(6, 200));
@@ -23,14 +25,16 @@ class HeldItemOptionTest {
     }
 
     @Test
-    void savesZeroScale() throws IOException {
+    void savesZeroScaleAndSwingSpeed() throws IOException {
         Path file = directory.resolve("held-item.properties");
         IntegerSettings<HeldItemOption> settings = new IntegerSettings<>(file, HeldItemOption.class);
         settings.set(HeldItemOption.SCALE, 0);
+        settings.set(HeldItemOption.SWING_SPEED, 0);
         settings.save();
 
         IntegerSettings<HeldItemOption> saved = new IntegerSettings<>(file, HeldItemOption.class);
         assertEquals(0, saved.get(HeldItemOption.SCALE));
+        assertEquals(0, saved.get(HeldItemOption.SWING_SPEED));
     }
 
     @Test

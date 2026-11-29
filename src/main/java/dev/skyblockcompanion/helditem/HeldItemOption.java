@@ -9,7 +9,7 @@ public enum HeldItemOption implements IntegerSettings.Option {
     X(-50, 50, 0),
     Y(-50, 50, 0),
     Z(-50, 50, 0),
-    SWING_SPEED(25, 200, 100),
+    SWING_SPEED(0, 200, 100),
     IGNORE_HASTE(0, 1, 0);
 
     private final int min;
@@ -27,7 +27,7 @@ public enum HeldItemOption implements IntegerSettings.Option {
     @Override public int defaultValue() { return defaultValue; }
 
     public static int swingDuration(int duration, int speed) {
-        if (duration <= 0 || speed == SWING_SPEED.defaultValue()) {
+        if (duration <= 0 || speed == 0 || speed == SWING_SPEED.defaultValue()) {
             return duration;
         }
         return (int) Math.clamp(Math.round(duration * 100.0 / speed), 1, Integer.MAX_VALUE);

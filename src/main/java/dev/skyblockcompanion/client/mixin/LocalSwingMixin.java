@@ -45,4 +45,13 @@ abstract class LocalSwingMixin {
         }
         return duration;
     }
+
+    @ModifyReturnValue(method = "getAttackAnim", at = @At("RETURN"))
+    private float skyblockCompanion$hideSwingAtZeroSpeed(float progress) {
+        if ((Object) this instanceof LocalPlayer
+                && SkyBlockCompanionClient.heldItemSettings().get(HeldItemOption.SWING_SPEED) == 0) {
+            return 0.0f;
+        }
+        return progress;
+    }
 }

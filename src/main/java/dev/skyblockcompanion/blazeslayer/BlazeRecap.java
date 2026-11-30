@@ -35,9 +35,9 @@ public final class BlazeRecap {
     private long gapTotal;
     private long gaps;
     private long sessionSpawnTotal;
-    private long sessionSpawns;
+    private final List<Long> spawnTimes = new ArrayList<>();
     private long sessionFightTotal;
-    private long sessionFights;
+    private final List<Long> fightTimes = new ArrayList<>();
     private boolean dirty;
 
     public BlazeRecap(Path file) {
@@ -72,7 +72,7 @@ public final class BlazeRecap {
                     if (questStart != null) {
                         long duration = now - questStart;
                         sessionSpawnTotal += duration;
-                        sessionSpawns++;
+                        spawnTimes.add(duration);
                         add("spawn-total", duration);
                         add("spawns", 1);
                         dirty = true;
@@ -130,7 +130,7 @@ public final class BlazeRecap {
         if (fightStart != null) {
             long duration = Math.max(1, (cocoonTime == null ? now : cocoonTime) - fightStart);
             sessionFightTotal += duration;
-            sessionFights++;
+            fightTimes.add(duration);
             add("fight-total", duration);
             add("fights", 1);
             if (read("fastest") == 0 || duration < read("fastest")) {
@@ -160,18 +160,23 @@ public final class BlazeRecap {
         Arrays.fill(sessionKills, 0);
         sessionUnknownTier = 0;
         breakChain();
-        gapTotal = gaps = sessionFightTotal = sessionFights = 0;
-        sessionSpawnTotal = sessionSpawns = 0;
+        gapTotal = gaps = sessionFightTotal = 0;
+        sessionSpawnTotal = 0;
+        spawnTimes.clear();
+        fightTimes.clear();
     }
 
     public List<String> summary() {
         var lines = new ArrayList<String>();
         lines.add("Fastest fight " + average(read("fastest"), read("fights") > 0 ? 1 : 0)
                 + "  •  All-time avg kill " + average(read("fight-total"), read("fights")));
-        lines.add("Session avg kill " + average(sessionFightTotal, sessionFights)
+        lines.add("Session avg kill " + average(sessionFightTotal, fightTimes.size())
                 + "  •  Avg kill interval " + average(gapTotal, gaps));
-        lines.add("Session avg spawn " + average(sessionSpawnTotal, sessionSpawns)
+        lines.add("Session avg spawn " + average(sessionSpawnTotal, spawnTimes.size())
                 + "  •  All-time avg spawn " + average(read("spawn-total"), read("spawns")));
+        String pace = gapTotal > 0 ? String.format(Locale.ROOT, "%.1f", gaps * 3_600_000.0 / gapTotal) : "—";
+        lines.add("Median spawn " + median(spawnTimes) + "  •  Median kill " + median(fightTimes)
+                + "  •  Bosses/hour " + pace);
         var kills = new ArrayList<String>();
         for (int index = 0; index < TIERS.size(); index++) {
             String tierName = TIERS.get(index);
@@ -181,6 +186,15 @@ public final class BlazeRecap {
         long unknownTier = read("tier-unknown");
         if (unknownTier > 0) lines.add("Unknown tier " + sessionUnknownTier + "/" + unknownTier);
         return lines;
+    }
+
+    private static String median(List<Long> samples) {
+        if (samples.isEmpty()) return "—";
+        var sorted = new ArrayList<>(samples);
+        sorted.sort(null);
+        int middle = sorted.size() / 2;
+        if (sorted.size() % 2 == 1) return average(sorted.get(middle), 1);
+        return average(sorted.get(middle - 1) + sorted.get(middle), 2);
     }
 
     private static String average(long sum, long count) {

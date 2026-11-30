@@ -22,6 +22,7 @@ class BlazeRecapTest {
                 "Fastest fight 13.0s  •  All-time avg kill 17.0s",
                 "Session avg kill 17.0s  •  Avg kill interval 31.0s",
                 "Session avg spawn 12.0s  •  All-time avg spawn 12.0s",
+                "Median spawn 12.0s  •  Median kill 17.0s  •  Bosses/hour 116.1",
                 "Kills (session/all time)  •  I 0/0   II 0/0   III 1/1   IV 1/1"), recap.summary());
 
         recap.save();
@@ -41,7 +42,9 @@ class BlazeRecapTest {
         assertTrue(recap.summary().get(1).endsWith("Avg kill interval —"));
         kill(recap, "IV", 181_000, 190_000, 210_000);
         assertTrue(recap.summary().get(1).endsWith("Avg kill interval 30.0s"));
+        assertEquals("Median spawn 10.0s  •  Median kill 20.0s  •  Bosses/hour 120.0", recap.summary().get(3));
         recap.resetSession();
+        assertEquals("Median spawn —  •  Median kill —  •  Bosses/hour —", recap.summary().get(3));
         assertTrue(recap.summary().getLast().endsWith("IV 0/3"));
     }
 
@@ -54,6 +57,7 @@ class BlazeRecapTest {
                 "Fastest fight 41.0s  •  All-time avg kill 41.5s",
                 "Session avg kill 41.5s  •  Avg kill interval 1m 02.0s",
                 "Session avg spawn 27.5s  •  All-time avg spawn 27.5s",
+                "Median spawn 27.5s  •  Median kill 41.5s  •  Bosses/hour 58.1",
                 "Kills (session/all time)  •  I 0/0   II 0/0   III 0/0   IV 2/2"), recap.summary());
     }
 
@@ -72,6 +76,7 @@ class BlazeRecapTest {
                 "Fastest fight 41.0s  •  All-time avg kill 43.5s",
                 "Session avg kill 43.5s  •  Avg kill interval 53.5s",
                 "Session avg spawn 15.0s  •  All-time avg spawn 15.0s",
+                "Median spawn 15.0s  •  Median kill 43.5s  •  Bosses/hour 67.3",
                 "Kills (session/all time)  •  I 0/0   II 0/0   III 0/0   IV 2/2",
                 "Unknown tier 1/1"), recap.summary());
     }

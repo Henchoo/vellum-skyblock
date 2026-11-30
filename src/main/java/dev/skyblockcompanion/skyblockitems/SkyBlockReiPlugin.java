@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.skyblockcompanion.client.SkyBlockCraftingGuide;
+import dev.skyblockcompanion.client.SkyBlockRecipeMenu;
 import dev.skyblockcompanion.settings.IntegerSettings;
 import me.shedaniel.math.Point;
 import me.shedaniel.math.Rectangle;
@@ -115,7 +116,14 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
             }
             if (!(context.getContainerScreen() instanceof ContainerScreen screen)
                     || !SkyBlockCraftingGuide.isCraftingGrid(screen)) {
-                return TransferHandler.Result.createFailed(Component.literal("Open Hypixel's Craft Item menu first"));
+                if (!SkyBlockRecipeMenu.available()) {
+                    return TransferHandler.Result.createFailed(Component.literal("Open this recipe on Hypixel SkyBlock"));
+                }
+                if (context.isActuallyCrafting()) {
+                    SkyBlockRecipeMenu.open(display.recipe.output().id());
+                }
+                return TransferHandler.Result.createSuccessful().blocksFurtherHandling()
+                        .tooltip(Component.literal("Open SkyBlock recipe"));
             }
             if (context.isActuallyCrafting()) {
                 SkyBlockCraftingGuide.show(screen, catalog.join(), display.recipe.ingredients());

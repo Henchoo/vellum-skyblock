@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
@@ -51,6 +52,7 @@ public final class BlazeRecap {
             saved.load(reader);
         }
         totals.putAll(saved);
+        finishSessionRecords();
         loadSamples("spawn-samples", lifetimeSpawnTimes);
         loadSamples("fight-samples", lifetimeFightTimes);
     }
@@ -146,6 +148,8 @@ public final class BlazeRecap {
         if (lastKill != null) {
             gapTotal += now - lastKill;
             gaps++;
+            add("gap-total", now - lastKill);
+            add("gaps", 1);
         }
         lastKill = now;
         if (fightStart != null) {
@@ -178,6 +182,8 @@ public final class BlazeRecap {
 
     public void resetSession() {
         resetQuest();
+        snapshotSession();
+        finishSessionRecords();
         Arrays.fill(sessionKills, 0);
         sessionUnknownTier = 0;
         breakChain();
@@ -187,20 +193,74 @@ public final class BlazeRecap {
     }
 
     public List<String> summary() {
-        long kills = Arrays.stream(sessionKills).sum() + sessionUnknownTier;
-        String pace = gapTotal > 0 ? String.format(Locale.ROOT, "%.1f", gaps * 3_600_000.0 / gapTotal) : "—";
-        return List.of("Session kills " + kills + "  •  Bosses/hour " + pace,
+        long kills = sessionKillCount();
+        long lifetimeKills = read("tier-unknown");
+        for (String tierName : TIERS) lifetimeKills += read("tier-" + tierName);
+        return List.of("Session kills " + kills + "  •  Bosses/hour " + pace(gaps, gapTotal),
                 "Session median spawn " + median(spawnTimes) + "  •  Median kill " + median(fightTimes),
-                "All-time median spawn " + median(lifetimeSpawnTimes) + "  •  Median kill " + median(lifetimeFightTimes));
+                "All-time kills " + lifetimeKills + "  •  Bosses/hour " + pace(read("gaps"), read("gap-total")),
+                "All-time median spawn " + median(lifetimeSpawnTimes) + "  •  Median kill " + median(lifetimeFightTimes),
+                "Best session medians (10+ kills)  •  Spawn " + bestMedian("spawn", spawnTimes)
+                        + "  •  Kill " + bestMedian("kill", fightTimes));
+    }
+
+    private long sessionKillCount() {
+        return Arrays.stream(sessionKills).sum() + sessionUnknownTier;
+    }
+
+    private String bestMedian(String phase, List<Long> samples) {
+        Long best = recordValue("best-session-" + phase);
+        if (sessionKillCount() >= 10 && !samples.isEmpty()) {
+            long current = twiceMedian(samples);
+            best = best == null ? current : Math.min(best, current);
+        }
+        return best == null ? "—" : average(best, 2);
+    }
+
+    private Long recordValue(String key) {
+        return totals.containsKey(key) ? Long.valueOf(totals.getProperty(key)) : null;
+    }
+
+    // A saved live session ends on restart or reconnect. Promote only its final medians.
+    private void finishSessionRecords() {
+        for (String phase : List.of("spawn", "kill")) {
+            String currentKey = "current-session-" + phase;
+            Long current = recordValue(currentKey);
+            if (current == null) continue;
+            String bestKey = "best-session-" + phase;
+            Long best = recordValue(bestKey);
+            if (best == null || current < best) totals.setProperty(bestKey, current.toString());
+            totals.remove(currentKey);
+            dirty = true;
+        }
+    }
+
+    private void snapshotSession() {
+        if (sessionKillCount() >= 10) {
+            snapshotMedian("spawn", spawnTimes);
+            snapshotMedian("kill", fightTimes);
+        }
+    }
+
+    private void snapshotMedian(String phase, List<Long> samples) {
+        if (!samples.isEmpty()) totals.setProperty("current-session-" + phase, Long.toString(twiceMedian(samples)));
+    }
+
+    private static String pace(long intervals, long elapsed) {
+        return elapsed > 0 ? String.format(Locale.ROOT, "%.1f", intervals * 3_600_000.0 / elapsed) : "—";
     }
 
     private static String median(List<Long> samples) {
         if (samples.isEmpty()) return "—";
+        return average(twiceMedian(samples), 2);
+    }
+
+    private static long twiceMedian(List<Long> samples) {
         var sorted = new ArrayList<>(samples);
         sorted.sort(null);
         int middle = sorted.size() / 2;
-        if (sorted.size() % 2 == 1) return average(sorted.get(middle), 1);
-        return average(sorted.get(middle - 1) + sorted.get(middle), 2);
+        if (sorted.size() % 2 == 1) return 2 * sorted.get(middle);
+        return sorted.get(middle - 1) + sorted.get(middle);
     }
 
     private static String average(long sum, long count) {
@@ -224,6 +284,7 @@ public final class BlazeRecap {
 
     public void save() throws IOException {
         if (!dirty) return;
+        snapshotSession();
         totals.setProperty("spawn-samples", encodeSamples(lifetimeSpawnTimes));
         totals.setProperty("fight-samples", encodeSamples(lifetimeFightTimes));
         Path directory = file.toAbsolutePath().getParent();

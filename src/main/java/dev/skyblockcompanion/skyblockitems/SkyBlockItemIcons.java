@@ -53,7 +53,8 @@ public final class SkyBlockItemIcons {
         SkyBlockCatalog.Item item = catalog.items().get(id);
         ItemStack stack = createIcon(catalog.itemOverlays().get(id), item, id);
         stack.set(DataComponents.CUSTOM_NAME, item == null ? Component.literal(id) : text(item.name()));
-        if (item != null && !item.lore().isEmpty() && !stack.has(DataComponents.LORE)) {
+        // Overlay stacks can carry lore from a menu such as the Museum.
+        if (item != null && !item.lore().isEmpty()) {
             stack.set(DataComponents.LORE, new ItemLore(item.lore().stream().<Component>map(SkyBlockItemIcons::text).toList()));
         }
         return stack;

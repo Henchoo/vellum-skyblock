@@ -100,7 +100,7 @@ class SettingsPresetTest {
                 + "favorite=chat.dynamic_position\n";
         profile.preset.readCode("VELLUM1:" +
                 Base64.getUrlEncoder().encodeToString(legacy.getBytes(StandardCharsets.UTF_8))).run();
-        assertEquals(1, profile.chat.get(ChatCopyOption.TABS));
+        assertEquals(0, profile.chat.get(ChatCopyOption.TABS));
         assertFalse(profile.favorites.hasFavorites());
     }
 

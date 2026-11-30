@@ -77,6 +77,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private final List<Runnable> refreshControls = new ArrayList<>();
     private EditBox search;
     private Button favoritesLink;
+    private Button newFeaturesLink;
+    private boolean newFeaturesOnly;
+    private final String version = FabricLoader.getInstance().getModContainer("vellum").orElseThrow()
+            .getMetadata().getVersion().getFriendlyString();
     private LinearLayout favoriteRows;
     private LinearLayout favoriteGroup;
     private AbstractScrollArea pane;
@@ -113,11 +117,16 @@ public final class SettingsScreen extends SliderSettingsScreen {
         });
 
         int y = CONTENT_TOP + 26;
-        int step = Math.clamp((height - y - 42) / (Section.values().length + 2), 12, 22);
+        int step = Math.clamp((height - y - 42) / (Section.values().length + 3), 12, 22);
+        newFeaturesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "new_features"), button -> {
+            newFeaturesOnly = !newFeaturesOnly;
+            resetSearch();
+            pane.setScrollAmount(0);
+        }).bounds(INSET, y, navigationWidth, step).build());
+        y += step;
         favoritesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "favorites"), button -> {
-            if (!query.isEmpty()) {
-                search.setValue("");
-            }
+            newFeaturesOnly = false;
+            resetSearch();
             pane.setScrollAmount(0);
         }).bounds(INSET, y, navigationWidth, step).build());
         y += step;
@@ -213,10 +222,11 @@ public final class SettingsScreen extends SliderSettingsScreen {
             favoriteGroup = null;
         }
         favoritesLink.active = favorites.hasFavorites();
+        newFeaturesLink.setMessage(Component.translatable(SETTINGS + (newFeaturesOnly ? "all_settings" : "new_features")));
 
         if (sections.isEmpty()) {
             options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
-        } else if (query.isBlank()) {
+        } else if (!newFeaturesOnly && query.isBlank()) {
             // Give the last section enough room to reach the top when selected in the sidebar.
             var last = sections.get(Section.DUNGEONS);
             last.arrangeElements();
@@ -236,7 +246,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         LinearLayout body = LinearLayout.vertical();
         int previousRows = rows.size();
         populate.accept(body);
-        if (rows.size() != previousRows || matches(section, section.label())) {
+        if (rows.size() != previousRows || (!newFeaturesOnly && matches(section, section.label()))) {
             LinearLayout group = LinearLayout.vertical();
             Component title = section.label();
             addSetting(group, section.labelKey, title, () -> toggle(title, CycleButton.onOffBuilder(false),
@@ -331,6 +341,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private void addRow(LinearLayout body, Section section, Enum<?> option, Component label,
                         Supplier<LayoutElement> createControl,
                         BooleanSupplier enabled) {
+        if (newFeaturesOnly && !ReleaseFeatures.includes(version, option)) return;
         String key = section.labelKey + "." + option.name().toLowerCase(Locale.ROOT);
         addSetting(body, key, label, createControl, enabled, TEXT);
     }
@@ -342,7 +353,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         if (color == TEXT) {
             rows.add(original);
         }
-        if (query.isBlank() && favorites.contains(key)) {
+        if (!newFeaturesOnly && query.isBlank() && favorites.contains(key)) {
             rows.add(favoriteRows.addChild(settingRow(key, label, label, createControl.get(), enabled, TEXT)));
         }
     }
@@ -401,9 +412,15 @@ public final class SettingsScreen extends SliderSettingsScreen {
         refreshControls.forEach(Runnable::run);
     }
 
+    private void resetSearch() {
+        if (query.isEmpty()) rebuildOptions();
+        else search.setValue("");
+    }
+
     private void jumpTo(Section section) {
-        if (!query.isEmpty()) {
-            search.setValue("");
+        if (newFeaturesOnly || !query.isEmpty()) {
+            newFeaturesOnly = false;
+            resetSearch();
         }
         pane.setScrollAmount((int) pane.scrollAmount() + sections.get(section).getY() - CONTENT_TOP);
     }
@@ -469,7 +486,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-            boolean selected = query.isBlank() && section == currentSection();
+            boolean selected = !newFeaturesOnly && query.isBlank() && section == currentSection();
             boolean focused = isHoveredOrFocused();
             int x = getX();
             int y = getY();

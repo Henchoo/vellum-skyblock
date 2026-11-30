@@ -82,6 +82,28 @@ class SkyBlockCatalogTest {
         assertEquals("Drop chance: 5%", drop.requirement());
     }
 
+    @Test
+    void resolvesMythicBeeStatsAndAbilitiesAfterReadingTheWholeArchive() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            write(zip, "repo/items/BEE;5.json", """
+                    {"internalname":"BEE;5","displayname":"[Lvl {LVL}] Bee",
+                     "lore":["§c+{STRENGTH}", "+{0} Intelligence", "{4}% chance", "+{5} Fortune"],
+                     "recipe":{"A1":"HONEY:1"}}
+                    """);
+            write(zip, "repo/constants/parents.json", "{\"BEE;5\":[]}");
+            write(zip, "repo/constants/petnums.json", """
+                    {"BEE":{"MYTHIC":{
+                      "1":{"statNums":{"STRENGTH":5.25},"otherNums":[1.09,1.07,1.04,0.4,0.0002,1.6]},
+                      "100":{"statNums":{"STRENGTH":30.0},"otherNums":[10,8,5,40,0.02,160]}}}}
+                    """);
+        }
+        var bee = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).items().get("BEE;5");
+        assertEquals("[Lvl 1 → 100] Bee", bee.name());
+        assertEquals(java.util.List.of("§c+5.25 → 30", "+1.09 → 10 Intelligence",
+                "0.0002 → 0.02% chance", "+1.6 → 160 Fortune"), bee.lore());
+    }
+
     private static void write(ZipOutputStream zip, String name, String contents) throws IOException {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(contents.getBytes(StandardCharsets.UTF_8));

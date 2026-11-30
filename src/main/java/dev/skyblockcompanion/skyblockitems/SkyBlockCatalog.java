@@ -34,6 +34,7 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
         Map<String, List<String>> families = new LinkedHashMap<>();
         List<Recipe> recipes = new ArrayList<>();
         Map<String, ItemOverlay> overlays = new LinkedHashMap<>();
+        JsonObject petNumbers = new JsonObject();
         try (var zip = new ZipInputStream(source)) {
             for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
                 String path = entry.getName();
@@ -47,6 +48,8 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
                                     .filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).toList());
                         }
                     });
+                } else if (path.equals("constants/petnums.json") || path.endsWith("/constants/petnums.json")) {
+                    petNumbers = json(zip);
                 } else if (path.endsWith(".json") && (path.startsWith("items/") || path.contains("/items/"))) {
                     readItem(json(zip), items, recipes);
                 } else if (path.endsWith(".snbt")) {
@@ -60,9 +63,76 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
             throw new IOException("SkyBlock catalog is missing items, families, or recipes");
         }
         Map<String, String> itemOverlays = new LinkedHashMap<>();
+        JsonObject numbers = petNumbers;
+        items.replaceAll((id, item) -> petPreview(item, numbers));
         overlays.forEach((id, overlay) -> itemOverlays.put(id, overlay.nbt()));
         return new SkyBlockCatalog(Collections.unmodifiableMap(items), Collections.unmodifiableMap(families),
                 recipes.stream().distinct().toList(), Collections.unmodifiableMap(itemOverlays));
+    }
+
+    private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+
+    private static Item petPreview(Item item, JsonObject numbers) {
+        if (!item.name().contains("{LVL}")) {
+            return item;
+        }
+        String[] id = item.id().split(";", -1);
+        if (id.length != 2 || !id[1].matches("[0-5]")) {
+            return item;
+        }
+        JsonElement level = numbers;
+        for (String key : List.of(id[0], PET_RARITIES.get(Integer.parseInt(id[1])))) {
+            if (level == null || !level.isJsonObject()) {
+                return item;
+            }
+            level = level.getAsJsonObject().get(key);
+        }
+        if (level == null || !level.isJsonObject()) {
+            return item;
+        }
+        var start = petNumbersAtLevel(level.getAsJsonObject().get("1"));
+        var values = petNumbersAtLevel(level.getAsJsonObject().get("100"));
+        if (values.isEmpty()) {
+            return item;
+        }
+        values.replaceAll((key, end) -> {
+            String first = start.getOrDefault(key, end);
+            return first.equals(end) ? end : first + " → " + end;
+        });
+        String levelRange = "1 → 100";
+        values.put("{LVL}", levelRange);
+        var lore = item.lore().stream().map(line -> {
+            for (var entry : values.entrySet()) {
+                line = line.replace(entry.getKey(), entry.getValue());
+            }
+            return line;
+        }).toList();
+        return new Item(item.id(), item.material(), item.damage(), item.name().replace("{LVL}", levelRange), lore, item.nbt());
+    }
+
+    private static Map<String, String> petNumbersAtLevel(JsonElement level) {
+        var values = new LinkedHashMap<String, String>();
+        if (level == null || !level.isJsonObject()) {
+            return values;
+        }
+        var stats = level.getAsJsonObject().get("statNums");
+        if (stats != null && stats.isJsonObject()) {
+            stats.getAsJsonObject().asMap().forEach((key, value) -> addPetNumber(values, key, value));
+        }
+        var abilities = level.getAsJsonObject().get("otherNums");
+        if (abilities != null && abilities.isJsonArray()) {
+            var array = abilities.getAsJsonArray();
+            for (int i = 0; i < array.size(); i++) {
+                addPetNumber(values, Integer.toString(i), array.get(i));
+            }
+        }
+        return values;
+    }
+
+    private static void addPetNumber(Map<String, String> values, String key, JsonElement value) {
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            values.put("{" + key + "}", value.getAsBigDecimal().stripTrailingZeros().toPlainString());
+        }
     }
 
     private static void readOverlay(ZipInputStream zip, String path, int dataVersion,

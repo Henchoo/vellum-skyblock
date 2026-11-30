@@ -37,6 +37,15 @@ class SkyBlockItemIconsTest {
         assertEquals(List.of("Museum: Donated"), iconLore("OVERLAY_ONLY", List.of()));
     }
 
+    @Test
+    void rendersAnOpheliaPriceWithoutAnItemRecord() {
+        var catalog = new SkyBlockCatalog(Map.of(), Map.of(), List.of(), Map.of());
+        var coins = SkyBlockItemIcons.icon(catalog, new SkyBlockCatalog.Ingredient("SKYBLOCK_COIN", 800000));
+        assertEquals(net.minecraft.world.item.Items.GOLD_NUGGET, coins.getItem());
+        assertEquals("800,000 Coins", coins.getHoverName().getString());
+        assertEquals(1, coins.getCount());
+    }
+
     private static List<String> iconLore(String id, List<String> lore) {
         var item = new SkyBlockCatalog.Item(id, "minecraft:iron_sword", 0, id, lore, "");
         var overlay = """

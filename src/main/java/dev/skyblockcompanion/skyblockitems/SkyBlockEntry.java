@@ -105,6 +105,7 @@ final class SkyBlockEntry implements EntryDefinition<SkyBlockCatalog.Ingredient>
     @Override
     public Component asFormattedText(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
         var item = catalog().items().get(value.id());
+        if (item == null && value.id().equals("SKYBLOCK_COIN")) return SkyBlockItemIcons.coinPrice(value.count());
         return item == null ? Component.literal(value.id()) : SkyBlockItemIcons.text(item.name());
     }
 
@@ -114,17 +115,36 @@ final class SkyBlockEntry implements EntryDefinition<SkyBlockCatalog.Ingredient>
         return Stream.empty();
     }
 
-    private static final EntryRenderer<SkyBlockCatalog.Ingredient> RENDERER = new EntryRenderer<>() {
+    private static final EntryRenderer<SkyBlockCatalog.Ingredient> RENDERER = new IconRenderer(false);
+    private static final EntryRenderer<SkyBlockCatalog.Ingredient> SHOP_COST_RENDERER = new IconRenderer(true);
+
+    static EntryStack<SkyBlockCatalog.Ingredient> shopCost(SkyBlockCatalog.Ingredient cost) {
+        return of(cost).setting(EntryStack.Settings.RENDERER, ignored -> SHOP_COST_RENDERER);
+    }
+
+    private record IconRenderer(boolean priceBelowSlot) implements EntryRenderer<SkyBlockCatalog.Ingredient> {
         @Override
         public void render(EntryStack<SkyBlockCatalog.Ingredient> entry, GuiGraphics graphics, Rectangle bounds,
                            int mouseX, int mouseY, float delta) {
-            EntryStacks.of(SkyBlockItemIcons.icon(catalog(), entry.getValue()))
+            var icon = SkyBlockItemIcons.icon(catalog(), entry.getValue());
+            EntryStacks.of(priceBelowSlot && icon.getCount() != 1 ? icon.copyWithCount(1) : icon)
                     .render(graphics, bounds, mouseX, mouseY, delta);
+            if (!priceBelowSlot && entry.getValue().id().equals("SKYBLOCK_COIN")) {
+                String price = SkyBlockItemIcons.compactPrice(entry.getValue().count());
+                var font = net.minecraft.client.Minecraft.getInstance().font;
+                float scale = Math.min(0.75f, (float) bounds.width / font.width(price));
+                var pose = graphics.pose();
+                pose.pushMatrix();
+                pose.translate(bounds.getCenterX(), bounds.getMaxY());
+                pose.scale(scale, scale);
+                graphics.drawString(font, price, -font.width(price) / 2, -font.lineHeight, 0xFFFFFFFF, true);
+                pose.popMatrix();
+            }
         }
 
         @Override
         public Tooltip getTooltip(EntryStack<SkyBlockCatalog.Ingredient> entry, TooltipContext context) {
             return EntryStacks.of(SkyBlockItemIcons.icon(catalog(), entry.getValue())).getTooltip(context, false);
         }
-    };
+    }
 }

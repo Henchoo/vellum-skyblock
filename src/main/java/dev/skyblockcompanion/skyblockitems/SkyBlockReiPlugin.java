@@ -177,7 +177,10 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
         public Component getTitle() { return Component.literal(kind == Kind.SHOP ? "NPC Shop" : "Mob Drops"); }
         public Renderer getIcon() { return EntryStacks.of(kind == Kind.SHOP ? Items.EMERALD : Items.IRON_SWORD); }
         public int getDisplayWidth(RecipeDisplay display) {
-            return Math.max(150, 76 + display.getInputEntries().size() * 18);
+            return Math.max(150, 76 + display.getInputEntries().size() * slotSpacing());
+        }
+        private int slotSpacing() {
+            return kind == Kind.SHOP ? 32 : 18;
         }
         public List<Widget> setupDisplay(RecipeDisplay display, Rectangle bounds) {
             var widgets = new ArrayList<Widget>();
@@ -186,10 +189,19 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
             var item = SkyBlockEntry.catalog().items().get(source.id());
             widgets.add(Widgets.createLabel(new Point(bounds.getCenterX(), bounds.y + 5),
                     SkyBlockItemIcons.text(item == null ? source.id() : item.name())));
-            int y = bounds.getCenterY();
+            int y = bounds.getCenterY() - (kind == Kind.SHOP ? 5 : 0);
             for (int i = 0; i < display.getInputEntries().size(); i++) {
-                widgets.add(Widgets.createSlot(new Point(bounds.x + 7 + i * 18, y)).markInput()
-                        .entries(display.getInputEntries().get(i)));
+                int x = bounds.x + 7 + i * slotSpacing();
+                var slot = Widgets.createSlot(new Point(x, y)).markInput();
+                var cost = display.recipe.ingredients().get(i);
+                if (kind == Kind.SHOP && i > 0 && (cost.count() > 1 || cost.id().equals("SKYBLOCK_COIN"))) {
+                    slot.entry(SkyBlockEntry.shopCost(cost));
+                    widgets.add(Widgets.createLabel(new Point(x + 8, y + 19),
+                            Component.literal(SkyBlockItemIcons.compactPrice(cost.count()))).centered());
+                } else {
+                    slot.entries(display.getInputEntries().get(i));
+                }
+                widgets.add(slot);
             }
             widgets.add(Widgets.createArrow(new Point(bounds.getMaxX() - 54, y)));
             var result = Widgets.createSlot(new Point(bounds.getMaxX() - 25, y)).markOutput()

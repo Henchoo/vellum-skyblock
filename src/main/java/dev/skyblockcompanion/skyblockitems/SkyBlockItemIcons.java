@@ -36,8 +36,24 @@ public final class SkyBlockItemIcons {
     private SkyBlockItemIcons() {}
 
     public static ItemStack icon(SkyBlockCatalog catalog, SkyBlockCatalog.Ingredient ingredient) {
+        if (ingredient.id().equals("SKYBLOCK_COIN") && !catalog.items().containsKey(ingredient.id())) {
+            var coins = new ItemStack(Items.GOLD_NUGGET);
+            coins.set(DataComponents.CUSTOM_NAME, coinPrice(ingredient.count()));
+            return coins;
+        }
         ItemStack base = ICONS.computeIfAbsent(ingredient.id(), id -> create(catalog, id));
         return ingredient.count() == 1 ? base : base.copyWithCount(ingredient.count());
+    }
+
+    static String compactPrice(int amount) {
+        var format = java.text.NumberFormat.getCompactNumberInstance(Locale.US, java.text.NumberFormat.Style.SHORT);
+        format.setMaximumFractionDigits(1);
+        return format.format(amount).toLowerCase(Locale.ROOT);
+    }
+
+    static Component coinPrice(int amount) {
+        return Component.literal(String.format(Locale.US, "%,d %s", amount, amount == 1 ? "Coin" : "Coins"))
+                .withStyle(ChatFormatting.GOLD);
     }
 
     public static Optional<String> customItemId(ItemStack stack) {

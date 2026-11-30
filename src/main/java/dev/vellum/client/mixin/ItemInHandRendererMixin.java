@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,12 +32,14 @@ abstract class ItemInHandRendererMixin {
             return;
         }
 
-        if (ChatCopyOption.ITEM_TRANSFORM.enabled() && VellumClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
+        boolean resizeAndOffset = ChatCopyOption.ITEM_TRANSFORM.enabled()
+                && !item.is(Items.MAP) && !item.is(Items.FILLED_MAP);
+        if (resizeAndOffset && VellumClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
             return;
         }
         poses.pushPose();
         try {
-            vellum$applyTransform(poses);
+            vellum$applyTransform(poses, resizeAndOffset);
             original.call(entity, item, context, poses, collector, light);
         } finally {
             poses.popPose();
@@ -46,12 +49,9 @@ abstract class ItemInHandRendererMixin {
     @WrapMethod(method = "renderMap")
     private void vellum$transformMap(PoseStack poses, SubmitNodeCollector collector, int light,
                                                 ItemStack item, Operation<Void> original) {
-        if (ChatCopyOption.ITEM_TRANSFORM.enabled() && VellumClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
-            return;
-        }
         poses.pushPose();
         try {
-            vellum$applyTransform(poses);
+            vellum$applyTransform(poses, false);
             original.call(poses, collector, light, item);
         } finally {
             poses.popPose();
@@ -59,15 +59,15 @@ abstract class ItemInHandRendererMixin {
     }
 
     @Unique
-    private static void vellum$applyTransform(PoseStack poses) {
+    private static void vellum$applyTransform(PoseStack poses, boolean resizeAndOffset) {
         IntegerSettings<HeldItemOption> settings = VellumClient.heldItemSettings();
-        float x = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.X) / 100.0f : 0.0f;
-        float y = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.Y) / 100.0f : 0.0f;
-        float z = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.Z) / 100.0f : 0.0f;
+        float x = resizeAndOffset ? settings.get(HeldItemOption.X) / 100.0f : 0.0f;
+        float y = resizeAndOffset ? settings.get(HeldItemOption.Y) / 100.0f : 0.0f;
+        float z = resizeAndOffset ? settings.get(HeldItemOption.Z) / 100.0f : 0.0f;
         int yaw = ChatCopyOption.ITEM_ROTATION.enabled() ? settings.get(HeldItemOption.YAW) : 0;
         int pitch = ChatCopyOption.ITEM_ROTATION.enabled() ? settings.get(HeldItemOption.PITCH) : 0;
         int roll = ChatCopyOption.ITEM_ROTATION.enabled() ? settings.get(HeldItemOption.ROLL) : 0;
-        float scale = ChatCopyOption.ITEM_TRANSFORM.enabled() ? settings.get(HeldItemOption.SCALE) / 100.0f : 1.0f;
+        float scale = resizeAndOffset ? settings.get(HeldItemOption.SCALE) / 100.0f : 1.0f;
 
         if (x != 0.0f || y != 0.0f || z != 0.0f) {
             // The renderer applies the model-view matrix to submitted hand poses.

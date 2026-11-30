@@ -2,7 +2,7 @@ package dev.vellum.client.mixin;
 
 import com.mojang.authlib.GameProfile;
 import dev.vellum.chat.ChatTimestamp;
-import dev.vellum.client.BlazeSlayerClient;
+import dev.vellum.client.SlayerClient;
 import net.minecraft.client.multiplayer.chat.ChatListener;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -17,7 +17,7 @@ import java.time.Instant;
 abstract class ChatListenerMixin {
     @Inject(method = "logSystemMessage", at = @At("HEAD"))
     private void vellum$observeSlayerChat(Component message, Instant receivedAt, CallbackInfo ci) {
-        BlazeSlayerClient.observeChat(message.getString());
+        SlayerClient.observeChat(message.getString());
     }
 
     @Inject(method = "handlePlayerChatMessage", at = @At("HEAD"))

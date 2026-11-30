@@ -1,27 +1,45 @@
-package dev.vellum.blazeslayer;
+package dev.vellum.slayer;
 
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.regex.Pattern;
 
-public final class BlazeRecap {
+public final class SlayerRecap {
     private static final long BREAK_MILLIS = 120_000;
     private static final long COMPLETION_CONFIRMATION_MILLIS = 5_000;
-    private static final List<String> TIERS = List.of("I", "II", "III", "IV");
+    private static final List<String> TIERS = List.of("I", "II", "III", "IV", "V");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
-    private static final Pattern BLAZE_SPAWN = Pattern.compile(
-            "SLAYER BOSS! The Inferno Demonlord (IV|III|II|I) spawned!");
-    private static final Pattern BLAZE_XP = Pattern.compile(
-            "Blaze Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
+    public enum Type {
+        ZOMBIE("Zombie", "Revenant Horror"),
+        SPIDER("Spider", "Tarantula Broodfather"),
+        WOLF("Wolf", "Sven Packmaster"),
+        ENDERMAN("Enderman", "Voidgloom Seraph"),
+        BLAZE("Blaze", "Inferno Demonlord"),
+        VAMPIRE("Vampire", "Riftstalker Bloodfiend");
+
+        public final String label;
+        private final Pattern spawn;
+        private final Pattern xp;
+
+        Type(String label, String boss) {
+            this.label = label;
+            spawn = Pattern.compile("SLAYER BOSS! The " + boss + " (IV|III|II|I|V) spawned!");
+            xp = Pattern.compile(label + " Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
+        }
+
+        public String command() {
+            return label.toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private final Type type;
     private final Properties totals = new Properties();
     private final long[] sessionKills = new long[TIERS.size()];
     private final Path file;
@@ -35,13 +53,14 @@ public final class BlazeRecap {
     private Long lastKill;
     private long gapTotal;
     private long gaps;
-    private final List<Long> spawnTimes = new ArrayList<>();
-    private final List<Long> fightTimes = new ArrayList<>();
-    private final List<Long> lifetimeSpawnTimes = new ArrayList<>();
-    private final List<Long> lifetimeFightTimes = new ArrayList<>();
+    private long spawnTotal;
+    private long spawns;
+    private long fightTotal;
+    private long fights;
     private boolean dirty;
 
-    public BlazeRecap(Path file) {
+    public SlayerRecap(Type type, Path file) {
+        this.type = type;
         this.file = file;
     }
 
@@ -53,27 +72,6 @@ public final class BlazeRecap {
         }
         totals.putAll(saved);
         finishSessionRecords();
-        loadSamples("spawn-samples", lifetimeSpawnTimes);
-        loadSamples("fight-samples", lifetimeFightTimes);
-    }
-
-    private void loadSamples(String key, List<Long> samples) {
-        samples.clear();
-        var recorded = new java.util.StringTokenizer(totals.getProperty(key, ""), ",");
-        while (recorded.hasMoreTokens()) {
-            try {
-                long duration = Long.parseLong(recorded.nextToken());
-                if (duration >= 0) samples.add(duration);
-            } catch (NumberFormatException ignored) {
-                // Keep the remaining samples if one entry is damaged.
-            }
-        }
-    }
-
-    private static String encodeSamples(List<Long> samples) {
-        var encoded = new java.util.StringJoiner(",");
-        for (long duration : samples) encoded.add(Long.toString(duration));
-        return encoded.toString();
     }
 
     public boolean observeChat(String message, long now) {
@@ -81,21 +79,21 @@ public final class BlazeRecap {
         if (pendingCompletion != null && now - pendingCompletion > COMPLETION_CONFIRMATION_MILLIS) {
             pendingCompletion = null;
         }
-        if (pendingCompletion != null && BLAZE_XP.matcher(line).matches()) {
+        if (pendingCompletion != null && type.xp.matcher(line).matches()) {
             recordKill(pendingCompletion);
             return true;
         }
         if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
             pendingCompletion = null;
-            var spawn = BLAZE_SPAWN.matcher(line);
+            var spawn = type.spawn.matcher(line);
             if (spawn.matches()) {
                 if (fightStart == null) {
                     tier = TIERS.indexOf(spawn.group(1));
                     fightStart = now;
                     if (questStart != null) {
                         long duration = now - questStart;
-                        spawnTimes.add(duration);
-                        lifetimeSpawnTimes.add(duration);
+                        spawnTotal += duration;
+                        spawns++;
                         add("spawn-total", duration);
                         add("spawns", 1);
                         dirty = true;
@@ -154,8 +152,8 @@ public final class BlazeRecap {
         lastKill = now;
         if (fightStart != null) {
             long duration = Math.max(1, (cocoonTime == null ? now : cocoonTime) - fightStart);
-            fightTimes.add(duration);
-            lifetimeFightTimes.add(duration);
+            fightTotal += duration;
+            fights++;
             add("fight-total", duration);
             add("fights", 1);
             if (read("fastest") == 0 || duration < read("fastest")) {
@@ -188,8 +186,8 @@ public final class BlazeRecap {
         sessionUnknownTier = 0;
         breakChain();
         gapTotal = gaps = 0;
-        spawnTimes.clear();
-        fightTimes.clear();
+        spawnTotal = spawns = 0;
+        fightTotal = fights = 0;
     }
 
     public List<String> summary() {
@@ -197,10 +195,10 @@ public final class BlazeRecap {
         long lifetimeKills = read("tier-unknown");
         for (String tierName : TIERS) lifetimeKills += read("tier-" + tierName);
         return List.of(
-                recapRow("Session", median(spawnTimes), median(fightTimes), kills, pace(gaps, gapTotal)),
-                recapRow("All-time", median(lifetimeSpawnTimes), median(lifetimeFightTimes), lifetimeKills,
+                recapRow("Session", average(spawnTotal, spawns), average(fightTotal, fights), kills, pace(gaps, gapTotal)),
+                recapRow("All-time", average(read("spawn-total"), read("spawns")), average(read("fight-total"), read("fights")), lifetimeKills,
                         pace(read("gaps"), read("gap-total"))),
-                "Best (10+ kills)  " + bestMedian("spawn", spawnTimes) + " / " + bestMedian("kill", fightTimes));
+                "Best (10+ kills)  " + bestAverage("spawn", spawnTotal, spawns) + " / " + bestAverage("kill", fightTotal, fights));
     }
 
     private static String recapRow(String label, String spawn, String kill, long kills, String rate) {
@@ -212,26 +210,26 @@ public final class BlazeRecap {
         return Arrays.stream(sessionKills).sum() + sessionUnknownTier;
     }
 
-    private String bestMedian(String phase, List<Long> samples) {
-        Long best = recordValue("best-session-" + phase);
-        if (sessionKillCount() >= 10 && !samples.isEmpty()) {
-            long current = twiceMedian(samples);
+    private String bestAverage(String phase, long sum, long count) {
+        Long best = recordValue("best-session-avg-tenths-" + phase);
+        if (sessionKillCount() >= 10 && count > 0) {
+            long current = averageTenths(sum, count);
             best = best == null ? current : Math.min(best, current);
         }
-        return best == null ? "—" : average(best, 2);
+        return best == null ? "—" : formatTenths(best);
     }
 
     private Long recordValue(String key) {
         return totals.containsKey(key) ? Long.valueOf(totals.getProperty(key)) : null;
     }
 
-    // A saved live session ends on restart or reconnect. Promote only its final medians.
+    // A saved live session ends on restart or reconnect. Promote only its final averages.
     private void finishSessionRecords() {
         for (String phase : List.of("spawn", "kill")) {
-            String currentKey = "current-session-" + phase;
+            String currentKey = "current-session-avg-tenths-" + phase;
             Long current = recordValue(currentKey);
             if (current == null) continue;
-            String bestKey = "best-session-" + phase;
+            String bestKey = "best-session-avg-tenths-" + phase;
             Long best = recordValue(bestKey);
             if (best == null || current < best) totals.setProperty(bestKey, current.toString());
             totals.remove(currentKey);
@@ -241,35 +239,28 @@ public final class BlazeRecap {
 
     private void snapshotSession() {
         if (sessionKillCount() >= 10) {
-            snapshotMedian("spawn", spawnTimes);
-            snapshotMedian("kill", fightTimes);
+            snapshotAverage("spawn", spawnTotal, spawns);
+            snapshotAverage("kill", fightTotal, fights);
         }
     }
 
-    private void snapshotMedian(String phase, List<Long> samples) {
-        if (!samples.isEmpty()) totals.setProperty("current-session-" + phase, Long.toString(twiceMedian(samples)));
+    private void snapshotAverage(String phase, long sum, long count) {
+        if (count > 0) totals.setProperty("current-session-avg-tenths-" + phase, Long.toString(averageTenths(sum, count)));
     }
 
     private static String pace(long intervals, long elapsed) {
         return elapsed > 0 ? String.format(Locale.ROOT, "%.1f", intervals * 3_600_000.0 / elapsed) : "—";
     }
 
-    private static String median(List<Long> samples) {
-        if (samples.isEmpty()) return "—";
-        return average(twiceMedian(samples), 2);
-    }
-
-    private static long twiceMedian(List<Long> samples) {
-        var sorted = new ArrayList<>(samples);
-        sorted.sort(null);
-        int middle = sorted.size() / 2;
-        if (sorted.size() % 2 == 1) return 2 * sorted.get(middle);
-        return sorted.get(middle - 1) + sorted.get(middle);
+    private static long averageTenths(long sum, long count) {
+        return Math.round((double) sum / count / 100);
     }
 
     private static String average(long sum, long count) {
-        if (count == 0) return "—";
-        long tenths = Math.round((double) sum / count / 100);
+        return count == 0 ? "—" : formatTenths(averageTenths(sum, count));
+    }
+
+    private static String formatTenths(long tenths) {
         if (tenths < 600) return String.format(Locale.ROOT, "%d.%ds", tenths / 10, tenths % 10);
         return String.format(Locale.ROOT, "%dm %02d.%ds", tenths / 600, tenths / 10 % 60, tenths % 10);
     }
@@ -289,14 +280,12 @@ public final class BlazeRecap {
     public void save() throws IOException {
         if (!dirty) return;
         snapshotSession();
-        totals.setProperty("spawn-samples", encodeSamples(lifetimeSpawnTimes));
-        totals.setProperty("fight-samples", encodeSamples(lifetimeFightTimes));
         Path directory = file.toAbsolutePath().getParent();
         Files.createDirectories(directory);
-        Path temporary = Files.createTempFile(directory, "vellum-blaze-", ".tmp");
+        Path temporary = Files.createTempFile(directory, "vellum-" + type.command() + "-", ".tmp");
         try {
             try (var writer = Files.newBufferedWriter(temporary)) {
-                totals.store(writer, "Vellum Blaze Slayer recap");
+                totals.store(writer, "Vellum " + type.label + " Slayer recap");
             }
             try {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

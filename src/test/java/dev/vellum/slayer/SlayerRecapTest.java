@@ -1,4 +1,4 @@
-package dev.vellum.blazeslayer;
+package dev.vellum.slayer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,13 +9,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class BlazeRecapTest {
+class SlayerRecapTest {
     @TempDir Path directory;
 
     @Test
     void timesObservedFightsAndKeepsTotalsAcrossSessions() throws IOException {
         var file = directory.resolve("blaze.properties");
-        var recap = new BlazeRecap(file);
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
         kill(recap, "IV", 0, 10_000, 31_000);
         kill(recap, "III", 35_000, 49_000, 62_000);
         assertEquals(List.of("Session  12.0s / 17.0s  ·  2 kills  ·  116.1/h",
@@ -23,14 +23,14 @@ class BlazeRecapTest {
                 "Best (10+ kills)  — / —"), recap.summary());
 
         recap.save();
-        var reopened = new BlazeRecap(file);
+        var reopened = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
         reopened.load();
         assertEquals(List.of("Session  — / —  ·  0 kills  ·  —/h",
                 "All-time  12.0s / 17.0s  ·  2 kills  ·  116.1/h",
                 "Best (10+ kills)  — / —"), reopened.summary());
         kill(reopened, "IV", 0, 90_000, 120_000);
         assertTrue(reopened.summary().get(0).startsWith("Session  1m 30.0s / 30.0s  ·"));
-        assertTrue(reopened.summary().get(1).startsWith("All-time  14.0s / 21.0s  ·"));
+        assertTrue(reopened.summary().get(1).startsWith("All-time  38.0s / 21.3s  ·"));
         var totals = new java.util.Properties();
         try (var reader = java.nio.file.Files.newBufferedReader(file)) {
             totals.load(reader);
@@ -41,13 +41,13 @@ class BlazeRecapTest {
 
     @Test
     void skipsIntervalAcrossBreakButKeepsTheNextInterval() {
-        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, directory.resolve("blaze.properties"));
         kill(recap, "IV", 0, 10_000, 30_000);
         kill(recap, "IV", 150_000, 160_000, 180_000);
         assertTrue(recap.summary().getFirst().endsWith("—/h"));
         kill(recap, "IV", 181_000, 190_000, 210_000);
         assertTrue(recap.summary().getFirst().endsWith("120.0/h"));
-        assertTrue(recap.summary().get(0).startsWith("Session  10.0s / 20.0s  ·"));
+        assertTrue(recap.summary().get(0).startsWith("Session  9.7s / 20.0s  ·"));
         recap.resetSession();
         assertTrue(recap.summary().get(0).startsWith("Session  — / —  ·"));
         assertTrue(recap.summary().getFirst().contains(" 0 kills "));
@@ -55,7 +55,7 @@ class BlazeRecapTest {
 
     @Test
     void replaysTwoTierFourKillsFromLocalChat() {
-        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, directory.resolve("blaze.properties"));
         kill(recap, "IV", 0, 34_000, 76_000);
         kill(recap, "IV", 76_000, 97_000, 138_000);
         assertEquals(List.of("Session  27.5s / 41.5s  ·  2 kills  ·  58.1/h",
@@ -65,7 +65,7 @@ class BlazeRecapTest {
 
     @Test
     void replaysCocoonAndCompletionWithoutSpawn() {
-        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, directory.resolve("blaze.properties"));
         spawn(recap, "IV", 0);
         assertFalse(recap.observeChat("  YOU COCOONED YOUR SLAYER BOSS", 41_000));
         assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", 48_000));
@@ -81,7 +81,7 @@ class BlazeRecapTest {
 
     @Test
     void countsCompletionOnceAndIgnoresOtherSlayersAndFailures() {
-        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, directory.resolve("blaze.properties"));
         recap.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 0);
         assertFalse(recap.observeChat("SLAYER QUEST COMPLETE!", 100));
         spawn(recap, "II", 200);
@@ -99,7 +99,7 @@ class BlazeRecapTest {
 
     @Test
     void combinesIntervalsAcrossSessionsWithoutCountingTimeBetweenThem() {
-        var recap = new BlazeRecap(directory.resolve("blaze.properties"));
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, directory.resolve("blaze.properties"));
         kill(recap, "IV", 0, 5_000, 10_000);
         kill(recap, "IV", 10_000, 20_000, 40_000);
         recap.resetSession();
@@ -111,9 +111,9 @@ class BlazeRecapTest {
     }
 
     @Test
-    void tracksIndependentFinalMediansFromQualifyingSessions() throws IOException {
+    void tracksIndependentFinalAveragesFromQualifyingSessions() throws IOException {
         var file = directory.resolve("blaze.properties");
-        var recap = new BlazeRecap(file);
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
         for (int i = 0; i < 9; i++) kill(recap, "IV", i * 100_000L, i * 100_000L + 1000, i * 100_000L + 3000);
         assertTrue(recap.summary().getLast().endsWith("— / —"));
         kill(recap, "IV", 900_000, 901_000, 903_000);
@@ -121,21 +121,37 @@ class BlazeRecapTest {
         recap.save();
         for (int i = 10; i < 21; i++) kill(recap, "IV", i * 100_000L, i * 100_000L + 3000, i * 100_000L + 7000);
         recap.save();
-        var reopened = new BlazeRecap(file);
+        var reopened = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
         reopened.load();
-        assertTrue(reopened.summary().getLast().endsWith("3.0s / 4.0s"));
+        assertTrue(reopened.summary().getLast().endsWith("2.0s / 3.0s"));
         for (int i = 0; i < 10; i++) kill(reopened, "IV", i * 100_000L, i * 100_000L + 5000, i * 100_000L + 6000);
         reopened.resetSession();
-        assertTrue(reopened.summary().getLast().endsWith("3.0s / 1.0s"));
+        assertTrue(reopened.summary().getLast().endsWith("2.0s / 1.0s"));
     }
 
-    private static void kill(BlazeRecap recap, String tier, long start, long spawn, long kill) {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "ZOMBIE, Revenant Horror V", "SPIDER, Tarantula Broodfather V", "WOLF, Sven Packmaster IV",
+            "ENDERMAN, Voidgloom Seraph IV", "VAMPIRE, Riftstalker Bloodfiend V", "BLAZE, Inferno Demonlord IV"
+    })
+    void creditsOnlyTheMatchingSlayer(SlayerRecap.Type expected, String boss) {
+        for (var type : SlayerRecap.Type.values()) {
+            var recap = new SlayerRecap(type, directory.resolve(type.command() + ".properties"));
+            recap.observeChat("SLAYER QUEST STARTED!", 0);
+            recap.observeChat("SLAYER BOSS! The " + boss + " spawned!", 2500);
+            recap.observeChat("SLAYER QUEST COMPLETE!", 7500);
+            assertEquals(type == expected ? "Session  2.5s / 5.0s  ·  1 kill  ·  —/h"
+                    : "Session  — / —  ·  0 kills  ·  —/h", recap.summary().getFirst());
+        }
+    }
+
+    private static void kill(SlayerRecap recap, String tier, long start, long spawn, long kill) {
         recap.observeChat("  SLAYER QUEST STARTED!", start);
         spawn(recap, tier, spawn);
         assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", kill));
     }
 
-    private static void spawn(BlazeRecap recap, String tier, long now) {
+    private static void spawn(SlayerRecap recap, String tier, long now) {
         recap.observeChat("SLAYER BOSS! The Inferno Demonlord " + tier + " spawned!", now);
     }
 }

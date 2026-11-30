@@ -1,6 +1,7 @@
 package dev.vellum.client;
 
 import com.mojang.brigadier.Command;
+import dev.vellum.slayer.SlayerRecap;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.modelscale.ModelScales;
@@ -57,17 +58,21 @@ public final class VellumClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
-                dispatcher.register(ClientCommands.literal("vellum")
-                        .then(ClientCommands.literal("blaze").executes(context -> {
-                            BlazeSlayerClient.show(context.getSource());
-                            return Command.SINGLE_SUCCESS;
-                        })).executes(context -> {
-                            var client = context.getSource().getClient();
-                            // Open after chat finishes handling the submitted command.
-                            client.schedule(() -> client.gui.setScreen(new SettingsScreen(null)));
-                            return Command.SINGLE_SUCCESS;
-                        })));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> {
+            var root = ClientCommands.literal("vellum").executes(context -> {
+                var client = context.getSource().getClient();
+                // Open after chat finishes handling the submitted command.
+                client.schedule(() -> client.gui.setScreen(new SettingsScreen(null)));
+                return Command.SINGLE_SUCCESS;
+            });
+            for (var type : SlayerRecap.Type.values()) {
+                root.then(ClientCommands.literal(type.command()).executes(context -> {
+                    SlayerClient.show(context.getSource(), type);
+                    return Command.SINGLE_SUCCESS;
+                }));
+            }
+            dispatcher.register(root);
+        });
         LOGGER.info("Vellum initialized");
     }
 }

@@ -1,6 +1,6 @@
 package dev.vellum.client;
 
-import dev.vellum.blazeslayer.BlazeRecap;
+import dev.vellum.slayer.SlayerRecap;
 import dev.vellum.chattabs.ChatChannel;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
@@ -14,17 +14,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.EnumMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-public final class BlazeSlayerClient {
-    private static final Logger LOGGER = LoggerFactory.getLogger(BlazeSlayerClient.class);
-    private static BlazeRecap recap;
+public final class SlayerClient {
+    private static final Logger LOGGER = LoggerFactory.getLogger(SlayerClient.class);
+    private static final EnumMap<SlayerRecap.Type, SlayerRecap> recaps = new EnumMap<>(SlayerRecap.Type.class);
     private static UUID account;
     private static ClientPacketListener connection;
     private static ClientLevel level;
 
-    private BlazeSlayerClient() {}
+    private SlayerClient() {}
 
     public static void observeChat(String message) {
         var client = Minecraft.getInstance();
@@ -32,15 +33,18 @@ public final class BlazeSlayerClient {
         var server = current == null ? null : current.getServerData();
         if (server == null || !ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) return;
         updateSession(client);
-        if (recap.observeChat(message, now())) save();
+        long timestamp = now();
+        for (var recap : recaps.values()) {
+            if (recap.observeChat(message, timestamp)) save(recap);
+        }
     }
 
-    static void show(FabricClientCommandSource source) {
+    static void show(FabricClientCommandSource source, SlayerRecap.Type type) {
         updateSession(source.getClient());
         SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
-        source.sendFeedback(Component.literal("Blaze Slayer").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("  ·  Median spawn / kill").withStyle(ChatFormatting.GRAY)));
-        for (String line : recap.summary()) {
+        source.sendFeedback(Component.literal(type.label + " Slayer").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("  ·  Avg spawn / kill").withStyle(ChatFormatting.GRAY)));
+        for (String line : recaps.get(type).summary()) {
             source.sendFeedback(Component.literal(line).withStyle(ChatFormatting.GRAY));
         }
     }
@@ -48,32 +52,36 @@ public final class BlazeSlayerClient {
     private static void updateSession(Minecraft client) {
         UUID currentAccount = client.getUser().getProfileId();
         if (!currentAccount.equals(account)) {
-            if (recap != null) save();
+            recaps.values().forEach(SlayerClient::save);
             account = currentAccount;
-            recap = new BlazeRecap(FabricLoader.getInstance().getConfigDir()
-                    .resolve("vellum-blaze-" + account + ".properties"));
-            try {
-                recap.load();
-            } catch (IOException | IllegalArgumentException exception) {
-                LOGGER.warn("Could not load Blaze Slayer totals", exception);
+            for (var type : SlayerRecap.Type.values()) {
+                var file = FabricLoader.getInstance().getConfigDir()
+                        .resolve("vellum-" + type.command() + "-" + account + ".properties");
+                var recap = new SlayerRecap(type, file);
+                recaps.put(type, recap);
+                try {
+                    recap.load();
+                } catch (IOException | IllegalArgumentException exception) {
+                    LOGGER.warn("Could not load {} Slayer totals", type.label, exception);
+                }
             }
         }
         if (connection != client.getConnection()) {
-            save();
+            recaps.values().forEach(SlayerClient::save);
             connection = client.getConnection();
-            recap.resetSession();
+            recaps.values().forEach(SlayerRecap::resetSession);
         }
         if (level != client.level) {
             level = client.level;
-            recap.resetQuest();
+            recaps.values().forEach(SlayerRecap::resetQuest);
         }
     }
 
-    private static void save() {
+    private static void save(SlayerRecap recap) {
         try {
             recap.save();
         } catch (IOException exception) {
-            LOGGER.warn("Could not save Blaze Slayer totals", exception);
+            LOGGER.warn("Could not save Slayer totals", exception);
         }
     }
 

@@ -50,7 +50,16 @@ public final class SkyBlockItemIcons {
     }
 
     private static ItemStack create(SkyBlockCatalog catalog, String id) {
-        String overlay = catalog.itemOverlays().get(id);
+        SkyBlockCatalog.Item item = catalog.items().get(id);
+        ItemStack stack = createIcon(catalog.itemOverlays().get(id), item, id);
+        stack.set(DataComponents.CUSTOM_NAME, item == null ? Component.literal(id) : text(item.name()));
+        if (item != null && !item.lore().isEmpty() && !stack.has(DataComponents.LORE)) {
+            stack.set(DataComponents.LORE, new ItemLore(item.lore().stream().<Component>map(SkyBlockItemIcons::text).toList()));
+        }
+        return stack;
+    }
+
+    private static ItemStack createIcon(String overlay, SkyBlockCatalog.Item item, String id) {
         if (overlay != null) {
             try {
                 CompoundTag tag = TagParser.parseCompoundFully(overlay);
@@ -67,17 +76,12 @@ public final class SkyBlockItemIcons {
                 // Fall back to the base record if the overlay is malformed.
             }
         }
-        SkyBlockCatalog.Item item = catalog.items().get(id);
         if (item == null) {
-            ItemStack fallback = new ItemStack(Items.PAPER);
-            fallback.set(DataComponents.CUSTOM_NAME, Component.literal(id));
-            return fallback;
+            return new ItemStack(Items.PAPER);
         }
         Identifier material = Identifier.tryParse(modernMaterial(item.material(), item.damage()));
         var baseItem = material == null ? Items.PAPER : BuiltInRegistries.ITEM.getOptional(material).orElse(Items.PAPER);
         ItemStack stack = new ItemStack(baseItem == Items.AIR ? Items.PAPER : baseItem);
-        stack.set(DataComponents.CUSTOM_NAME, text(item.name()));
-        stack.set(DataComponents.LORE, new ItemLore(item.lore().stream().<Component>map(SkyBlockItemIcons::text).toList()));
         try {
             CompoundTag tag = TagParser.parseCompoundFully(item.nbt());
             tag.getString("ItemModel").map(Identifier::tryParse).filter(SkyBlockItemIcons::hasModel)

@@ -2,6 +2,7 @@ package dev.vellum.client;
 
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
+import java.util.EnumSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
@@ -14,6 +15,7 @@ public final class SkyBlockChatTabs {
     private static int session;
     private static ChatChannel selected = ChatChannel.ALL;
     private static String recipient = "";
+    private static final EnumSet<ChatChannel> unread = EnumSet.noneOf(ChatChannel.class);
 
     private SkyBlockChatTabs() {}
 
@@ -30,6 +32,7 @@ public final class SkyBlockChatTabs {
         connection = current;
         enabled = available;
         session++;
+        unread.clear();
         selected = ChatChannel.ALL;
         recipient = "";
         if (wasEnabled) client.gui.hud.getChat().discardDraft();
@@ -59,8 +62,21 @@ public final class SkyBlockChatTabs {
         return selected;
     }
 
+    public static void received(String message) {
+        unread.add(ChatChannel.destination(message));
+    }
+
+    public static void markSelectedRead() {
+        unread.remove(selected);
+    }
+
+    public static boolean unread(ChatChannel channel) {
+        return unread.contains(channel);
+    }
+
     public static void select(Minecraft client, ChatChannel channel) {
         if (selected == channel) return;
+        markSelectedRead();
         selected = channel;
         client.gui.hud.getChat().rescaleChat();
     }

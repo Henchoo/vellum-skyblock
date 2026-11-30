@@ -32,13 +32,16 @@ public enum ChatChannel {
     }
 
     public boolean includes(String message) {
-        if (this == ALL) return true;
+        return this == ALL || this == destination(message);
+    }
+
+    public static ChatChannel destination(String message) {
         var header = MESSAGE_HEADER.matcher(plain(message));
-        if (!header.lookingAt()) return false;
+        if (!header.lookingAt()) return ALL;
         return switch (header.group(1)) {
-            case "Party > " -> this == PARTY;
-            case "Guild > " -> this == GUILD;
-            default -> this == PRIVATE;
+            case "Party > " -> PARTY;
+            case "Guild > " -> GUILD;
+            default -> PRIVATE;
         };
     }
 

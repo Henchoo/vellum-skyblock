@@ -63,6 +63,7 @@ abstract class ChatHistoryMixin implements dev.vellum.chat.ChatHistory {
     private GuiMessage vellum$compact(GuiMessage incoming) {
         if (!visibleMessageFilter.test(incoming)) return incoming;
         Component text = incoming.content();
+        if (SkyBlockChatTabs.enabled()) SkyBlockChatTabs.received(text.getString());
         String key = ChatClipboardText.fromMessage(text);
         int window = ChatCopyOption.COMPACT_DUPLICATES.enabled() ? Math.min(ChatCopyOption.DUPLICATE_DISTANCE.value(), allMessages.size()) : 0;
         for (int i = 0; i < window; i++) {

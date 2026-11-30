@@ -76,6 +76,7 @@ abstract class ChatTabsScreenMixin extends Screen {
             vellum$session = SkyBlockChatTabs.session();
             vellum$openedWithTabs = true;
         }
+        if (vellum$active()) SkyBlockChatTabs.markSelectedRead();
         for (var entry : vellum$tabs.entrySet()) {
             entry.getValue().visible = vellum$active();
             entry.getValue().active = vellum$active() && entry.getKey() != SkyBlockChatTabs.selected();
@@ -112,6 +113,17 @@ abstract class ChatTabsScreenMixin extends Screen {
         String visible = font.plainSubstrByWidth(label, Math.max(0, width - 8));
         graphics.fill(2, height - 55, font.width(visible) + 8, height - 44, 0xCC101018);
         graphics.text(font, visible, 5, height - 54, 0xFFFFFFFF);
+    }
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void vellum$drawUnreadBorders(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+                                          float delta, CallbackInfo ci) {
+        for (var entry : vellum$tabs.entrySet()) {
+            Button button = entry.getValue();
+            if (button.visible && SkyBlockChatTabs.unread(entry.getKey())) {
+                graphics.outline(button.getX(), button.getY(), button.getWidth(), button.getHeight(), 0xFFFFDC72);
+            }
+        }
     }
 
     @Inject(method = "keyPressed", at = @At(value = "INVOKE", target = vellum$SUBMIT), cancellable = true)

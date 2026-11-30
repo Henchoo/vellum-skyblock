@@ -19,6 +19,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
 public final class DungeonsClient {
+    private static final int UNIDENTIFIED_DRAGON_OUTLINE = 0xffffffff;
     private static ClientLevel phaseLevel;
     private static final WeakHashMap<EnderDragon, M7Dragon> dragons = new WeakHashMap<>();
 
@@ -63,7 +64,7 @@ public final class DungeonsClient {
         var dragon = dragons.get(entity);
         if (dragon == null) {
             dragon = identify(entity);
-            if (dragon == null) return 0;
+            if (dragon == null) return UNIDENTIFIED_DRAGON_OUTLINE;
             dragons.put(entity, dragon);
         }
         return 0xff000000 | dragon.color;

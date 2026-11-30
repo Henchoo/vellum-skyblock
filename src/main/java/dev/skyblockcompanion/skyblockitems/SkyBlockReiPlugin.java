@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.skyblockcompanion.client.SkyBlockCraftingGuide;
+import dev.skyblockcompanion.settings.IntegerSettings;
 import me.shedaniel.math.Point;
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.Renderer;
@@ -22,6 +23,7 @@ import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryStacks;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -57,6 +59,11 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerCollapsibleEntries(CollapsibleEntryRegistry registry) {
+        var config = new IntegerSettings<>(FabricLoader.getInstance().getConfigDir()
+                .resolve("vellum-rei.properties"), Option.class);
+        if (config.get(Option.COLLAPSE_ITEM_FAMILIES) == 0) {
+            return;
+        }
         SkyBlockCatalog catalog = this.catalog.join();
         catalog.families().forEach((parent, children) -> {
             var item = catalog.items().get(parent);
@@ -71,6 +78,19 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
                 registry.group(root.getIdentifier(), SkyBlockItemIcons.text(item.name()), entries);
             }
         });
+    }
+
+    private enum Option implements IntegerSettings.Option {
+        COLLAPSE_ITEM_FAMILIES;
+
+        @Override
+        public int min() { return 0; }
+
+        @Override
+        public int max() { return 1; }
+
+        @Override
+        public int defaultValue() { return 0; }
     }
 
     @Override

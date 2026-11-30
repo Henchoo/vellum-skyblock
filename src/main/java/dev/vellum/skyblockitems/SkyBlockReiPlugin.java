@@ -1,5 +1,11 @@
 package dev.vellum.skyblockitems;
 
+import dev.architectury.event.CompoundEventResult;
+import dev.vellum.client.mixin.ContainerScreenInvoker;
+import me.shedaniel.rei.api.client.registry.screen.FocusedStackProvider;
+import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry;
+import me.shedaniel.rei.api.common.entry.EntryStack;
+import net.minecraft.client.gui.screens.Screen;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -54,6 +60,31 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
             DisplaySerializer.of(RECIPE_CODEC, ByteBufCodecs.fromCodecWithRegistries(RECIPE_CODEC.codec()));
 
     private final CompletableFuture<SkyBlockCatalog> catalog = SkyBlockCatalogSource.fetch();
+
+    @Override
+    public void registerScreens(ScreenRegistry registry) {
+        registry.registerFocusedStack(new FocusedStackProvider() {
+            @Override
+            public double getPriority() {
+                return 1; // Resolve SkyBlock IDs before REI's vanilla slot lookup.
+            }
+
+            @Override
+            public CompoundEventResult<EntryStack<?>> provide(Screen screen, Point mouse) {
+                if (screen instanceof ContainerScreenInvoker container) {
+                    var slot = container.vellum$getHoveredSlot(mouse.x, mouse.y);
+                    if (slot != null && slot.hasItem()) {
+                        var id = SkyBlockItemIcons.customItemId(slot.getItem());
+                        if (id.isPresent() && catalog.join().items().containsKey(id.get())) {
+                            return CompoundEventResult.interruptTrue(SkyBlockEntry.of(
+                                    new SkyBlockCatalog.Ingredient(id.get(), 1)));
+                        }
+                    }
+                }
+                return CompoundEventResult.pass();
+            }
+        });
+    }
 
     @Override
     public void registerEntries(EntryRegistry registry) {

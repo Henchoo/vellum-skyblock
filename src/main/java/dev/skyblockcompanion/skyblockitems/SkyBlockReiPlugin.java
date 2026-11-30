@@ -3,6 +3,7 @@ package dev.skyblockcompanion.skyblockitems;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.skyblockcompanion.skyblockitems.SkyBlockCatalog.Kind;
 import dev.skyblockcompanion.client.SkyBlockCraftingGuide;
 import dev.skyblockcompanion.client.SkyBlockRecipeMenu;
 import dev.skyblockcompanion.settings.IntegerSettings;
@@ -38,10 +39,12 @@ import java.util.concurrent.CompletableFuture;
 public final class SkyBlockReiPlugin implements REIClientPlugin {
     private static final CategoryIdentifier<RecipeDisplay> CRAFTING = CategoryIdentifier.of("skyblock_companion", "crafting");
     private static final CategoryIdentifier<RecipeDisplay> FORGE = CategoryIdentifier.of("skyblock_companion", "forge");
+    private static final CategoryIdentifier<RecipeDisplay> SHOP = CategoryIdentifier.of("skyblock_companion", "npc_shop");
+    private static final CategoryIdentifier<RecipeDisplay> DROP = CategoryIdentifier.of("skyblock_companion", "mob_drop");
     static final Identifier RECIPE_ID = Identifier.fromNamespaceAndPath("skyblock_companion", "skyblock_recipe");
     private static final MapCodec<RecipeDisplay> RECIPE_CODEC = RecordCodecBuilder.<SkyBlockCatalog.Recipe>mapCodec(
             instance -> instance.group(
-                    Codec.BOOL.fieldOf("forge").forGetter(SkyBlockCatalog.Recipe::forge),
+                    Codec.STRING.xmap(Kind::valueOf, Kind::name).fieldOf("kind").forGetter(SkyBlockCatalog.Recipe::kind),
                     SkyBlockEntry.INSTANCE.codec().listOf().fieldOf("inputs").forGetter(SkyBlockCatalog.Recipe::ingredients),
                     SkyBlockEntry.INSTANCE.codec().fieldOf("output").forGetter(SkyBlockCatalog.Recipe::output),
                     Codec.INT.fieldOf("duration").forGetter(SkyBlockCatalog.Recipe::durationSeconds),
@@ -98,6 +101,8 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
     public void registerCategories(CategoryRegistry registry) {
         registry.add(new RecipeCategory(false));
         registry.add(new RecipeCategory(true));
+        registry.add(new AcquisitionCategory(Kind.SHOP));
+        registry.add(new AcquisitionCategory(Kind.DROP));
     }
 
     @Override
@@ -111,7 +116,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
     @Override
     public void registerTransferHandlers(TransferHandlerRegistry registry) {
         registry.register(context -> {
-            if (!(context.getDisplay() instanceof RecipeDisplay display) || display.recipe.forge()) {
+            if (!(context.getDisplay() instanceof RecipeDisplay display) || display.recipe.kind() != Kind.CRAFTING) {
                 return TransferHandler.Result.createNotApplicable();
             }
             if (!(context.getContainerScreen() instanceof ContainerScreen screen)
@@ -148,12 +153,49 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
 
         @Override
         public CategoryIdentifier<RecipeDisplay> getCategoryIdentifier() {
-            return recipe.forge() ? FORGE : CRAFTING;
+            return switch (recipe.kind()) {
+                case FORGE -> FORGE;
+                case CRAFTING -> CRAFTING;
+                case SHOP -> SHOP;
+                case DROP -> DROP;
+            };
         }
 
         @Override
         public DisplaySerializer<RecipeDisplay> getSerializer() {
             return RECIPE_SERIALIZER;
+        }
+    }
+
+    private record AcquisitionCategory(Kind kind) implements DisplayCategory<RecipeDisplay> {
+        public CategoryIdentifier<RecipeDisplay> getCategoryIdentifier() { return kind == Kind.SHOP ? SHOP : DROP; }
+        public Component getTitle() { return Component.literal(kind == Kind.SHOP ? "NPC Shop" : "Mob Drops"); }
+        public Renderer getIcon() { return EntryStacks.of(kind == Kind.SHOP ? Items.EMERALD : Items.IRON_SWORD); }
+        public int getDisplayWidth(RecipeDisplay display) {
+            return Math.max(150, 76 + display.getInputEntries().size() * 18);
+        }
+        public List<Widget> setupDisplay(RecipeDisplay display, Rectangle bounds) {
+            var widgets = new ArrayList<Widget>();
+            widgets.add(Widgets.createRecipeBase(bounds));
+            var source = display.recipe.ingredients().getFirst();
+            var item = SkyBlockEntry.catalog().items().get(source.id());
+            widgets.add(Widgets.createLabel(new Point(bounds.getCenterX(), bounds.y + 5),
+                    SkyBlockItemIcons.text(item == null ? source.id() : item.name())));
+            int y = bounds.getCenterY();
+            for (int i = 0; i < display.getInputEntries().size(); i++) {
+                widgets.add(Widgets.createSlot(new Point(bounds.x + 7 + i * 18, y)).markInput()
+                        .entries(display.getInputEntries().get(i)));
+            }
+            widgets.add(Widgets.createArrow(new Point(bounds.getMaxX() - 54, y)));
+            var result = Widgets.createSlot(new Point(bounds.getMaxX() - 25, y)).markOutput()
+                    .entries(display.getOutputEntries().getFirst());
+            widgets.add(result);
+            if (!display.recipe.requirement().isEmpty()) {
+                widgets.add(Widgets.createLabel(new Point(bounds.getCenterX(), bounds.y + 16),
+                        Component.literal("Drop details")).tooltip(display.recipe.requirement().lines()
+                                .map(SkyBlockItemIcons::text).toArray(Component[]::new)));
+            }
+            return widgets;
         }
     }
 

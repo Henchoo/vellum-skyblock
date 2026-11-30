@@ -22,8 +22,12 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
     public record Ingredient(String id, int count) {
         public static final Ingredient EMPTY = new Ingredient("", 0);
     }
-    public record Recipe(boolean forge, List<Ingredient> ingredients, Ingredient output,
-                         int durationSeconds, String requirement) {}
+    public enum Kind { CRAFTING, FORGE, SHOP, DROP }
+
+    public record Recipe(Kind kind, List<Ingredient> ingredients, Ingredient output,
+                         int durationSeconds, String requirement) {
+        public boolean forge() { return kind == Kind.FORGE; }
+    }
 
     public static SkyBlockCatalog read(InputStream source, int dataVersion) throws IOException {
         Map<String, Item> items = new LinkedHashMap<>();
@@ -109,9 +113,41 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
                 switch (string(recipe, "type", "")) {
                     case "crafting" -> addRecipe(recipe, id, requirement, false, recipes);
                     case "forge" -> addRecipe(recipe, id, requirement, true, recipes);
+                    case "npc_shop" -> addShop(recipe, id, recipes);
+                    case "drops" -> addDrops(recipe, id, recipes);
                     default -> { }
                 }
             }
+        }
+    }
+
+    private static void addShop(JsonObject json, String merchant, List<Recipe> recipes) {
+        var result = ingredient(string(json, "result", ""));
+        if (result.count() == 0 || !(json.get("cost") instanceof com.google.gson.JsonArray costs)) return;
+        List<Ingredient> inputs = new ArrayList<>();
+        inputs.add(new Ingredient(merchant, 1));
+        for (var cost : costs) {
+            if (!cost.isJsonPrimitive()) return;
+            var price = ingredient(cost.getAsString());
+            if (price.count() == 0) return;
+            inputs.add(price);
+        }
+        recipes.add(new Recipe(Kind.SHOP, List.copyOf(inputs), result, 0, ""));
+    }
+
+    private static void addDrops(JsonObject json, String mob, List<Recipe> recipes) {
+        if (!(json.get("drops") instanceof com.google.gson.JsonArray drops)) return;
+        for (var drop : drops) {
+            var record = drop.isJsonObject() ? drop.getAsJsonObject() : new JsonObject();
+            var output = ingredient(drop.isJsonPrimitive() ? drop.getAsString() : string(record, "id", ""));
+            if (output.count() == 0) continue;
+            List<String> details = new ArrayList<>();
+            String chance = string(record, "chance", "");
+            if (!chance.isBlank()) details.add("Drop chance: " + chance);
+            if (record.get("extra") instanceof com.google.gson.JsonArray extra) {
+                for (var line : extra) if (line.isJsonPrimitive()) details.add(line.getAsString());
+            }
+            recipes.add(new Recipe(Kind.DROP, List.of(new Ingredient(mob, 1)), output, 0, String.join("\n", details)));
         }
     }
 
@@ -137,7 +173,7 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
         int count = number(json, "count", 1);
         String output = string(json, "overrideOutputId", id);
         if (count > 0 && !output.isBlank() && ingredients.stream().anyMatch(input -> input.count() > 0)) {
-            recipes.add(new Recipe(forge, List.copyOf(ingredients), new Ingredient(output, count),
+            recipes.add(new Recipe(forge ? Kind.FORGE : Kind.CRAFTING, List.copyOf(ingredients), new Ingredient(output, count),
                     number(json, "duration", 0), requirement));
         }
     }

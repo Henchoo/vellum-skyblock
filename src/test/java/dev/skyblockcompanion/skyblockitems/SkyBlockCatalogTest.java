@@ -56,6 +56,32 @@ class SkyBlockCatalogTest {
         assertEquals(2, catalog.recipes().getLast().output().count());
     }
 
+    @Test
+    void indexesShopPurchasesAndMobDropsByTheItemObtained() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            write(zip, "constants/parents.json", "{\"WHEAT\":[]}");
+            write(zip, "items/FARM_MERCHANT_NPC.json", """
+                    {"internalname":"FARM_MERCHANT_NPC","recipes":[
+                        {"type":"npc_shop","cost":["SKYBLOCK_COIN:30"],"result":"WHEAT:3"}]}
+                    """);
+            write(zip, "items/GRAVEYARD_ZOMBIE_MONSTER.json", """
+                    {"internalname":"GRAVEYARD_ZOMBIE_MONSTER","recipes":[
+                        {"type":"drops","drops":[{"id":"POISONOUS_POTATO","chance":"5%"}]}]}
+                    """);
+        }
+        var recipes = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).recipes();
+        var shop = recipes.getFirst();
+        assertEquals(SkyBlockCatalog.Kind.SHOP, shop.kind());
+        assertEquals(new SkyBlockCatalog.Ingredient("WHEAT", 3), shop.output());
+        assertEquals(new SkyBlockCatalog.Ingredient("SKYBLOCK_COIN", 30), shop.ingredients().get(1));
+        var drop = recipes.getLast();
+        assertEquals(SkyBlockCatalog.Kind.DROP, drop.kind());
+        assertEquals("GRAVEYARD_ZOMBIE_MONSTER", drop.ingredients().getFirst().id());
+        assertEquals("POISONOUS_POTATO", drop.output().id());
+        assertEquals("Drop chance: 5%", drop.requirement());
+    }
+
     private static void write(ZipOutputStream zip, String name, String contents) throws IOException {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(contents.getBytes(StandardCharsets.UTF_8));

@@ -17,7 +17,7 @@ class SlayerRecapTest {
         var file = directory.resolve("blaze.properties");
         var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
         kill(recap, "IV", 0, 10_000, 31_000);
-        kill(recap, "III", 35_000, 49_000, 62_000);
+        kill(recap, "IV", 35_000, 49_000, 62_000);
         assertEquals(List.of("Session  12.0s / 17.0s  ·  2 kills  ·  116.1/h",
                 "All-time  12.0s / 17.0s  ·  2 kills  ·  116.1/h",
                 "Best (10+ kills)  — / —"), recap.summary());
@@ -35,8 +35,8 @@ class SlayerRecapTest {
         try (var reader = java.nio.file.Files.newBufferedReader(file)) {
             totals.load(reader);
         }
-        assertEquals("13000", totals.getProperty("fastest"));
-        assertEquals("1", totals.getProperty("tier-IV"));
+        assertEquals("13000", totals.getProperty("IV.fastest"));
+        assertEquals("2", totals.getProperty("tier-IV"));
     }
 
     @Test
@@ -72,10 +72,10 @@ class SlayerRecapTest {
         assertFalse(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,817 XP!", 48_000));
         recap.observeChat("  SLAYER QUEST STARTED!", 48_000);
         assertFalse(recap.observeChat("  SLAYER QUEST COMPLETE!", 94_000));
-        assertTrue(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,317 XP!", 94_000));
+        assertFalse(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,317 XP!", 94_000));
         kill(recap, "IV", 94_000, 109_000, 155_000);
-        assertEquals(List.of("Session  15.0s / 43.5s  ·  3 kills  ·  67.3/h",
-                "All-time  15.0s / 43.5s  ·  3 kills  ·  67.3/h",
+        assertEquals(List.of("Session  15.0s / 43.5s  ·  2 kills  ·  —/h",
+                "All-time  15.0s / 43.5s  ·  2 kills  ·  —/h",
                 "Best (10+ kills)  — / —"), recap.summary());
     }
 
@@ -143,6 +143,28 @@ class SlayerRecapTest {
             assertEquals(type == expected ? "Session  2.5s / 5.0s  ·  1 kill  ·  —/h"
                     : "Session  — / —  ·  0 kills  ·  —/h", recap.summary().getFirst());
         }
+    }
+
+    @Test
+    void promotesOnlyOnCompletionAndIgnoresLowerTiersAfterReload() throws IOException {
+        var file = directory.resolve("blaze.properties");
+        java.nio.file.Files.writeString(file, "tier-II=8\ntier-III=12\nfights=20\nfight-total=90000\n");
+        var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
+        recap.load();
+        assertEquals("All-time  — / —  ·  12 kills  ·  —/h", recap.summary().get(1));
+        spawn(recap, "IV", 0);
+        recap.observeChat("SLAYER QUEST FAILED!", 1000);
+        assertEquals(" III", recap.tierLabel());
+        kill(recap, "III", 2000, 3000, 4000);
+        kill(recap, "IV", 5000, 7000, 10000);
+        assertEquals("Session  2.0s / 3.0s  ·  1 kill  ·  —/h", recap.summary().getFirst());
+        recap.save();
+        var reopened = new SlayerRecap(SlayerRecap.Type.BLAZE, file);
+        reopened.load();
+        spawn(reopened, "III", 11000);
+        assertFalse(reopened.observeChat("SLAYER QUEST COMPLETE!", 12000));
+        assertEquals(" IV", reopened.tierLabel());
+        assertEquals("All-time  2.0s / 3.0s  ·  1 kill  ·  —/h", reopened.summary().get(1));
     }
 
     private static void kill(SlayerRecap recap, String tier, long start, long spawn, long kill) {

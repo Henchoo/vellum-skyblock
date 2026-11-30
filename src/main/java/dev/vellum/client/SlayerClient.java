@@ -42,7 +42,7 @@ public final class SlayerClient {
     static void show(FabricClientCommandSource source, SlayerRecap.Type type) {
         updateSession(source.getClient());
         SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
-        source.sendFeedback(Component.literal(type.label + " Slayer").withStyle(ChatFormatting.GOLD)
+        source.sendFeedback(Component.literal(type.label + " Slayer" + recaps.get(type).tierLabel()).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal("  ·  Avg spawn / kill").withStyle(ChatFormatting.GRAY)));
         for (String line : recaps.get(type).summary()) {
             source.sendFeedback(Component.literal(line).withStyle(ChatFormatting.GRAY));

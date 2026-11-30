@@ -5,7 +5,6 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
@@ -41,7 +40,7 @@ public final class SlayerRecap {
 
     private final Type type;
     private final Properties totals = new Properties();
-    private final long[] sessionKills = new long[TIERS.size()];
+    private long sessionKills;
     private final Path file;
     private int tier = -1;
     private Long questStart;
@@ -49,7 +48,7 @@ public final class SlayerRecap {
     private Long fightStart;
     private Long cocoonTime;
     private Long pendingCompletion;
-    private long sessionUnknownTier;
+    private int highestTier = -1;
     private Long lastKill;
     private long gapTotal;
     private long gaps;
@@ -71,6 +70,9 @@ public final class SlayerRecap {
             saved.load(reader);
         }
         totals.putAll(saved);
+        for (int index = 0; index < TIERS.size(); index++) {
+            if (read("tier-" + TIERS.get(index)) > 0) highestTier = index;
+        }
         finishSessionRecords();
     }
 
@@ -80,8 +82,9 @@ public final class SlayerRecap {
             pendingCompletion = null;
         }
         if (pendingCompletion != null && type.xp.matcher(line).matches()) {
-            recordKill(pendingCompletion);
-            return true;
+            resetQuest();
+            breakChain();
+            return false;
         }
         if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
             pendingCompletion = null;
@@ -90,13 +93,9 @@ public final class SlayerRecap {
                 if (fightStart == null) {
                     tier = TIERS.indexOf(spawn.group(1));
                     fightStart = now;
-                    if (questStart != null) {
-                        long duration = now - questStart;
-                        spawnTotal += duration;
-                        spawns++;
-                        add("spawn-total", duration);
-                        add("spawns", 1);
-                        dirty = true;
+                    if (tier != highestTier) breakChain();
+                    if (tier == highestTier && questStart != null) {
+                        recordSpawn(now - questStart);
                         return true;
                     }
                 }
@@ -122,6 +121,15 @@ public final class SlayerRecap {
                     if (questStart != null && pendingCompletion == null) pendingCompletion = now;
                     yield false;
                 }
+                if (tier < highestTier) {
+                    resetQuest();
+                    yield false;
+                }
+                if (tier > highestTier) {
+                    clearSessionStats();
+                    highestTier = tier;
+                    if (questStart != null) recordSpawn(fightStart - questStart);
+                }
                 recordKill(now);
                 yield true;
             }
@@ -133,16 +141,23 @@ public final class SlayerRecap {
         };
     }
 
+    public String tierLabel() {
+        return highestTier < 0 ? "" : " " + TIERS.get(highestTier);
+    }
+
+    private void recordSpawn(long duration) {
+        spawnTotal += duration;
+        spawns++;
+        add("spawn-total", duration);
+        add("spawns", 1);
+        dirty = true;
+    }
+
     private void recordKill(long now) {
         long activityStart = questStart != null ? questStart : fightStart != null ? fightStart : now;
         if (idleSince != null && activityStart - idleSince >= BREAK_MILLIS) breakChain();
-        if (tier < 0) {
-            sessionUnknownTier++;
-            add("tier-unknown", 1);
-        } else {
-            sessionKills[tier]++;
-            add("tier-" + TIERS.get(tier), 1);
-        }
+        sessionKills++;
+        add("tier-" + TIERS.get(tier), 1);
         if (lastKill != null) {
             gapTotal += now - lastKill;
             gaps++;
@@ -157,7 +172,7 @@ public final class SlayerRecap {
             add("fight-total", duration);
             add("fights", 1);
             if (read("fastest") == 0 || duration < read("fastest")) {
-                totals.setProperty("fastest", Long.toString(duration));
+                totals.setProperty(storageKey("fastest"), Long.toString(duration));
             }
         }
         resetQuest();
@@ -182,8 +197,11 @@ public final class SlayerRecap {
         resetQuest();
         snapshotSession();
         finishSessionRecords();
-        Arrays.fill(sessionKills, 0);
-        sessionUnknownTier = 0;
+        clearSessionStats();
+    }
+
+    private void clearSessionStats() {
+        sessionKills = 0;
         breakChain();
         gapTotal = gaps = 0;
         spawnTotal = spawns = 0;
@@ -191,11 +209,9 @@ public final class SlayerRecap {
     }
 
     public List<String> summary() {
-        long kills = sessionKillCount();
-        long lifetimeKills = read("tier-unknown");
-        for (String tierName : TIERS) lifetimeKills += read("tier-" + tierName);
+        long lifetimeKills = highestTier < 0 ? 0 : read("tier-" + TIERS.get(highestTier));
         return List.of(
-                recapRow("Session", average(spawnTotal, spawns), average(fightTotal, fights), kills, pace(gaps, gapTotal)),
+                recapRow("Session", average(spawnTotal, spawns), average(fightTotal, fights), sessionKills, pace(gaps, gapTotal)),
                 recapRow("All-time", average(read("spawn-total"), read("spawns")), average(read("fight-total"), read("fights")), lifetimeKills,
                         pace(read("gaps"), read("gap-total"))),
                 "Best (10+ kills)  " + bestAverage("spawn", spawnTotal, spawns) + " / " + bestAverage("kill", fightTotal, fights));
@@ -206,13 +222,9 @@ public final class SlayerRecap {
                 + "  ·  " + rate + "/h";
     }
 
-    private long sessionKillCount() {
-        return Arrays.stream(sessionKills).sum() + sessionUnknownTier;
-    }
-
     private String bestAverage(String phase, long sum, long count) {
         Long best = recordValue("best-session-avg-tenths-" + phase);
-        if (sessionKillCount() >= 10 && count > 0) {
+        if (sessionKills >= 10 && count > 0) {
             long current = averageTenths(sum, count);
             best = best == null ? current : Math.min(best, current);
         }
@@ -220,7 +232,7 @@ public final class SlayerRecap {
     }
 
     private Long recordValue(String key) {
-        return totals.containsKey(key) ? Long.valueOf(totals.getProperty(key)) : null;
+        return totals.containsKey(storageKey(key)) ? Long.valueOf(totals.getProperty(storageKey(key))) : null;
     }
 
     // A saved live session ends on restart or reconnect. Promote only its final averages.
@@ -231,21 +243,21 @@ public final class SlayerRecap {
             if (current == null) continue;
             String bestKey = "best-session-avg-tenths-" + phase;
             Long best = recordValue(bestKey);
-            if (best == null || current < best) totals.setProperty(bestKey, current.toString());
-            totals.remove(currentKey);
+            if (best == null || current < best) totals.setProperty(storageKey(bestKey), current.toString());
+            totals.remove(storageKey(currentKey));
             dirty = true;
         }
     }
 
     private void snapshotSession() {
-        if (sessionKillCount() >= 10) {
+        if (sessionKills >= 10) {
             snapshotAverage("spawn", spawnTotal, spawns);
             snapshotAverage("kill", fightTotal, fights);
         }
     }
 
     private void snapshotAverage(String phase, long sum, long count) {
-        if (count > 0) totals.setProperty("current-session-avg-tenths-" + phase, Long.toString(averageTenths(sum, count)));
+        if (count > 0) totals.setProperty(storageKey("current-session-avg-tenths-" + phase), Long.toString(averageTenths(sum, count)));
     }
 
     private static String pace(long intervals, long elapsed) {
@@ -265,16 +277,21 @@ public final class SlayerRecap {
         return String.format(Locale.ROOT, "%dm %02d.%ds", tenths / 600, tenths / 10 % 60, tenths % 10);
     }
 
+    private String storageKey(String name) {
+        if (name.startsWith("tier-")) return name;
+        return (highestTier < 0 ? "unranked" : TIERS.get(highestTier)) + "." + name;
+    }
+
     private long read(String key) {
         try {
-            return Math.max(0, Long.parseLong(totals.getProperty(key, "0")));
+            return Math.max(0, Long.parseLong(totals.getProperty(storageKey(key), "0")));
         } catch (NumberFormatException exception) {
             return 0;
         }
     }
 
     private void add(String key, long amount) {
-        totals.setProperty(key, Long.toString(read(key) + amount));
+        totals.setProperty(storageKey(key), Long.toString(read(key) + amount));
     }
 
     public void save() throws IOException {

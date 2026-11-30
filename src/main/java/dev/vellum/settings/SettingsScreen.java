@@ -47,7 +47,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         ROTATION(HELD_ITEM + "rotation", ChatCopyOption.ITEM_ROTATION),
         TRANSFORM(HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
         SWING(HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
-        CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT);
+        CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT),
+        DUNGEONS(SETTINGS + "dungeons", ChatCopyOption.DUNGEONS);
 
         private final String labelKey;
         private final ChatCopyOption master;
@@ -112,7 +113,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         });
 
         int y = CONTENT_TOP + 26;
-        int step = Math.clamp((height - y - 42) / 7, 12, 22);
+        int step = Math.clamp((height - y - 42) / (Section.values().length + 2), 12, 22);
         favoritesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "favorites"), button -> {
             if (!query.isEmpty()) {
                 search.setValue("");
@@ -191,6 +192,16 @@ public final class SettingsScreen extends SliderSettingsScreen {
             }
         });
         addSection(options, Section.CHAT, this::addChatOptions);
+        addSection(options, Section.DUNGEONS, body -> {
+            for (var option : List.of(ChatCopyOption.GLOWING_DRAGONS, ChatCopyOption.DRAGON_AIM_WAYPOINTS,
+                    ChatCopyOption.ARROW_STACK_WAYPOINTS)) {
+                Component label = optionLabel(SETTINGS + "dungeons.", option);
+                if (matches(Section.DUNGEONS, label)) {
+                    addRow(body, Section.DUNGEONS, option, label, () -> chatToggle(label, option),
+                            Section.DUNGEONS.master::enabled);
+                }
+            }
+        });
 
         favoriteRows.arrangeElements();
         if (favoriteRows.getHeight() > 0) {
@@ -207,7 +218,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
             options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
         } else if (query.isBlank()) {
             // Give the last section enough room to reach the top when selected in the sidebar.
-            var last = sections.get(Section.CHAT);
+            var last = sections.get(Section.DUNGEONS);
             last.arrangeElements();
             options.addChild(SpacerElement.height(Math.max(0, contentHeight - last.getHeight() - 8)));
         }
@@ -248,7 +259,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     private void addChatOptions(LinearLayout body) {
         for (ChatCopyOption option : ChatCopyOption.values()) {
-            if (isSectionMaster(option)) {
+            if (outsideChatOptions(option)) {
                 continue;
             }
             Component label = optionLabel(CHAT + ".", option);
@@ -266,9 +277,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
         }
     }
 
-    private static boolean isSectionMaster(ChatCopyOption option) {
+    private static boolean outsideChatOptions(ChatCopyOption option) {
         return switch (option) {
-            case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT -> true;
+            case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT, DUNGEONS,
+                    GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> true;
             default -> false;
         };
     }

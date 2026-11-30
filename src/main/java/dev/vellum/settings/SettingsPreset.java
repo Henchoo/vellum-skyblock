@@ -107,6 +107,10 @@ final class SettingsPreset {
         if (seen.remove(LEGACY_DYNAMIC_CHAT) && seen.add(CHAT_TABS)) {
             changes.add(() -> settings.get(CHAT_TABS).write().accept(ChatCopyOption.TABS.defaultValue()));
         }
+        // Older presets predate the Dungeons section. Preserve the current dungeon choices.
+        var dungeonKeys = List.of("chat.DUNGEONS", "chat.GLOWING_DRAGONS", "chat.DRAGON_AIM_WAYPOINTS",
+                "chat.ARROW_STACK_WAYPOINTS");
+        if (dungeonKeys.stream().noneMatch(seen::contains)) seen.addAll(dungeonKeys);
         if (seen.size() != settings.size()) {
             throw new IllegalArgumentException("Preset settings do not match this Vellum version");
         }

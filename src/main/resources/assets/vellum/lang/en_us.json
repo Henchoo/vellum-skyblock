@@ -1,4 +1,8 @@
 {
+  "screen.vellum.settings.dungeons": "Dungeons",
+  "screen.vellum.settings.dungeons.glowing_dragons": "M7 · Glowing Dragons",
+  "screen.vellum.settings.dungeons.dragon_aim_waypoints": "M7 · Dragon Aim Waypoints",
+  "screen.vellum.settings.dungeons.arrow_stack_waypoints": "M7 · Arrow Stack Waypoints",
   "screen.vellum.settings": "Vellum",
   "screen.vellum.settings.player_sizing": "Player Sizing",
   "screen.vellum.settings.scale.self": "My player model",

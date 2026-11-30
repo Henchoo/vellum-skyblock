@@ -14,7 +14,11 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     CHAT,
     COMPACT_DUPLICATES,
     DUPLICATE_DISTANCE(1, 100, 10),
-    TABS;
+    TABS,
+    DUNGEONS,
+    GLOWING_DRAGONS,
+    DRAGON_AIM_WAYPOINTS,
+    ARROW_STACK_WAYPOINTS;
 
     private final int min;
     private final int max;
@@ -37,6 +41,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     public boolean enabled() {
         return value() == 1 && switch (this) {
             case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, TABS -> CHAT.value() == 1;
+            case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
             default -> true;
         };
     }

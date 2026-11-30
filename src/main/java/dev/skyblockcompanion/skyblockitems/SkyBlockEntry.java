@@ -1,0 +1,130 @@
+package dev.skyblockcompanion.skyblockitems;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import me.shedaniel.math.Rectangle;
+import me.shedaniel.rei.api.client.entry.renderer.EntryRenderer;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
+import me.shedaniel.rei.api.client.gui.widgets.Tooltip;
+import me.shedaniel.rei.api.client.gui.widgets.TooltipContext;
+import me.shedaniel.rei.api.common.entry.EntrySerializer;
+import me.shedaniel.rei.api.common.entry.EntryStack;
+import me.shedaniel.rei.api.common.entry.comparison.ComparisonContext;
+import me.shedaniel.rei.api.common.entry.type.EntryDefinition;
+import me.shedaniel.rei.api.common.entry.type.EntryType;
+import me.shedaniel.rei.api.common.util.EntryStacks;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+
+import java.util.Locale;
+import java.util.stream.Stream;
+
+final class SkyBlockEntry implements EntryDefinition<SkyBlockCatalog.Ingredient>, EntrySerializer<SkyBlockCatalog.Ingredient> {
+    static final SkyBlockEntry INSTANCE = new SkyBlockEntry();
+    static final Identifier ID = Identifier.fromNamespaceAndPath("skyblock_companion", "skyblock_item");
+    static final EntryType<SkyBlockCatalog.Ingredient> TYPE = EntryType.deferred(ID);
+    private static final Codec<SkyBlockCatalog.Ingredient> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("id").forGetter(SkyBlockCatalog.Ingredient::id),
+            Codec.intRange(0, Integer.MAX_VALUE).fieldOf("count").forGetter(SkyBlockCatalog.Ingredient::count)
+    ).apply(instance, SkyBlockCatalog.Ingredient::new));
+    private static final StreamCodec<RegistryFriendlyByteBuf, SkyBlockCatalog.Ingredient> STREAM_CODEC =
+            StreamCodec.composite(ByteBufCodecs.STRING_UTF8, SkyBlockCatalog.Ingredient::id,
+                    ByteBufCodecs.VAR_INT, SkyBlockCatalog.Ingredient::count, SkyBlockCatalog.Ingredient::new);
+
+    static SkyBlockCatalog catalog() {
+        return SkyBlockCatalogSource.fetch().join();
+    }
+
+    static EntryStack<SkyBlockCatalog.Ingredient> of(SkyBlockCatalog.Ingredient value) {
+        return EntryStack.of(TYPE, value);
+    }
+
+    @Override
+    public Class<SkyBlockCatalog.Ingredient> getValueType() { return SkyBlockCatalog.Ingredient.class; }
+
+    @Override
+    public EntryType<SkyBlockCatalog.Ingredient> getType() { return TYPE; }
+
+    @Override
+    public EntryRenderer<SkyBlockCatalog.Ingredient> getRenderer() { return RENDERER; }
+
+    @Override
+    public Identifier getIdentifier(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
+        return Identifier.fromNamespaceAndPath("skyblock_companion",
+                value.id().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._/-]", "_"));
+    }
+
+    @Override
+    public boolean isEmpty(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
+        return value.count() <= 0 || value.id().isEmpty();
+    }
+
+    @Override
+    public SkyBlockCatalog.Ingredient copy(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
+        return value;
+    }
+
+    @Override
+    public SkyBlockCatalog.Ingredient normalize(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
+        return new SkyBlockCatalog.Ingredient(value.id(), 1);
+    }
+
+    @Override
+    public SkyBlockCatalog.Ingredient wildcard(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
+        return normalize(entry, value);
+    }
+
+    @Override
+    public SkyBlockCatalog.Ingredient add(SkyBlockCatalog.Ingredient first, SkyBlockCatalog.Ingredient second) {
+        return new SkyBlockCatalog.Ingredient(first.id(), first.count() + second.count());
+    }
+
+    @Override
+    public long hash(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value, ComparisonContext context) {
+        return value.id().hashCode();
+    }
+
+    @Override
+    public boolean equals(SkyBlockCatalog.Ingredient first, SkyBlockCatalog.Ingredient second, ComparisonContext context) {
+        return first.id().equals(second.id());
+    }
+
+    @Override
+    public EntrySerializer<SkyBlockCatalog.Ingredient> getSerializer() { return this; }
+
+    @Override
+    public Codec<SkyBlockCatalog.Ingredient> codec() { return CODEC; }
+
+    @Override
+    public StreamCodec<RegistryFriendlyByteBuf, SkyBlockCatalog.Ingredient> streamCodec() { return STREAM_CODEC; }
+
+    @Override
+    public Component asFormattedText(EntryStack<SkyBlockCatalog.Ingredient> entry, SkyBlockCatalog.Ingredient value) {
+        var item = catalog().items().get(value.id());
+        return item == null ? Component.literal(value.id()) : SkyBlockItemIcons.text(item.name());
+    }
+
+    @Override
+    public Stream<? extends TagKey<?>> getTagsFor(EntryStack<SkyBlockCatalog.Ingredient> entry,
+                                                   SkyBlockCatalog.Ingredient value) {
+        return Stream.empty();
+    }
+
+    private static final EntryRenderer<SkyBlockCatalog.Ingredient> RENDERER = new EntryRenderer<>() {
+        @Override
+        public void render(EntryStack<SkyBlockCatalog.Ingredient> entry, GuiGraphics graphics, Rectangle bounds,
+                           int mouseX, int mouseY, float delta) {
+            EntryStacks.of(SkyBlockItemIcons.icon(catalog(), entry.getValue()))
+                    .render(graphics, bounds, mouseX, mouseY, delta);
+        }
+
+        @Override
+        public Tooltip getTooltip(EntryStack<SkyBlockCatalog.Ingredient> entry, TooltipContext context) {
+            return EntryStacks.of(SkyBlockItemIcons.icon(catalog(), entry.getValue())).getTooltip(context, false);
+        }
+    };
+}

@@ -7,7 +7,9 @@
   "environment": "client",
   "entrypoints": {
     "client": ["dev.skyblockcompanion.client.SkyBlockCompanionClient"],
-    "modmenu": ["dev.skyblockcompanion.client.ModMenuIntegration"]
+    "modmenu": ["dev.skyblockcompanion.client.ModMenuIntegration"],
+    "rei_common": ["dev.skyblockcompanion.skyblockitems.SkyBlockReiEntries"],
+    "rei_client": ["dev.skyblockcompanion.skyblockitems.SkyBlockReiPlugin"]
   },
   "mixins": ["skyblock_companion.mixins.json"],
   "depends": {

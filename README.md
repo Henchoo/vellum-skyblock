@@ -11,6 +11,8 @@ Use the **Held Item** section to adjust the first-person item model in either ha
 
 **Swing speed** adjusts your player's visible swing from 0% to 200%. At 0%, the swing is hidden. The default is 100%. Turn on **Ignore Haste** to keep Haste from speeding up the swing animation while retaining its mining effect.
 
+With [Roughly Enough Items](https://modrinth.com/mod/rei/version/4o0NSIMj) installed, Vellum loads the live NEU SkyBlock catalog into REI. Search the REI sidebar for items and expand groups such as minion families. Open an item's recipes to see its SkyBlock Crafting and Forge recipes. In Hypixel's **Craft Item** menu, open a crafting recipe and click REI's **+** button to show the ingredient guide while you fill the grid. If Firmament is still installed, turn off its REI integration to avoid competing item providers.
+
 ## Project layout
 
 - `src/main/java/dev/skyblockcompanion/client/` holds the Fabric client entrypoint.

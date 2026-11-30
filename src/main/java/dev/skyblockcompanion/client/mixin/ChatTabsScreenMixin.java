@@ -122,7 +122,7 @@ abstract class ChatTabsScreenMixin extends Screen {
             ci.setReturnValue(true);
             return;
         }
-        if (!vellum$active()) return;
+        if (!vellum$active() || SkyBlockChatTabs.selected() == ChatChannel.ALL) return;
 
         String text = normalizeChatMessage(input.getValue());
         ChatChannel channel = SkyBlockChatTabs.selected();
@@ -158,7 +158,7 @@ abstract class ChatTabsScreenMixin extends Screen {
 
     @ModifyArg(method = "keyPressed", at = @At(value = "INVOKE", target = vellum$SUBMIT), index = 0)
     private String vellum$routeChat(String original) {
-        if (!vellum$active()) return original;
+        if (!vellum$active() || SkyBlockChatTabs.selected() == ChatChannel.ALL) return original;
         String text = normalizeChatMessage(original);
         if (text.isEmpty() || text.startsWith("/")) return original;
         return SkyBlockChatTabs.selected().prefix(SkyBlockChatTabs.recipient()) + text;

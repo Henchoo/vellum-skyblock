@@ -26,7 +26,7 @@ class ChatChannelTest {
 
     @Test
     void routesEachTabWithAnExplicitHypixelCommand() {
-        assertEquals("/achat hello", ALL.prefix("") + "hello");
+        assertEquals("hello", ALL.prefix("") + "hello");
         assertEquals("/pchat hello", PARTY.prefix("") + "hello");
         assertEquals("/g chat hello", GUILD.prefix("") + "hello");
         assertEquals("/msg Alex_1 hello", PRIVATE.prefix("Alex_1") + "hello");

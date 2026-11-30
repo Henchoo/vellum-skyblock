@@ -60,7 +60,7 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
         Minecraft client = Minecraft.getInstance();
         ChatComponent chat = client.gui.hud.getChat();
         if (!chat.isChatFocused() || !client.hasControlDown() || client.hasShiftDown() || client.hasAltDown()
-                || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) {
+                || !ChatCopyOption.CHAT.enabled()) {
             return background;
         }
 

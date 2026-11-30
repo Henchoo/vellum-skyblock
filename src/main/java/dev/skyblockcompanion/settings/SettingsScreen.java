@@ -261,8 +261,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                                 value -> chatCopy.set(option, value)),
                         () -> Section.CHAT.master.enabled() && ChatCopyOption.COMPACT_DUPLICATES.enabled());
                 default -> addRow(body, Section.CHAT, option, label, () -> chatToggle(label, option),
-                        () -> Section.CHAT.master.enabled()
-                                && (option != ChatCopyOption.CLOCK_TIME || ChatCopyOption.CTRL_CLICK_COPY.enabled()));
+                        () -> Section.CHAT.master.enabled());
             }
         }
     }

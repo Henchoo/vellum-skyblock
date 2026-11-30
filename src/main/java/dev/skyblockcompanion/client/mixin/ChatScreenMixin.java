@@ -42,7 +42,7 @@ abstract class ChatScreenMixin {
     private void vellum$hoverTime(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
         if (!displayMode.foreground || !client.hasControlDown() || client.hasAltDown() || client.hasShiftDown()
-                || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) return;
+                || !ChatCopyOption.CHAT.enabled()) return;
         var window = client.getWindow();
         GuiMessage hovered = ChatMessageHitTest.find(client.gui.hud.getChat(),
                 client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window));

@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 public enum ChatChannel {
-    ALL("All", "/achat "),
+    ALL("All", ""),
     PARTY("Party", "/pchat "),
     GUILD("Guild", "/g chat "),
     PRIVATE("Private", "/msg ");

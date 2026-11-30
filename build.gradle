@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
-group = 'dev.skyblockcompanion'
+group = 'dev.vellum'
 version = mod_version
 
 repositories {

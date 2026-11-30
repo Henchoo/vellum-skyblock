@@ -15,9 +15,9 @@ With [Roughly Enough Items](https://modrinth.com/mod/rei/version/4o0NSIMj) insta
 
 ## Project layout
 
-- `src/main/java/dev/skyblockcompanion/client/` holds the Fabric client entrypoint.
+- `src/main/java/dev/vellum/client/` holds the Fabric client entrypoint.
 - `src/main/resources/fabric.mod.json` declares the mod and its entrypoint.
-- `src/test/java/dev/skyblockcompanion/client/` holds the matching headless startup test.
+- `src/test/java/dev/vellum/client/` holds the matching headless startup test.
 
 ## Development workflow
 

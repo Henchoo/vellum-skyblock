@@ -48,6 +48,16 @@ try {
         throw "Expected an existing Vellum JAR at $destination or $legacyDestination."
     }
 
+    # Carry settings forward when upgrading an existing Prism instance.
+    $configDirectory = Join-Path (Split-Path $modsDirectory) 'config'
+    foreach ($setting in @('model-scales', 'held-item', 'chat')) {
+        $oldConfig = Join-Path $configDirectory "skyblock_companion-$setting.properties"
+        $newSetting = if ($setting -eq 'chat') { 'chat-options' } else { $setting }
+        $newConfig = Join-Path $configDirectory "vellum-$newSetting.properties"
+        if ((Test-Path -LiteralPath $oldConfig -PathType Leaf) -and !(Test-Path -LiteralPath $newConfig)) {
+            Copy-Item -LiteralPath $oldConfig -Destination $newConfig
+        }
+    }
     $installedJar = $destination
     if ($hasLegacyJar) {
         $installedJar = $legacyDestination

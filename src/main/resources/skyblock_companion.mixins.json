@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "dev.skyblockcompanion.client.mixin",
-  "client": ["LivingEntityRendererMixin", "ItemInHandRendererMixin", "LocalSwingMixin", "ChatComponentAccessor", "ChatComponentMixin", "ChatScreenMixin", "CommandSuggestionsAccessor", "ChatSearchMixin", "ChatTabsScopeMixin", "ChatTabsScreenMixin", "ChatListenerMixin", "ChatHistoryMixin", "ChatSessionMixin", "ChatDisconnectMixin", "ChatShutdownMixin", "InventoryScreenMixin", "CraftingGuideMixin"],
-  "injectors": {
-    "defaultRequire": 1
-  }
-}

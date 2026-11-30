@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "id": "skyblock_companion",
+  "id": "vellum",
   "version": "${version}",
   "name": "Vellum",
-  "icon": "assets/skyblock_companion/icon.png",
+  "icon": "assets/vellum/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.skyblockcompanion.client.SkyBlockCompanionClient"],
-    "modmenu": ["dev.skyblockcompanion.client.ModMenuIntegration"],
-    "rei_common": ["dev.skyblockcompanion.skyblockitems.SkyBlockReiEntries"],
-    "rei_client": ["dev.skyblockcompanion.skyblockitems.SkyBlockReiPlugin"]
+    "client": ["dev.vellum.client.VellumClient"],
+    "modmenu": ["dev.vellum.client.ModMenuIntegration"],
+    "rei_common": ["dev.vellum.skyblockitems.SkyBlockReiEntries"],
+    "rei_client": ["dev.vellum.skyblockitems.SkyBlockReiPlugin"]
   },
-  "mixins": ["skyblock_companion.mixins.json"],
+  "mixins": ["vellum.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-command-api-v2": "*",

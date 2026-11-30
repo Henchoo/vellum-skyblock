@@ -1,0 +1,73 @@
+package dev.vellum.client;
+
+import com.mojang.brigadier.Command;
+import dev.vellum.chatcopy.ChatCopyOption;
+import dev.vellum.helditem.HeldItemOption;
+import dev.vellum.modelscale.ModelScales;
+import dev.vellum.settings.IntegerSettings;
+import dev.vellum.settings.SettingFavorites;
+import dev.vellum.settings.SettingsScreen;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class VellumClient implements ClientModInitializer {
+    private static final Logger LOGGER = LoggerFactory.getLogger("vellum");
+
+    public static ModelScales modelScales() {
+        return ModelScaleConfig.INSTANCE;
+    }
+
+    private static final class ModelScaleConfig {
+        private static final ModelScales INSTANCE = new ModelScales(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-model-scales.properties"));
+    }
+
+    public static IntegerSettings<HeldItemOption> heldItemSettings() {
+        return HeldItemConfig.INSTANCE;
+    }
+
+    private static final class HeldItemConfig {
+        private static final IntegerSettings<HeldItemOption> INSTANCE = new IntegerSettings<>(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-held-item.properties"),
+                HeldItemOption.class);
+    }
+
+    public static IntegerSettings<ChatCopyOption> chatCopySettings() {
+        return ChatCopyConfig.INSTANCE;
+    }
+
+    private static final class ChatCopyConfig {
+        private static final IntegerSettings<ChatCopyOption> INSTANCE = new IntegerSettings<>(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-chat-options.properties"),
+                ChatCopyOption.class);
+    }
+
+    public static SettingFavorites settingFavorites() {
+        return FavoritesConfig.INSTANCE;
+    }
+
+    private static final class FavoritesConfig {
+        private static final SettingFavorites INSTANCE = new SettingFavorites(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-favorite-settings.txt"));
+    }
+
+    @Override
+    public void onInitializeClient() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
+                dispatcher.register(ClientCommands.literal("vellum")
+                        .then(ClientCommands.literal("blaze").executes(context -> {
+                            BlazeSlayerClient.show(context.getSource());
+                            return Command.SINGLE_SUCCESS;
+                        })).executes(context -> {
+                            var client = context.getSource().getClient();
+                            // Open after chat finishes handling the submitted command.
+                            client.schedule(() -> client.gui.setScreen(new SettingsScreen(null)));
+                            return Command.SINGLE_SUCCESS;
+                        })));
+        LOGGER.info("Vellum initialized");
+    }
+}

@@ -196,12 +196,16 @@ public final class BlazeRecap {
         long kills = sessionKillCount();
         long lifetimeKills = read("tier-unknown");
         for (String tierName : TIERS) lifetimeKills += read("tier-" + tierName);
-        return List.of("Session kills " + kills + "  •  Bosses/hour " + pace(gaps, gapTotal),
-                "Session median spawn " + median(spawnTimes) + "  •  Median kill " + median(fightTimes),
-                "All-time kills " + lifetimeKills + "  •  Bosses/hour " + pace(read("gaps"), read("gap-total")),
-                "All-time median spawn " + median(lifetimeSpawnTimes) + "  •  Median kill " + median(lifetimeFightTimes),
-                "Best session medians (10+ kills)  •  Spawn " + bestMedian("spawn", spawnTimes)
-                        + "  •  Kill " + bestMedian("kill", fightTimes));
+        return List.of(
+                recapRow("Session", median(spawnTimes), median(fightTimes), kills, pace(gaps, gapTotal)),
+                recapRow("All-time", median(lifetimeSpawnTimes), median(lifetimeFightTimes), lifetimeKills,
+                        pace(read("gaps"), read("gap-total"))),
+                "Best (10+ kills)  " + bestMedian("spawn", spawnTimes) + " / " + bestMedian("kill", fightTimes));
+    }
+
+    private static String recapRow(String label, String spawn, String kill, long kills, String rate) {
+        return label + "  " + spawn + " / " + kill + "  ·  " + kills + (kills == 1 ? " kill" : " kills")
+                + "  ·  " + rate + "/h";
     }
 
     private long sessionKillCount() {

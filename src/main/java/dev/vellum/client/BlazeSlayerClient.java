@@ -38,7 +38,8 @@ public final class BlazeSlayerClient {
     static void show(FabricClientCommandSource source) {
         updateSession(source.getClient());
         SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
-        source.sendFeedback(Component.literal("Blaze Slayer Recap").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        source.sendFeedback(Component.literal("Blaze Slayer").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("  ·  Median spawn / kill").withStyle(ChatFormatting.GRAY)));
         for (String line : recap.summary()) {
             source.sendFeedback(Component.literal(line).withStyle(ChatFormatting.GRAY));
         }

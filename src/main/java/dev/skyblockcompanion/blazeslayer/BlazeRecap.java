@@ -36,6 +36,8 @@ public final class BlazeRecap {
     private long gaps;
     private final List<Long> spawnTimes = new ArrayList<>();
     private final List<Long> fightTimes = new ArrayList<>();
+    private final List<Long> lifetimeSpawnTimes = new ArrayList<>();
+    private final List<Long> lifetimeFightTimes = new ArrayList<>();
     private boolean dirty;
 
     public BlazeRecap(Path file) {
@@ -49,6 +51,27 @@ public final class BlazeRecap {
             saved.load(reader);
         }
         totals.putAll(saved);
+        loadSamples("spawn-samples", lifetimeSpawnTimes);
+        loadSamples("fight-samples", lifetimeFightTimes);
+    }
+
+    private void loadSamples(String key, List<Long> samples) {
+        samples.clear();
+        var recorded = new java.util.StringTokenizer(totals.getProperty(key, ""), ",");
+        while (recorded.hasMoreTokens()) {
+            try {
+                long duration = Long.parseLong(recorded.nextToken());
+                if (duration >= 0) samples.add(duration);
+            } catch (NumberFormatException ignored) {
+                // Keep the remaining samples if one entry is damaged.
+            }
+        }
+    }
+
+    private static String encodeSamples(List<Long> samples) {
+        var encoded = new java.util.StringJoiner(",");
+        for (long duration : samples) encoded.add(Long.toString(duration));
+        return encoded.toString();
     }
 
     public boolean observeChat(String message, long now) {
@@ -70,6 +93,7 @@ public final class BlazeRecap {
                     if (questStart != null) {
                         long duration = now - questStart;
                         spawnTimes.add(duration);
+                        lifetimeSpawnTimes.add(duration);
                         add("spawn-total", duration);
                         add("spawns", 1);
                         dirty = true;
@@ -127,6 +151,7 @@ public final class BlazeRecap {
         if (fightStart != null) {
             long duration = Math.max(1, (cocoonTime == null ? now : cocoonTime) - fightStart);
             fightTimes.add(duration);
+            lifetimeFightTimes.add(duration);
             add("fight-total", duration);
             add("fights", 1);
             if (read("fastest") == 0 || duration < read("fastest")) {
@@ -165,7 +190,8 @@ public final class BlazeRecap {
         long kills = Arrays.stream(sessionKills).sum() + sessionUnknownTier;
         String pace = gapTotal > 0 ? String.format(Locale.ROOT, "%.1f", gaps * 3_600_000.0 / gapTotal) : "—";
         return List.of("Session kills " + kills + "  •  Bosses/hour " + pace,
-                "Median spawn " + median(spawnTimes) + "  •  Median kill " + median(fightTimes));
+                "Session median spawn " + median(spawnTimes) + "  •  Median kill " + median(fightTimes),
+                "All-time median spawn " + median(lifetimeSpawnTimes) + "  •  Median kill " + median(lifetimeFightTimes));
     }
 
     private static String median(List<Long> samples) {
@@ -198,6 +224,8 @@ public final class BlazeRecap {
 
     public void save() throws IOException {
         if (!dirty) return;
+        totals.setProperty("spawn-samples", encodeSamples(lifetimeSpawnTimes));
+        totals.setProperty("fight-samples", encodeSamples(lifetimeFightTimes));
         Path directory = file.toAbsolutePath().getParent();
         Files.createDirectories(directory);
         Path temporary = Files.createTempFile(directory, "vellum-blaze-", ".tmp");

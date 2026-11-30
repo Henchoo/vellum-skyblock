@@ -19,13 +19,18 @@ class BlazeRecapTest {
         kill(recap, "IV", 0, 10_000, 31_000);
         kill(recap, "III", 35_000, 49_000, 62_000);
         assertEquals(List.of("Session kills 2  •  Bosses/hour 116.1",
-                "Median spawn 12.0s  •  Median kill 17.0s"), recap.summary());
+                "Session median spawn 12.0s  •  Median kill 17.0s",
+                "All-time median spawn 12.0s  •  Median kill 17.0s"), recap.summary());
 
         recap.save();
         var reopened = new BlazeRecap(file);
         reopened.load();
         assertEquals(List.of("Session kills 0  •  Bosses/hour —",
-                "Median spawn —  •  Median kill —"), reopened.summary());
+                "Session median spawn —  •  Median kill —",
+                "All-time median spawn 12.0s  •  Median kill 17.0s"), reopened.summary());
+        kill(reopened, "IV", 0, 90_000, 120_000);
+        assertEquals("Session median spawn 1m 30.0s  •  Median kill 30.0s", reopened.summary().get(1));
+        assertEquals("All-time median spawn 14.0s  •  Median kill 21.0s", reopened.summary().getLast());
         var totals = new java.util.Properties();
         try (var reader = java.nio.file.Files.newBufferedReader(file)) {
             totals.load(reader);
@@ -42,9 +47,9 @@ class BlazeRecapTest {
         assertTrue(recap.summary().getFirst().endsWith("Bosses/hour —"));
         kill(recap, "IV", 181_000, 190_000, 210_000);
         assertTrue(recap.summary().getFirst().endsWith("Bosses/hour 120.0"));
-        assertEquals("Median spawn 10.0s  •  Median kill 20.0s", recap.summary().getLast());
+        assertEquals("Session median spawn 10.0s  •  Median kill 20.0s", recap.summary().get(1));
         recap.resetSession();
-        assertEquals("Median spawn —  •  Median kill —", recap.summary().getLast());
+        assertEquals("Session median spawn —  •  Median kill —", recap.summary().get(1));
         assertTrue(recap.summary().getFirst().startsWith("Session kills 0 "));
     }
 
@@ -54,7 +59,8 @@ class BlazeRecapTest {
         kill(recap, "IV", 0, 34_000, 76_000);
         kill(recap, "IV", 76_000, 97_000, 138_000);
         assertEquals(List.of("Session kills 2  •  Bosses/hour 58.1",
-                "Median spawn 27.5s  •  Median kill 41.5s"), recap.summary());
+                "Session median spawn 27.5s  •  Median kill 41.5s",
+                "All-time median spawn 27.5s  •  Median kill 41.5s"), recap.summary());
     }
 
     @Test
@@ -69,7 +75,8 @@ class BlazeRecapTest {
         assertTrue(recap.observeChat("   Blaze Slayer LVL 8 - Next LVL in 447,317 XP!", 94_000));
         kill(recap, "IV", 94_000, 109_000, 155_000);
         assertEquals(List.of("Session kills 3  •  Bosses/hour 67.3",
-                "Median spawn 15.0s  •  Median kill 43.5s"), recap.summary());
+                "Session median spawn 15.0s  •  Median kill 43.5s",
+                "All-time median spawn 15.0s  •  Median kill 43.5s"), recap.summary());
     }
 
     @Test

@@ -115,26 +115,31 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerTransferHandlers(TransferHandlerRegistry registry) {
+        var craftable = catalog.join().recipes().stream().filter(recipe -> recipe.kind() == Kind.CRAFTING)
+                .map(recipe -> recipe.output().id()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         registry.register(context -> {
-            if (!(context.getDisplay() instanceof RecipeDisplay display) || display.recipe.kind() != Kind.CRAFTING) {
+            if (!(context.getDisplay() instanceof RecipeDisplay display)) {
                 return TransferHandler.Result.createNotApplicable();
             }
-            if (!(context.getContainerScreen() instanceof ContainerScreen screen)
-                    || !SkyBlockCraftingGuide.isCraftingGrid(screen)) {
-                if (!SkyBlockRecipeMenu.available()) {
-                    return TransferHandler.Result.createFailed(Component.literal("Open this recipe on Hypixel SkyBlock"));
-                }
+            var output = display.recipe.output().id();
+            if (!craftable.contains(output)) {
+                return TransferHandler.Result.createFailed(Component.literal("This item has no cataloged crafting recipe"));
+            }
+            if (!SkyBlockRecipeMenu.available()) {
+                return TransferHandler.Result.createFailed(Component.literal("Open this recipe on Hypixel SkyBlock"));
+            }
+            if (display.recipe.kind() == Kind.CRAFTING && context.isStackedCrafting()
+                    && context.getContainerScreen() instanceof ContainerScreen screen
+                    && SkyBlockCraftingGuide.isCraftingGrid(screen)) {
                 if (context.isActuallyCrafting()) {
-                    SkyBlockRecipeMenu.open(display.recipe.output().id());
+                    SkyBlockCraftingGuide.show(screen, catalog.join(), display.recipe.ingredients());
                 }
                 return TransferHandler.Result.createSuccessful().blocksFurtherHandling()
-                        .tooltip(Component.literal("Open SkyBlock recipe"));
+                        .tooltip(Component.literal("Show crafting guide"));
             }
-            if (context.isActuallyCrafting()) {
-                SkyBlockCraftingGuide.show(screen, catalog.join(), display.recipe.ingredients());
-            }
+            if (context.isActuallyCrafting()) SkyBlockRecipeMenu.open(output);
             return TransferHandler.Result.createSuccessful().blocksFurtherHandling()
-                    .tooltip(Component.literal("Show crafting guide"));
+                    .tooltip(Component.literal("Open SkyBlock recipe"));
         });
     }
 

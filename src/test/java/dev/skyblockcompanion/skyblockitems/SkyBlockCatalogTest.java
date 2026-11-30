@@ -63,7 +63,7 @@ class SkyBlockCatalogTest {
             write(zip, "constants/parents.json", "{\"WHEAT\":[]}");
             write(zip, "items/FARM_MERCHANT_NPC.json", """
                     {"internalname":"FARM_MERCHANT_NPC","recipes":[
-                        {"type":"npc_shop","cost":["SKYBLOCK_COIN:30"],"result":"WHEAT:3"}]}
+                        {"type":"npc_shop","cost":["SKYBLOCK_COPPER:500.0"],"result":"WHEAT:3.0"}]}
                     """);
             write(zip, "items/GRAVEYARD_ZOMBIE_MONSTER.json", """
                     {"internalname":"GRAVEYARD_ZOMBIE_MONSTER","recipes":[
@@ -74,7 +74,7 @@ class SkyBlockCatalogTest {
         var shop = recipes.getFirst();
         assertEquals(SkyBlockCatalog.Kind.SHOP, shop.kind());
         assertEquals(new SkyBlockCatalog.Ingredient("WHEAT", 3), shop.output());
-        assertEquals(new SkyBlockCatalog.Ingredient("SKYBLOCK_COIN", 30), shop.ingredients().get(1));
+        assertEquals(new SkyBlockCatalog.Ingredient("SKYBLOCK_COPPER", 500), shop.ingredients().get(1));
         var drop = recipes.getLast();
         assertEquals(SkyBlockCatalog.Kind.DROP, drop.kind());
         assertEquals("GRAVEYARD_ZOMBIE_MONSTER", drop.ingredients().getFirst().id());

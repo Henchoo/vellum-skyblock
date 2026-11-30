@@ -11,7 +11,7 @@ Use the **Held Item** section to adjust the first-person item model in either ha
 
 **Swing speed** adjusts your player's visible swing from 0% to 200%. At 0%, the swing is hidden. The default is 100%. Turn on **Ignore Haste** to keep Haste from speeding up the swing animation while retaining its mining effect.
 
-With [Roughly Enough Items](https://modrinth.com/mod/rei/version/4o0NSIMj) installed, Vellum loads the live NEU SkyBlock catalog into REI. The sidebar shows each matching item and tier individually by default. To enable collapsible families, add `collapse_item_families=1` to `config/vellum-rei.properties` and restart Minecraft. Open an item's recipes to see its SkyBlock Crafting and Forge recipes. In Hypixel's **Craft Item** menu, open a crafting recipe and click REI's **+** button to show the ingredient guide while you fill the grid. If Firmament is still installed, turn off its REI integration to avoid competing item providers.
+With [Roughly Enough Items](https://modrinth.com/mod/rei/version/4o0NSIMj) installed, Vellum loads the live NEU SkyBlock catalog into REI. The sidebar shows each matching item and tier individually by default. To enable collapsible families, add `collapse_item_families=1` to `config/vellum-rei.properties` and restart Minecraft. Open an item's recipes to see its SkyBlock Crafting and Forge recipes. Click REI's **+** button to open the output item's in-game crafting recipe when one is listed in the catalog. In Hypixel's **Craft Item** menu, Shift-click **+** on a crafting preview to show the ingredient guide. If Firmament is still installed, turn off its REI integration to avoid competing item providers.
 
 ## Project layout
 

@@ -185,8 +185,10 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
         int separator = value.lastIndexOf(':');
         if (separator > 0) {
             try {
-                int count = Integer.parseInt(value.substring(separator + 1));
+                int count = new java.math.BigDecimal(value.substring(separator + 1)).intValueExact();
                 return count > 0 ? new Ingredient(value.substring(0, separator), count) : Ingredient.EMPTY;
+            } catch (ArithmeticException ignored) {
+                return Ingredient.EMPTY;
             } catch (NumberFormatException ignored) {
                 // A namespaced ID can contain a colon without a count.
             }

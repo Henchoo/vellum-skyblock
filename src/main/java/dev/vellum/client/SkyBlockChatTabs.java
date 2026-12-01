@@ -2,20 +2,24 @@ package dev.vellum.client;
 
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 
 public final class SkyBlockChatTabs {
+    public static final int UNREAD_COLOR = 0xFFFFDC72;
+
     private static ClientPacketListener connection;
     private static boolean enabled;
     private static int session;
     private static ChatChannel selected = ChatChannel.ALL;
     private static String recipient = "";
-    private static final EnumSet<ChatChannel> unread = EnumSet.noneOf(ChatChannel.class);
+    private static final EnumMap<ChatChannel, GuiMessage> unread = new EnumMap<>(ChatChannel.class);
+    private static GuiMessage newMessageMarker;
 
     private SkyBlockChatTabs() {}
 
@@ -33,6 +37,7 @@ public final class SkyBlockChatTabs {
         enabled = available;
         session++;
         unread.clear();
+        newMessageMarker = null;
         selected = ChatChannel.ALL;
         recipient = "";
         if (wasEnabled) client.gui.hud.getChat().discardDraft();
@@ -62,21 +67,36 @@ public final class SkyBlockChatTabs {
         return selected;
     }
 
-    public static void received(String message) {
-        unread.add(ChatChannel.destination(message));
+    public static void received(GuiMessage message, GuiMessage compacted) {
+        ChatChannel channel = ChatChannel.destination(message.content().getString());
+        if (compacted != null) {
+            if (unread.get(channel) == compacted) unread.put(channel, message);
+            if (newMessageMarker == compacted) newMessageMarker = message;
+        }
+        unread.putIfAbsent(channel, message);
     }
 
     public static void markSelectedRead() {
-        unread.remove(selected);
+        GuiMessage oldest = unread.remove(selected);
+        if (newMessageMarker == null) newMessageMarker = oldest;
+    }
+
+    public static GuiMessage newMessageMarker() {
+        return newMessageMarker;
+    }
+
+    public static void clearNewMessageMarker() {
+        newMessageMarker = null;
     }
 
     public static boolean unread(ChatChannel channel) {
-        return unread.contains(channel);
+        return unread.containsKey(channel);
     }
 
     public static void select(Minecraft client, ChatChannel channel) {
         if (selected == channel) return;
         markSelectedRead();
+        clearNewMessageMarker();
         selected = channel;
         client.gui.hud.getChat().rescaleChat();
     }

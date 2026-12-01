@@ -5,8 +5,11 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chatcopy.ChatMessageHitTest;
 import dev.vellum.chatcopy.ChatRenderPosition;
+import dev.vellum.client.SkyBlockChatTabs;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +39,30 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
             vellum$renderedScale = scale;
             vellum$renderedBottom = bottom;
             vellum$renderedWidth = width;
+        }
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+            at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;popMatrix()Lorg/joml/Matrix3x2fStack;"))
+    private void vellum$drawNewMessageMarker(GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX,
+                                            int mouseY, ChatComponent.DisplayMode mode, boolean insertionClick,
+                                            CallbackInfo ci) {
+        if (!mode.foreground || !SkyBlockChatTabs.enabled()) return;
+        GuiMessage marker = SkyBlockChatTabs.newMessageMarker();
+        if (marker == null) return;
+
+        ChatComponent chat = (ChatComponent) (Object) this;
+        ChatComponentAccessor access = (ChatComponentAccessor) this;
+        var lines = access.vellum$getTrimmedMessages();
+        int scroll = access.vellum$getChatScrollbarPos();
+        int end = Math.min(scroll + chat.getLinesPerPage(), lines.size());
+        for (int index = scroll; index < end; index++) {
+            if (lines.get(index).parent() != marker) continue;
+            // Wrapped rows are stored bottom-first. Only draw on the top row of the message.
+            if (index + 1 < lines.size() && lines.get(index + 1).parent() == marker) continue;
+            int top = vellum$renderedBottom - (index - scroll + 1) * access.vellum$getLineHeight();
+            graphics.fill(-4, top, vellum$renderedWidth + 8, top + 1, SkyBlockChatTabs.UNREAD_COLOR);
+            break;
         }
     }
 

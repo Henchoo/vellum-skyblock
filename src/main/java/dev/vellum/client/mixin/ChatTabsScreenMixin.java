@@ -121,9 +121,15 @@ abstract class ChatTabsScreenMixin extends Screen {
         for (var entry : vellum$tabs.entrySet()) {
             Button button = entry.getValue();
             if (button.visible && SkyBlockChatTabs.unread(entry.getKey())) {
-                graphics.outline(button.getX(), button.getY(), button.getWidth(), button.getHeight(), 0xFFFFDC72);
+                graphics.outline(button.getX(), button.getY(), button.getWidth(), button.getHeight(),
+                        SkyBlockChatTabs.UNREAD_COLOR);
             }
         }
+    }
+
+    @Inject(method = "removed", at = @At("TAIL"))
+    private void vellum$clearNewMessageMarker(CallbackInfo ci) {
+        if (vellum$active()) SkyBlockChatTabs.clearNewMessageMarker();
     }
 
     @Inject(method = "keyPressed", at = @At(value = "INVOKE", target = vellum$SUBMIT), cancellable = true)

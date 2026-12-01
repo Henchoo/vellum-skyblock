@@ -63,7 +63,7 @@ abstract class ChatHistoryMixin implements dev.vellum.chat.ChatHistory {
     private GuiMessage vellum$compact(GuiMessage incoming) {
         if (!visibleMessageFilter.test(incoming)) return incoming;
         Component text = incoming.content();
-        if (SkyBlockChatTabs.enabled()) SkyBlockChatTabs.received(text.getString());
+        GuiMessage compacted = null;
         String key = ChatClipboardText.fromMessage(text);
         int window = ChatCopyOption.COMPACT_DUPLICATES.enabled() ? Math.min(ChatCopyOption.DUPLICATE_DISTANCE.value(), allMessages.size()) : 0;
         for (int i = 0; i < window; i++) {
@@ -80,6 +80,7 @@ abstract class ChatHistoryMixin implements dev.vellum.chat.ChatHistory {
                 catch (NumberFormatException ignored) { continue; }
             }
             if (!key.equals(ChatClipboardText.fromMessage(base))) continue;
+            compacted = old;
             allMessages.remove(i);
             trimmedMessages.removeIf(line -> line.parent() == old);
             text = Component.translatableWithFallback("vellum.chat.count", "%1$s %3$s%2$s%4$s", text,
@@ -88,7 +89,10 @@ abstract class ChatHistoryMixin implements dev.vellum.chat.ChatHistory {
                     Component.literal(")").withColor(0x707592));
             break;
         }
-        return text == incoming.content() ? incoming : new GuiMessage(incoming.addedTime(), text, incoming.signature(), incoming.source(), incoming.tag());
+        GuiMessage message = compacted == null ? incoming
+                : new GuiMessage(incoming.addedTime(), text, incoming.signature(), incoming.source(), incoming.tag());
+        if (SkyBlockChatTabs.enabled()) SkyBlockChatTabs.received(message, compacted);
+        return message;
     }
 
     @Inject(method = "addMessageToQueue", at = @At("HEAD"))

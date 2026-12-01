@@ -7,6 +7,8 @@ import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.dungeons.M7Dragon;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
@@ -14,9 +16,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -28,9 +32,11 @@ public final class DungeonsClient {
     private static final int UNIDENTIFIED_DRAGON_OUTLINE = 0xffffffff;
     private static final double STACK_LINE_HIDE_DISTANCE_SQUARED = 5.0 * 5.0;
     private static final float STACK_LINE_WIDTH = 2.5f;
+    private static final int SPAWN_CUE_TIMEOUT_TICKS = 160;
     private static final M7Dragon PREVIEW_DRAGON = M7Dragon.ICE;
     private static ClientLevel phaseLevel;
     private static final WeakHashMap<EnderDragon, M7Dragon> dragons = new WeakHashMap<>();
+    private static final EnumMap<M7Dragon, Long> pendingSpawns = new EnumMap<>(M7Dragon.class);
     private static DragonPreview preview;
 
     private record DragonPreview(ClientLevel level, BlockPos stack, Vec3 target) {}
@@ -66,13 +72,26 @@ public final class DungeonsClient {
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
             phaseLevel = active ? null : client.level;
             dragons.clear();
+            pendingSpawns.clear();
         }
+    }
+
+    public static void observeParticles(ClientLevel level, ClientboundLevelParticlesPacket packet) {
+        if (phaseLevel == null || phaseLevel != level || packet.getParticle().getType() != ParticleTypes.FLAME) return;
+        var dragon = M7Dragon.fromFlameCue(packet.getX(), packet.getY(), packet.getZ(), packet.getCount(),
+                packet.getXDist(), packet.getYDist(), packet.getZDist(), packet.getMaxSpeed());
+        if (dragon != null) pendingSpawns.putIfAbsent(dragon, level.getGameTime() + SPAWN_CUE_TIMEOUT_TICKS);
     }
 
     public static void tick(Minecraft client) {
         if (phaseLevel != null && phaseLevel != client.level) {
             phaseLevel = null;
             dragons.clear();
+            pendingSpawns.clear();
+        }
+        if (!pendingSpawns.isEmpty()) {
+            long now = phaseLevel.getGameTime();
+            pendingSpawns.values().removeIf(deadline -> now >= deadline);
         }
         if (preview != null && preview.level() != client.level) preview = null;
 
@@ -100,12 +119,18 @@ public final class DungeonsClient {
     }
 
     private static void drawStackLines(Vec3 playerPosition) {
+        var active = EnumSet.noneOf(M7Dragon.class);
+        active.addAll(pendingSpawns.keySet());
         for (Entity entity : phaseLevel.entitiesForRendering()) {
             if (!(entity instanceof EnderDragon dragon) || !dragon.isAlive()) continue;
             M7Dragon type = dragons.computeIfAbsent(dragon, DungeonsClient::identify);
             if (type == null) continue;
+            pendingSpawns.remove(type);
+            active.add(type);
+        }
 
-            Vec3 target = dragon.getBoundingBox().getCenter();
+        for (M7Dragon type : active) {
+            Vec3 target = Vec3.atCenterOf(blockPos(type.aim));
             for (M7Dragon.Point point : type.stacks) {
                 drawStackLine(blockPos(point), target, playerPosition, type);
             }

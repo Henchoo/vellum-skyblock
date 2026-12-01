@@ -10,6 +10,6 @@ final class ReleaseFeatures {
     private ReleaseFeatures() {}
 
     static boolean includes(String version, Enum<?> option) {
-        return version.equals("0.1.1") && M7_FEATURES.contains(option);
+        return version.equals("0.1.1") && (M7_FEATURES.contains(option) || option == ChatCopyOption.ALWAYS_NIGHT);
     }
 }

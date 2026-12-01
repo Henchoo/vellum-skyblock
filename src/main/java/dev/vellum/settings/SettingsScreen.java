@@ -48,7 +48,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         TRANSFORM(HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
         SWING(HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
         CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT),
-        DUNGEONS(SETTINGS + "dungeons", ChatCopyOption.DUNGEONS);
+        DUNGEONS(SETTINGS + "dungeons", ChatCopyOption.DUNGEONS),
+        ALWAYS_NIGHT(SETTINGS + "always_night", ChatCopyOption.ALWAYS_NIGHT);
 
         private final String labelKey;
         private final ChatCopyOption master;
@@ -211,6 +212,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 }
             }
         });
+        addSection(options, Section.ALWAYS_NIGHT, body -> {});
 
         favoriteRows.arrangeElements();
         if (favoriteRows.getHeight() > 0) {
@@ -228,7 +230,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
             options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
         } else if (!newFeaturesOnly && query.isBlank()) {
             // Give the last section enough room to reach the top when selected in the sidebar.
-            var last = sections.get(Section.DUNGEONS);
+            var last = sections.get(Section.ALWAYS_NIGHT);
             last.arrangeElements();
             options.addChild(SpacerElement.height(Math.max(0, contentHeight - last.getHeight() - 8)));
         }
@@ -246,7 +248,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         LinearLayout body = LinearLayout.vertical();
         int previousRows = rows.size();
         populate.accept(body);
-        if (rows.size() != previousRows || (!newFeaturesOnly && matches(section, section.label()))) {
+        if (rows.size() != previousRows || matches(section, section.label())
+                && (!newFeaturesOnly || ReleaseFeatures.includes(version, section.master))) {
             LinearLayout group = LinearLayout.vertical();
             Component title = section.label();
             addSetting(group, section.labelKey, title, () -> toggle(title, CycleButton.onOffBuilder(false),
@@ -290,7 +293,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private static boolean outsideChatOptions(ChatCopyOption option) {
         return switch (option) {
             case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT, DUNGEONS,
-                    GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> true;
+                    GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT -> true;
             default -> false;
         };
     }

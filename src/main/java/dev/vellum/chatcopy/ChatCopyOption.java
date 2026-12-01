@@ -18,7 +18,8 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     DUNGEONS,
     GLOWING_DRAGONS,
     DRAGON_AIM_WAYPOINTS,
-    ARROW_STACK_WAYPOINTS;
+    ARROW_STACK_WAYPOINTS,
+    ALWAYS_NIGHT;
 
     private final int min;
     private final int max;

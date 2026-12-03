@@ -8,12 +8,16 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 
 public final class ChatTools {
     public static final int HISTORY_LIMIT = 16384;
-    public static String lastQuery = "";
     private static String filter = "";
 
     private ChatTools() {}
 
-    public static void setFilter(String query) { filter = query.toLowerCase(Locale.ROOT); }
+    public static boolean setFilter(String query) {
+        String next = query.toLowerCase(Locale.ROOT);
+        if (filter.equals(next)) return false;
+        filter = next;
+        return true;
+    }
 
     public static boolean matches(Component message) {
         return filter.isEmpty() || ChatClipboardText.fromMessage(message).toLowerCase(Locale.ROOT).contains(filter);

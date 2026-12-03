@@ -26,8 +26,11 @@ abstract class ChatSearchMixin extends Screen {
     private void vellum$addSearch(CallbackInfo ci) {
         int fieldWidth = Math.max(1, Math.min(width - 6,
                 net.minecraft.client.gui.components.ChatComponent.getWidth(minecraft.options.chatWidth().get()) + 8));
-        vellum$search = null;
-        if (!ChatCopyOption.SEARCH.enabled()) return;
+        if (!ChatCopyOption.SEARCH.enabled()) {
+            vellum$clearSearch();
+            return;
+        }
+        String query = vellum$search == null ? "" : vellum$search.getValue();
         input.setCanLoseFocus(true);
         Component label = Component.literal("Search chat");
         vellum$search = new EditBox(minecraft.fontFilterFishy, input.getX(), input.getY() - input.getHeight() - 2,
@@ -35,12 +38,8 @@ abstract class ChatSearchMixin extends Screen {
         vellum$search.setBordered(false);
         vellum$search.setHint(label);
         vellum$search.setMaxLength(256);
-        vellum$search.setResponder(query -> {
-            ChatTools.lastQuery = query;
-            ChatTools.setFilter(query);
-            minecraft.gui.hud.getChat().rescaleChat();
-        });
-        vellum$search.setValue(ChatTools.lastQuery);
+        vellum$search.setValue(query);
+        vellum$search.setResponder(this::vellum$updateFilter);
         addRenderableWidget(vellum$search);
     }
 
@@ -85,7 +84,17 @@ abstract class ChatSearchMixin extends Screen {
 
     @Inject(method = "removed", at = @At("TAIL"))
     private void vellum$clearSearch(CallbackInfo ci) {
-        ChatTools.setFilter("");
-        if (!ChatTools.lastQuery.isEmpty()) minecraft.gui.hud.getChat().rescaleChat();
+        vellum$clearSearch();
+    }
+
+    @Unique
+    private void vellum$clearSearch() {
+        vellum$search = null;
+        vellum$updateFilter("");
+    }
+
+    @Unique
+    private void vellum$updateFilter(String query) {
+        if (ChatTools.setFilter(query)) minecraft.gui.hud.getChat().rescaleChat();
     }
 }

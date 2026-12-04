@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 public final class BurrowClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(BurrowClient.class);
@@ -24,14 +25,24 @@ public final class BurrowClient {
     private BurrowClient() {}
 
     public static void observeChat(String message) {
-        if (!BurrowTracker.isDigMessage(message)) return;
+        boolean completedDig = BurrowTracker.isDigMessage(message);
+        if (!completedDig && !BurrowTracker.isMobMessage(message)) return;
         var client = Minecraft.getInstance();
         var connection = client.getConnection();
         var server = connection == null ? null : connection.getServerData();
         if (server == null || !ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) return;
-        long now = System.currentTimeMillis();
-        updateAccount(client, now);
-        tracker.record(now);
+        updateAccount(client);
+        tracker.record(now(), completedDig);
+        save();
+    }
+
+    public static void pause() {
+        if (tracker == null) return;
+        tracker.pause(now());
+        save();
+    }
+
+    private static void save() {
         try {
             tracker.save(file);
         } catch (IOException exception) {
@@ -40,26 +51,29 @@ public final class BurrowClient {
     }
 
     static void show(FabricClientCommandSource source) {
-        long now = System.currentTimeMillis();
-        updateAccount(source.getClient(), now);
-        var summary = tracker.summarize(now);
+        updateAccount(source.getClient());
+        var summary = tracker.summarize(now());
         String rate = summary.count() > 0 && summary.elapsedMillis() < Duration.ofMinutes(1).toMillis()
-                ? "rate available after 1 minute"
+                ? "rate available after 1 minute of active time"
                 : String.format(Locale.ROOT, "%,.1f burrows/hr", summary.perHour());
         SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
-        source.sendFeedback(Component.literal("Diana burrows (last 3 hours)").withStyle(ChatFormatting.GOLD)
+        source.sendFeedback(Component.literal("Diana burrows (last 3 active hours)").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(String.format(Locale.ROOT, "  ·  %,d burrows  ·  %s", summary.count(), rate))
                         .withStyle(ChatFormatting.GRAY)));
     }
 
-    private static void updateAccount(Minecraft client, long now) {
+    private static long now() {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
+    }
+
+    private static void updateAccount(Minecraft client) {
         var accountFile = FabricLoader.getInstance().getConfigDir()
                 .resolve("vellum-burrows-" + client.getUser().getProfileId() + ".txt");
         if (accountFile.equals(file)) return;
         file = accountFile;
         tracker = new BurrowTracker();
         try {
-            tracker.load(file, now);
+            tracker.load(file);
         } catch (IOException | IllegalArgumentException exception) {
             LOGGER.warn("Could not load Diana burrows", exception);
         }

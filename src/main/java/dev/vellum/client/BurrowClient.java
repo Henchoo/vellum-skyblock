@@ -56,11 +56,9 @@ public final class BurrowClient {
         var summary = tracker.summarize(now());
         String rate = summary.count() > 0 && summary.elapsedMillis() < Duration.ofMinutes(1).toMillis()
                 ? "rate available after 1 minute of active time"
-                : String.format(Locale.ROOT, "%,.1f burrows/hr", summary.perHour());
+                : formatRate(summary.perHour());
         SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
-        source.sendFeedback(Component.literal("Diana burrows (last 3 active hours)").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(String.format(Locale.ROOT, "  ·  %,d burrows  ·  %s", summary.count(), rate))
-                        .withStyle(ChatFormatting.GRAY)));
+        source.sendFeedback(burrowLine("[Vellum]", summary.count(), rate));
         showSbo(source);
     }
 
@@ -70,15 +68,23 @@ public final class BurrowClient {
             var summary = SboBurrowSummary.read();
             if (summary.isPresent()) {
                 var sbo = summary.get();
-                source.sendFeedback(Component.literal("SBO Diana burrows (entire event)").withStyle(ChatFormatting.GOLD)
-                        .append(Component.literal(String.format(Locale.ROOT, "  ·  %,d burrows  ·  %,.2f burrows/hr",
-                                sbo.count(), sbo.perHour())).withStyle(ChatFormatting.GRAY)));
+                source.sendFeedback(burrowLine("[SBO]", sbo.count(), formatRate(sbo.perHour())));
                 return;
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
             LOGGER.debug("Could not read the SBO Diana tracker", exception);
         }
         source.sendFeedback(Component.literal("SBO Diana tracker unavailable").withStyle(ChatFormatting.GRAY));
+    }
+
+    private static Component burrowLine(String tag, int count, String rate) {
+        return Component.literal(tag).withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(String.format(Locale.ROOT, " Burrows: %,d (%s)", count, rate))
+                        .withStyle(ChatFormatting.GRAY));
+    }
+
+    private static String formatRate(double perHour) {
+        return String.format(Locale.ROOT, "%,.2f/h", perHour);
     }
 
     private static long now() {

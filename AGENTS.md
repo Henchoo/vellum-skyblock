@@ -6,6 +6,18 @@
 - Keep gameplay rules and parsing testable with local inputs. Use representative chat lines, scoreboard snapshots, or event data when the feature needs them.
 - Launch Minecraft or connect to Hypixel only if the user asks for an in-game verification.
 
+## Testing player behavior
+
+- For a bug fix, reproduce the reported behavior. When it can be exercised locally, add a regression test, see it fail for the reported reason, and run it again after the fix. If reproduction requires the game, record the player steps, expected result, and what was verified locally.
+- For a player-facing feature, test the main player action and the most relevant edge case. For state that spans events, replay the sequence and check what the player sees afterward. For example, open chat, search, close it, and reopen it to check that the filter clears.
+
+## Independent review before merge
+
+- After the harness passes, delegate a read-only review to a separate agent. Give it the original request, the complete change against the branch point on `master`, and the verification results.
+- Ask the reviewer to check the requested behavior and look for regressions the tests could miss. Keep small reviews brief. For changes to event handling, saved state, or rendering, trace the affected behavior from its Minecraft entry point. Each finding should identify the location, triggering conditions, expected result, and how the implementation could fail.
+- Resolve findings before merging. Fix confirmed issues, add regression coverage where practical, and rerun the harness after edits. Return fixes to the reviewer for a focused recheck. If a finding does not apply, explain why.
+- In the handoff, summarize what the tests and reviewer checked and identify any player behavior that still needs in-game verification.
+
 ## Git workflow
 
 - Start new work on a dedicated branch from `master`.

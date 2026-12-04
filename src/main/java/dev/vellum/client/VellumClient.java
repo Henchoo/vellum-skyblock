@@ -71,6 +71,10 @@ public final class VellumClient implements ClientModInitializer {
                     return Command.SINGLE_SUCCESS;
                 }));
             }
+            root.then(ClientCommands.literal("burrow").executes(context -> {
+                BurrowClient.show(context.getSource());
+                return Command.SINGLE_SUCCESS;
+            }));
             root.then(ClientCommands.literal("test").then(ClientCommands.literal("dragon")
                     .executes(context -> DungeonsClient.toggleDragonPreview(context.getSource()))));
             var vellum = dispatcher.register(root);

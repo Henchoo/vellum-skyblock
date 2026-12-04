@@ -1,0 +1,19 @@
+package dev.vellum.client.mixin;
+
+import dev.vellum.client.BurrowClient;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ClientPacketListener.class)
+abstract class BurrowChatMixin {
+    // Read the server message before chat mods can hide it or add a repeat count.
+    @Inject(method = "handleSystemChat", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/chat/ChatListener;handleSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"))
+    private void vellum$observeBurrowChat(ClientboundSystemChatPacket packet, CallbackInfo ci) {
+        BurrowClient.observeChat(packet.content().getString());
+    }
+}

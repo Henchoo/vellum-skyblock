@@ -1,8 +1,13 @@
 package dev.vellum.client;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.vellum.slayer.SlayerRecap;
 import dev.vellum.chattabs.ChatChannel;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -10,10 +15,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.commands.SharedSuggestionProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +35,52 @@ public final class SlayerClient {
     private static ClientLevel level;
 
     private SlayerClient() {}
+
+    static void registerCommands(LiteralArgumentBuilder<FabricClientCommandSource> root) {
+        root.then(ClientCommands.literal("slayer")
+                .executes(context -> {
+                    showPicker(context.getSource());
+                    return Command.SINGLE_SUCCESS;
+                })
+                .then(ClientCommands.argument("boss", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                Arrays.stream(SlayerRecap.Type.values()).map(SlayerRecap.Type::command), builder))
+                        .executes(context -> showNamed(context.getSource(),
+                                StringArgumentType.getString(context, "boss"), true))));
+        // Keep existing typed commands and macros working without listing six root suggestions.
+        root.then(ClientCommands.argument("legacySlayer", StringArgumentType.word())
+                .executes(context -> showNamed(context.getSource(),
+                        StringArgumentType.getString(context, "legacySlayer"), false)));
+    }
+
+    private static int showNamed(FabricClientCommandSource source, String name, boolean allowInitial)
+            throws CommandSyntaxException {
+        for (var type : SlayerRecap.Type.values()) {
+            if (type.command().equals(name) || allowInitial && name.length() == 1 && type.command().startsWith(name)) {
+                show(source, type);
+                return Command.SINGLE_SUCCESS;
+            }
+        }
+        if (allowInitial) {
+            source.sendError(Component.translatable("command.vellum.slayer.unknown", name));
+            return 0;
+        }
+        throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().create();
+    }
+
+    private static void showPicker(FabricClientCommandSource source) {
+        SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
+        source.sendFeedback(Component.translatable("command.vellum.slayer.pick").withStyle(ChatFormatting.GOLD));
+        var choices = Component.empty();
+        for (var type : SlayerRecap.Type.values()) {
+            if (!choices.getSiblings().isEmpty()) choices.append(Component.literal("  "));
+            String command = "/vel slayer " + type.command();
+            choices.append(Component.literal(type.label).withStyle(ChatFormatting.AQUA)
+                    .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(command))
+                            .withHoverEvent(new HoverEvent.ShowText(Component.literal(command)))));
+        }
+        source.sendFeedback(choices);
+    }
 
     public static void observeChat(String message) {
         var client = Minecraft.getInstance();

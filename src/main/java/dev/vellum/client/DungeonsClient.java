@@ -1,6 +1,5 @@
 package dev.vellum.client;
 
-import com.mojang.brigadier.Command;
 import com.google.gson.JsonParser;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
@@ -10,7 +9,6 @@ import java.util.Base64;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.WeakHashMap;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
@@ -19,13 +17,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class DungeonsClient {
@@ -33,36 +29,11 @@ public final class DungeonsClient {
     private static final double STACK_LINE_HIDE_DISTANCE_SQUARED = 5.0 * 5.0;
     private static final float STACK_LINE_WIDTH = 2.5f;
     private static final int SPAWN_CUE_TIMEOUT_TICKS = 160;
-    private static final M7Dragon PREVIEW_DRAGON = M7Dragon.ICE;
     private static ClientLevel phaseLevel;
     private static final WeakHashMap<EnderDragon, M7Dragon> dragons = new WeakHashMap<>();
     private static final EnumMap<M7Dragon, Long> pendingSpawns = new EnumMap<>(M7Dragon.class);
-    private static DragonPreview preview;
-
-    private record DragonPreview(ClientLevel level, BlockPos stack, Vec3 target) {}
 
     private DungeonsClient() {}
-
-    static int toggleDragonPreview(FabricClientCommandSource source) {
-        var client = source.getClient();
-        var player = client.player;
-        if (client.level == null || player == null) {
-            source.sendError(Component.literal("Join a world to preview the M7 dragon."));
-            return 0;
-        }
-        if (preview != null && preview.level() == client.level) {
-            preview = null;
-            source.sendFeedback(Component.literal("M7 dragon preview cleared."));
-        } else {
-            Vec3 origin = player.position();
-            Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
-            BlockPos stack = BlockPos.containing(origin.add(forward.scale(8)));
-            Vec3 target = origin.add(forward.scale(16)).add(0, 2, 0);
-            preview = new DragonPreview(client.level, stack, target);
-            source.sendFeedback(Component.literal("M7 dragon preview placed ahead of you. Run the command again to clear it."));
-        }
-        return Command.SINGLE_SUCCESS;
-    }
 
     public static void observeChat(String message) {
         var client = Minecraft.getInstance();
@@ -93,29 +64,17 @@ public final class DungeonsClient {
             long now = phaseLevel.getGameTime();
             pendingSpawns.values().removeIf(deadline -> now >= deadline);
         }
-        if (preview != null && preview.level() != client.level) preview = null;
 
         boolean aim = phaseLevel != null && ChatCopyOption.DRAGON_AIM_WAYPOINTS.enabled();
         boolean stacks = phaseLevel != null && ChatCopyOption.ARROW_STACK_WAYPOINTS.enabled();
-        if (!aim && !stacks && preview == null) return;
+        if (!aim && !stacks) return;
         try (var ignored = client.collectPerTickGizmos()) {
-            if (aim || stacks) {
-                for (var dragon : M7Dragon.values()) {
-                    if (aim) mark(blockPos(dragon.aim), dragon);
-                    if (stacks) dragon.stacks.forEach(point -> mark(blockPos(point), dragon));
-                }
+            for (var dragon : M7Dragon.values()) {
+                if (aim) mark(blockPos(dragon.aim), dragon);
+                if (stacks) dragon.stacks.forEach(point -> mark(blockPos(point), dragon));
             }
             if (stacks && client.player != null) drawStackLines(client.player.position());
-            if (preview != null && client.player != null) drawPreview(client.player.position());
         }
-    }
-
-    private static void drawPreview(Vec3 playerPosition) {
-        mark(preview.stack(), PREVIEW_DRAGON);
-        Vec3 target = preview.target();
-        var marker = AABB.ofSize(target, 2, 1, 2);
-        Gizmos.cuboid(marker, GizmoStyle.stroke(0xff000000 | PREVIEW_DRAGON.color, STACK_LINE_WIDTH)).setAlwaysOnTop();
-        drawStackLine(preview.stack(), target, playerPosition, PREVIEW_DRAGON);
     }
 
     private static void drawStackLines(Vec3 playerPosition) {

@@ -3,6 +3,7 @@
 A client-side Fabric mod for Hypixel SkyBlock, targeting Minecraft 26.3 and JDK 25.
 
 In game, enter `/vellum` or `/vel` to open settings. With Mod Menu installed, you can also open settings from Vellum's mod entry.
+Run `/vel slayer` to choose a Slayer recap in chat, or enter a boss type directly with its name or initial, such as `/vel slayer enderman` or `/vel slayer e`.
 Drag the sliders to scale your third-person model, other players, and NPCs from 0% to 200%. At 0%, the selected models are hidden.
 Close the screen with **Done** or **Esc** to save. These settings affect client rendering.
 The NPC slider covers vanilla NPCs and player-shaped entities with version-2 profile UUIDs.
@@ -57,5 +58,5 @@ The port keeps 20 required mixins. Three of the 23 hooks registered in 26.2 now 
 - On SkyBlock, switch Party, Guild and Private tabs with a draft in each. Check immediate typing, routing, unread borders and the new-message line. Change servers with a draft open and check that the old destination cannot receive it.
 - Search settings, open Presets, paste a code and type its name immediately. Save it, check Tab, Shift-Tab, Enter and Esc in the load confirmation, and reopen settings to verify values and favorites.
 - In first person, try a normal item, a crossbow, an empty map and a filled map in both hands. Check position, rotation, zero scale, swing speed and Ignore Haste. Check third-person self, other players, NPCs and the inventory preview at zero and non-default scale. Toggle Always Night and verify that the Overworld sky follows the setting.
-- Use `/vellum test dragon` to toggle the local waypoint preview. In M7, check the Wither King phase start, flame cue, stack line, dragon outline and phase end. After a burrow dig or mob cue and a slayer quest, check the corresponding recap commands and persistence after reconnect.
+- In M7, check the Wither King phase start, flame cue, stack line, dragon outline and phase end. After a burrow dig or mob cue and a Slayer quest, check the recap commands and persistence after reconnect. Run `/vel slayer` and select a boss in chat to check that it opens the same recap as entering the boss name directly.
 - With [REI 26.3.824](https://modrinth.com/mod/rei/version/rKsAE6bX) and its dependencies, inspect a SkyBlock inventory item, its crafting, forge, shop and drop displays, and the **+** and **Shift-click +** actions in **Craft Item**. With [Mod Menu 21.0.2](https://modrinth.com/mod/modmenu/version/Gu63yAGP), open Vellum's settings. Check `/vellum` with both optional mods removed.

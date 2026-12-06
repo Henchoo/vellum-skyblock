@@ -1,4 +1,6 @@
 {
+  "command.vellum.slayer.pick": "Choose a Slayer recap",
+  "command.vellum.slayer.unknown": "Unknown Slayer type: %s. Run /vel slayer to choose one.",
   "key.category.vellum.vellum": "Vellum",
   "key.vellum.slot_edit": "Slot Edit",
   "key.vellum.slot_swap": "Swap Bound Slots (Hold)",

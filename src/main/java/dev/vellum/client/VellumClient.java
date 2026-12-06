@@ -1,7 +1,7 @@
 package dev.vellum.client;
 
 import com.mojang.brigadier.Command;
-import dev.vellum.slayer.SlayerRecap;
+import com.mojang.brigadier.CommandDispatcher;
 import dev.vellum.chat.ChatHistory;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.helditem.HeldItemOption;
@@ -12,6 +12,7 @@ import dev.vellum.settings.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -69,32 +70,27 @@ public final class VellumClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(MiningFiestaClient::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ((ChatHistory) client.gui.hud.getChat()).vellum$load());
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> {
-            var root = ClientCommands.literal("vellum").executes(context -> {
-                var client = context.getSource().getClient();
-                // Open after chat finishes handling the submitted command.
-                client.schedule(() -> client.gui.setScreen(new SettingsScreen(null)));
-                return Command.SINGLE_SUCCESS;
-            });
-            for (var type : SlayerRecap.Type.values()) {
-                root.then(ClientCommands.literal(type.command()).executes(context -> {
-                    SlayerClient.show(context.getSource(), type);
-                    return Command.SINGLE_SUCCESS;
-                }));
-            }
-            root.then(ClientCommands.literal("burrow").executes(context -> {
-                BurrowClient.show(context.getSource());
-                return Command.SINGLE_SUCCESS;
-            }));
-            root.then(ClientCommands.literal("fiesta").executes(context -> {
-                MiningFiestaClient.show(context.getSource());
-                return Command.SINGLE_SUCCESS;
-            }));
-            root.then(ClientCommands.literal("test").then(ClientCommands.literal("dragon")
-                    .executes(context -> DungeonsClient.toggleDragonPreview(context.getSource()))));
-            var vellum = dispatcher.register(root);
-            dispatcher.register(ClientCommands.literal("vel").executes(vellum.getCommand()).redirect(vellum));
-        });
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> registerCommands(dispatcher));
         LOGGER.info("Vellum initialized");
+    }
+
+    static void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+        var root = ClientCommands.literal("vellum").executes(context -> {
+            var client = context.getSource().getClient();
+            // Open after chat finishes handling the submitted command.
+            client.schedule(() -> client.gui.setScreen(new SettingsScreen(null)));
+            return Command.SINGLE_SUCCESS;
+        });
+        root.then(ClientCommands.literal("burrow").executes(context -> {
+            BurrowClient.show(context.getSource());
+            return Command.SINGLE_SUCCESS;
+        }));
+        root.then(ClientCommands.literal("fiesta").executes(context -> {
+            MiningFiestaClient.show(context.getSource());
+            return Command.SINGLE_SUCCESS;
+        }));
+        SlayerClient.registerCommands(root);
+        var vellum = dispatcher.register(root);
+        dispatcher.register(ClientCommands.literal("vel").executes(vellum.getCommand()).redirect(vellum));
     }
 }

@@ -4,6 +4,7 @@ import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.miningfiesta.MiningFiesta;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 public final class MiningFiestaClient {
@@ -68,10 +70,16 @@ public final class MiningFiestaClient {
 
     static void show(FabricClientCommandSource source) {
         var client = source.getClient();
+        var summary = tracker(client).summary(Instant.now().getEpochSecond());
         SkyBlockChatTabs.select(client, ChatChannel.ALL);
-        for (String line : tracker(client).summary(Instant.now().getEpochSecond())) {
-            source.sendFeedback(Component.literal(line));
-        }
+        source.sendFeedback(totalLine("Glossy Gemstones", summary.glossyGemstones()));
+        source.sendFeedback(totalLine("Refined Minerals", summary.refinedMinerals()));
+    }
+
+    static Component totalLine(String label, int count) {
+        return Component.literal("[Vellum]").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(String.format(Locale.ROOT, " %s: %,d", label, count))
+                        .withStyle(ChatFormatting.GRAY));
     }
 
     private static MiningFiesta tracker(Minecraft client) {

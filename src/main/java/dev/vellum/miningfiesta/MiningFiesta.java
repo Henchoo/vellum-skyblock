@@ -4,11 +4,12 @@ import dev.vellum.settings.IntegerSettings;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class MiningFiesta {
+    public record Summary(int glossyGemstones, int refinedMinerals) {}
+
     private static final long SKYBLOCK_EPOCH = 1_560_275_700L;
     private static final int DAY_SECONDS = 20 * 60;
     private static final int YEAR_SECONDS = 372 * DAY_SECONDS;
@@ -59,9 +60,9 @@ public final class MiningFiesta {
         return format(counter);
     }
 
-    public List<String> summary(long timestamp) {
+    public Summary summary(long timestamp) {
         updateTerm(timestamp);
-        return List.of(format(Counter.GLOSSY), format(Counter.MINERALS));
+        return new Summary(totals.get(Counter.GLOSSY), totals.get(Counter.MINERALS));
     }
 
     private String format(Counter counter) {

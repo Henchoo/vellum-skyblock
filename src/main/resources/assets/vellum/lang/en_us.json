@@ -1,4 +1,6 @@
 {
+  "vellum.controls.unbind": "Unbind",
+  "vellum.narrator.controls.unbind": "Unbind %s",
   "screen.vellum.settings.new_features": "New Features",
   "screen.vellum.settings.all_settings": "All Settings",
   "screen.vellum.settings.dungeons": "Dungeons",

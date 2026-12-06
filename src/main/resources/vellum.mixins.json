@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "dev.vellum.client.mixin",
-  "client": ["AlwaysNightMixin", "DragonOutlineMixin", "DungeonParticlesMixin", "LivingEntityRendererMixin", "FirstPersonHandsAndItemsRendererMixin", "LocalSwingMixin", "ChatComponentAccessor", "ChatComponentMixin", "ChatScreenMixin", "CommandSuggestionsAccessor", "ChatSearchMixin", "ChatTabsScreenMixin", "ChatListenerMixin", "SystemChatMixin", "ChatHistoryMixin", "ChatDisconnectMixin", "ChatShutdownMixin", "InventoryScreenMixin", "CraftingGuideMixin", "ContainerScreenInvoker"],
+  "client": ["AlwaysNightMixin", "DragonOutlineMixin", "DungeonParticlesMixin", "LivingEntityRendererMixin", "FirstPersonHandsAndItemsRendererMixin", "LocalSwingMixin", "ChatComponentAccessor", "ChatComponentMixin", "ChatScreenMixin", "CommandSuggestionsAccessor", "ChatSearchMixin", "ChatTabsScreenMixin", "ChatListenerMixin", "SystemChatMixin", "ChatHistoryMixin", "ChatDisconnectMixin", "ChatShutdownMixin", "InventoryScreenMixin", "CraftingGuideMixin", "ContainerScreenInvoker", "KeyBindEntryMixin"],
   "injectors": {
     "defaultRequire": 1
   }

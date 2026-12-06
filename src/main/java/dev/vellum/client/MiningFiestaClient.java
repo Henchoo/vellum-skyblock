@@ -1,0 +1,85 @@
+package dev.vellum.client;
+
+import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.miningfiesta.MiningFiesta;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.world.phys.HitResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.time.Instant;
+import java.util.UUID;
+
+public final class MiningFiestaClient {
+    private static final Logger LOGGER = LoggerFactory.getLogger(MiningFiestaClient.class);
+    private static UUID account;
+    private static MiningFiesta fiesta;
+    private static ClientPacketListener miningConnection;
+    private static long lastMiningInput;
+
+    private MiningFiestaClient() {}
+
+    static void tick(Minecraft client) {
+        if (client.getConnection() != miningConnection) {
+            miningConnection = client.getConnection();
+            lastMiningInput = 0;
+        }
+        if (miningConnection != null && client.gui.screen() == null && client.options.keyAttack.isDown()
+                && client.hitResult != null && client.hitResult.getType() == HitResult.Type.BLOCK) {
+            lastMiningInput = Instant.now().getEpochSecond();
+        }
+    }
+
+    public static void observeChat(Component message) {
+        var client = Minecraft.getInstance();
+        var connection = client.getConnection();
+        var server = connection == null ? null : connection.getServerData();
+        var sidebar = server == null ? null : SkyBlockChatTabs.sidebar(client);
+        if (sidebar == null || !ChatChannel.isSkyBlock(
+                ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString())) return;
+
+        String text = message.getString();
+        String command = ChatChannel.ownPartyMessage(text, client.getUser().getName());
+        boolean sackMessage = text.startsWith("[Sacks]");
+        if (!sackMessage && !command.startsWith("!")) return;
+
+        UUID profileId = client.getUser().getProfileId();
+        if (!profileId.equals(account)) {
+            account = profileId;
+            fiesta = new MiningFiesta(FabricLoader.getInstance().getConfigDir()
+                    .resolve("vellum-mining-fiesta-" + account + ".properties"));
+        }
+
+        long timestamp = Instant.now().getEpochSecond();
+        if (sackMessage) {
+            String additions = findSackAdditions(message);
+            if (additions == null) return;
+            try {
+                fiesta.observeSackAdditions(additions, timestamp, connection == miningConnection ? lastMiningInput : 0);
+            } catch (IOException exception) {
+                LOGGER.warn("Could not save Mining Fiesta totals", exception);
+            }
+        } else {
+            String reply = fiesta.reply(command, timestamp);
+            if (!reply.isEmpty()) connection.sendCommand("pchat " + reply);
+        }
+    }
+
+    private static String findSackAdditions(Component message) {
+        if (message.getStyle().getHoverEvent() instanceof HoverEvent.ShowText hover) {
+            String text = hover.value().getString();
+            if (text.startsWith("Added items:\n")) return text;
+        }
+        for (Component sibling : message.getSiblings()) {
+            String text = findSackAdditions(sibling);
+            if (text != null) return text;
+        }
+        return null;
+    }
+}

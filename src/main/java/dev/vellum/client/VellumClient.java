@@ -61,6 +61,7 @@ public final class VellumClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        VellumKeybind.register();
         SlotLockingClient.register();
         MissingEnchantsClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(DungeonsClient::tick);

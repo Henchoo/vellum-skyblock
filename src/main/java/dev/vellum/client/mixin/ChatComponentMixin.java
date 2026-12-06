@@ -6,6 +6,7 @@ import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chatcopy.ChatMessageHitTest;
 import dev.vellum.chatcopy.ChatRenderPosition;
 import dev.vellum.client.SkyBlockChatTabs;
+import dev.vellum.client.VellumKeybind;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -86,8 +87,8 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
     private static int vellum$highlightHoveredMessage(int background, @Local(argsOnly = true) GuiMessage.Line line) {
         Minecraft client = Minecraft.getInstance();
         ChatComponent chat = client.gui.hud.getChat();
-        if (!chat.isChatFocused() || !client.hasControlDown() || client.hasShiftDown() || client.hasAltDown()
-                || !ChatCopyOption.CHAT.enabled()) {
+        if (!chat.isChatFocused() || !ChatCopyOption.CHAT.enabled()
+                || !VellumKeybind.CHAT_TIMESTAMP.showTimestamp(client)) {
             return background;
         }
 

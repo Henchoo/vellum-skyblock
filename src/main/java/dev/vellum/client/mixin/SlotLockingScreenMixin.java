@@ -2,6 +2,7 @@ package dev.vellum.client.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.vellum.client.SlotLockingClient;
+import dev.vellum.client.VellumKeybind;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -43,8 +44,8 @@ abstract class SlotLockingScreenMixin {
 
         if (SlotLockingClient.editing()) {
             SlotLockingClient.editClick(inventory && (left || right) ? index : -1, right);
-        } else if (inventory && left && event.hasShiftDown() && menu.getCarried().isEmpty()
-                && index >= 0 && SlotLockingClient.rules().partner(index) >= 0) {
+        } else if (inventory && left && index >= 0 && menu.getCarried().isEmpty()
+                && VellumKeybind.SLOT_SWAP.held() && SlotLockingClient.rules().partner(index) >= 0) {
             var swap = SlotLockingClient.rules().swap(index);
             if (swap != null) {
                 for (Slot candidate : menu.slots) {

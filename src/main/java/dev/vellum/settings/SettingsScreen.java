@@ -150,6 +150,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
                                 FabricLoader.getInstance().getConfigDir().resolve("vellum-presets.properties")))))
                 .bounds(width - INSET - 80, 8, 80, 20)
                 .build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.vellum.keybinds"), button ->
+                        minecraft.gui.setScreen(new VellumKeybindsScreen(this, minecraft.options)))
+                .bounds(INSET, height - 26, 96, 20)
+                .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width - INSET - 64, height - 26, 64, 20)
                 .build());

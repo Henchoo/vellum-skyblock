@@ -1,6 +1,5 @@
 package dev.vellum.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.client.mixin.ContainerScreenInvoker;
 import dev.vellum.slotlocking.SlotEdit;
@@ -11,12 +10,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 import java.util.function.IntPredicate;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -43,10 +40,7 @@ public final class SlotLockingClient {
     private SlotLockingClient() {}
 
     static void register() {
-        // Fabric registers mappings before Minecraft constructs its Options.
-        if (Minecraft.getInstance() == null) return;
-        var key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.vellum.slot_edit", InputConstants.KEY_L, KeyMapping.Category.INVENTORY));
+        var key = VellumKeybind.SLOT_EDIT.mapping();
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?>) || screen instanceof CreativeModeInventoryScreen) return;
             edit = new SlotEdit();

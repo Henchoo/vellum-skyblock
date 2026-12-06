@@ -12,6 +12,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.vellum.skyblockitems.SkyBlockCatalog.Kind;
 import dev.vellum.client.SkyBlockCraftingGuide;
 import dev.vellum.client.SkyBlockRecipeMenu;
+import dev.vellum.client.VellumKeybind;
 import dev.vellum.settings.IntegerSettings;
 import me.shedaniel.math.Point;
 import me.shedaniel.math.Rectangle;
@@ -159,9 +160,11 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
             if (!SkyBlockRecipeMenu.available()) {
                 return TransferHandler.Result.createFailed(Component.literal("Open this recipe on Hypixel SkyBlock"));
             }
-            if (display.recipe.kind() == Kind.CRAFTING && context.isStackedCrafting()
+            if (display.recipe.kind() == Kind.CRAFTING
                     && context.getContainerScreen() instanceof ContainerScreen screen
-                    && SkyBlockCraftingGuide.isCraftingGrid(screen)) {
+                    && SkyBlockCraftingGuide.isCraftingGrid(screen)
+                    && (VellumKeybind.CRAFTING_GUIDE.mapping().isDefault()
+                            ? context.isStackedCrafting() : VellumKeybind.CRAFTING_GUIDE.held())) {
                 if (context.isActuallyCrafting()) {
                     SkyBlockCraftingGuide.show(screen, catalog.join(), display.recipe.ingredients());
                 }

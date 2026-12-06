@@ -26,7 +26,7 @@ final class MissingEnchantsClient {
     private static void append(ItemStack stack, List<Component> lines) {
         if (!ChatCopyOption.MISSING_ENCHANTS.enabled()) return;
         var client = Minecraft.getInstance();
-        if (ChatCopyOption.ENCHANTS_REQUIRE_SHIFT.enabled() && !client.hasShiftDown()) return;
+        if (ChatCopyOption.ENCHANTS_REQUIRE_SHIFT.enabled() && !VellumKeybind.ENCHANT_REVEAL.held()) return;
 
         var custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom == null) return;

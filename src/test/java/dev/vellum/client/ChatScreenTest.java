@@ -8,10 +8,12 @@ import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.client.mixin.ChatComponentAccessor;
 import dev.vellum.settings.IntegerSettings;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ServerData;
@@ -73,6 +75,28 @@ class ChatScreenTest extends HeadlessScreenTest {
             verifyNoInteractions(client.keyboardHandler);
             assertTrue(screen.mouseClicked(mouse(10, 98, InputConstants.MOUSE_BUTTON_RIGHT), false));
             verify(client.keyboardHandler).setClipboard("Party > Mage: hello");
+            var copyKey = VellumKeybind.CHAT_COPY.mapping();
+            try {
+                copyKey.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_K));
+                var mouse = mock(MouseHandler.class);
+                field(net.minecraft.client.Minecraft.class, client, "mouseHandler", mouse);
+                when(mouse.getScaledXPos(client.getWindow())).thenReturn(10.0);
+                when(mouse.getScaledYPos(client.getWindow())).thenReturn(98.0);
+                screen.mouseClicked(mouse(10, 98, InputConstants.MOUSE_BUTTON_RIGHT), false);
+                verify(client.keyboardHandler, times(1)).setClipboard("Party > Mage: hello");
+                var press = new KeyEvent(InputConstants.KEY_K, 'k', 0);
+                assertTrue(screen.keyPressed(press));
+                assertTrue(screen.charTyped(new CharacterEvent('k')));
+                assertEquals("", input.getValue());
+                assertTrue(screen.keyPressed(press));
+                verify(client.keyboardHandler, times(2)).setClipboard("Party > Mage: hello");
+                assertTrue(screen.keyReleased(press));
+                assertTrue(screen.keyPressed(press));
+                verify(client.keyboardHandler, times(3)).setClipboard("Party > Mage: hello");
+                screen.keyReleased(press);
+            } finally {
+                copyKey.setKey(copyKey.getDefaultKey());
+            }
 
             var search = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
                     .filter(box -> box != input).findFirst().orElseThrow();

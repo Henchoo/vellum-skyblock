@@ -32,8 +32,10 @@ public enum M7Dragon {
     }
 
     public static M7Dragon fromFlameCue(double x, double y, double z, int count,
-                                      float xSpread, float ySpread, float zSpread, float speed) {
-        if (count != 20 || y != 19 || xSpread != 2 || ySpread != 3 || zSpread != 2 || speed != 0
+                                      float xSpread, float ySpread, float zSpread,
+                                      float xSpeed, float ySpeed, float zSpeed) {
+        if (count != 20 || y != 19 || xSpread != 2 || ySpread != 3 || zSpread != 2
+                || xSpeed != 0 || ySpeed != 0 || zSpeed != 0
                 || x % 1 != 0 || z % 1 != 0) return null;
         for (var dragon : values()) {
             if (Math.abs(x - dragon.cueX) <= 3 && Math.abs(z - dragon.cueZ) <= 3) return dragon;

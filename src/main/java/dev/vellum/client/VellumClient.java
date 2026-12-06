@@ -2,6 +2,7 @@ package dev.vellum.client;
 
 import com.mojang.brigadier.Command;
 import dev.vellum.slayer.SlayerRecap;
+import dev.vellum.chat.ChatHistory;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.modelscale.ModelScales;
@@ -11,6 +12,8 @@ import dev.vellum.settings.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +61,10 @@ public final class VellumClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(DungeonsClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(SkyBlockChatTabs::update);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+                ((ChatHistory) client.gui.hud.getChat()).vellum$load());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> {
             var root = ClientCommands.literal("vellum").executes(context -> {
                 var client = context.getSource().getClient();

@@ -11,6 +11,24 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChatToolsTest {
+    @Test void loadsExistingChatFrom26_2(@TempDir Path dir) throws Exception {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var path = dir.resolve("vellum-chat-history.json");
+        java.nio.file.Files.writeString(path, """
+                {"messages":[{"text":{"text":"Party > Mage: hello","color":"#336699"},"source":"SYSTEM_SERVER","timestamp":1795945260000},
+                             {"text":"older","source":"PLAYER"}],"sent":["/warp hub","hello"]}
+                """);
+        var received = new ArrayList<GuiMessage>();
+        var sent = new ArrayList<String>();
+        ChatArchive.load(path, received, sent);
+        assertEquals(List.of("Party > Mage: hello", "older"), received.stream().map(row -> row.content().getString()).toList());
+        assertEquals(Component.literal("Party > Mage: hello").withColor(0x336699), received.getFirst().content());
+        assertEquals(GuiMessageSource.SYSTEM_SERVER, received.getFirst().source());
+        assertEquals(java.time.Instant.ofEpochMilli(1795945260000L), ChatTimestamp.time(received.getFirst()));
+        assertEquals(List.of("/warp hub", "hello"), sent);
+    }
+
     @Test void searchIgnoresCaseAndFormattingAndTreatsPunctuationLiterally() {
         ChatTools.setFilter("sBo.");
         try {

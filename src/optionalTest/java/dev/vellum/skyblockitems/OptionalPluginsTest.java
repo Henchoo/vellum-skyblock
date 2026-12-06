@@ -1,0 +1,82 @@
+package dev.vellum.skyblockitems;
+
+import com.terraformersmc.modmenu.api.ModMenuApi;
+import dev.vellum.client.HeadlessScreenTest;
+import dev.vellum.settings.SettingsScreen;
+import me.shedaniel.rei.RoughlyEnoughItemsCore;
+import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
+import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
+import me.shedaniel.rei.api.client.registry.entry.EntryRegistry;
+import me.shedaniel.rei.api.common.display.DisplaySerializerRegistry;
+import me.shedaniel.rei.api.common.entry.EntryStack;
+import me.shedaniel.rei.api.common.entry.type.EntryTypeRegistry;
+import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
+import net.fabricmc.loader.api.FabricLoader;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class OptionalPluginsTest extends HeadlessScreenTest {
+    private ClassLoader previousLoader;
+
+    @BeforeEach
+    void useModClassLoaderForServiceProviders() {
+        var thread = Thread.currentThread();
+        previousLoader = thread.getContextClassLoader();
+        thread.setContextClassLoader(getClass().getClassLoader());
+    }
+
+    @AfterEach
+    void restoreContextLoader() {
+        Thread.currentThread().setContextClassLoader(previousLoader);
+    }
+
+    @Test
+    void modMenuOpensVellumSettings() {
+        var menu = plugin("modmenu", ModMenuApi.class);
+        assertInstanceOf(SettingsScreen.class, menu.getModConfigScreenFactory().create(null));
+    }
+
+    @Test
+    void reiRegistersTheSkyBlockItemAndItsRecipe() throws Exception {
+        // REI binds its API providers in this initializer before asking plugins to register.
+        Class.forName(RoughlyEnoughItemsCore.class.getName());
+        var item = new SkyBlockCatalog.Item("TEST_ITEM", "minecraft:stick", 0, "Test item", List.of(), "");
+        var ingredient = new SkyBlockCatalog.Ingredient(item.id(), 1);
+        var recipe = new SkyBlockCatalog.Recipe(SkyBlockCatalog.Kind.CRAFTING, List.of(ingredient), ingredient, 0, "");
+        var catalog = new SkyBlockCatalog(Map.of(item.id(), item), Map.of(), List.of(recipe), Map.of());
+        try (var source = mockStatic(SkyBlockCatalogSource.class)) {
+            source.when(SkyBlockCatalogSource::fetch).thenReturn(CompletableFuture.completedFuture(catalog));
+            var common = plugin("rei_common", REICommonPlugin.class);
+            var types = EntryTypeRegistry.getInstance();
+            common.registerEntryTypes(types);
+            assertSame(SkyBlockEntry.INSTANCE, types.get(SkyBlockEntry.ID));
+            common.registerDisplaySerializer(DisplaySerializerRegistry.getInstance());
+
+            var clientPlugin = plugin("rei_client", REIClientPlugin.class);
+            var entries = mock(EntryRegistry.class);
+            clientPlugin.registerEntries(entries);
+            verify(entries).addEntries(argThat((Collection<? extends EntryStack<?>> stacks) ->
+                    stacks.stream().map(EntryStack::getValue).toList().equals(List.of(ingredient))));
+            var displays = mock(DisplayRegistry.class);
+            clientPlugin.registerDisplays(displays);
+            verify(displays).add(argThat((SkyBlockReiPlugin.RecipeDisplay display) ->
+                    display.getCategoryIdentifier().toString().equals("vellum:crafting")
+                            && display.getOutputEntries().getFirst().getFirst().getValue().equals(ingredient)));
+        }
+    }
+
+    private static <T> T plugin(String key, Class<T> type) {
+        return FabricLoader.getInstance().getEntrypointContainers(key, type).stream()
+                .filter(container -> container.getProvider().getMetadata().getId().equals("vellum"))
+                .findFirst().orElseThrow().getEntrypoint();
+    }
+}

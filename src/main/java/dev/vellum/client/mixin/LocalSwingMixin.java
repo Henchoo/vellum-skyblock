@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntity.class)
 abstract class LocalSwingMixin {
-    @ModifyExpressionValue(method = "getCurrentSwingDuration", at = @At(value = "INVOKE",
+    @ModifyExpressionValue(method = "getModifiedSwingDuration", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/effect/MobEffectUtil;getDigSpeedAmplification(Lnet/minecraft/world/entity/LivingEntity;)I"))
     private int vellum$removeHasteSwingAmplifier(int amplifier) {
         if ((Object) this instanceof LocalPlayer player && vellum$ignoresHaste()) {
@@ -32,7 +32,7 @@ abstract class LocalSwingMixin {
                 && VellumClient.heldItemSettings().get(HeldItemOption.IGNORE_HASTE) == 1;
     }
 
-    @ModifyReturnValue(method = "getCurrentSwingDuration", at = @At("RETURN"))
+    @ModifyReturnValue(method = "getModifiedSwingDuration", at = @At("RETURN"))
     private int vellum$adjustLocalSwingDuration(int duration) {
         if ((Object) this instanceof LocalPlayer && ChatCopyOption.ITEM_SWING.enabled()) {
             int speed = VellumClient.heldItemSettings().get(HeldItemOption.SWING_SPEED);
@@ -41,7 +41,7 @@ abstract class LocalSwingMixin {
         return duration;
     }
 
-    @ModifyReturnValue(method = "getAttackAnim", at = @At("RETURN"))
+    @ModifyReturnValue(method = "getSwingAnimation", at = @At("RETURN"))
     private float vellum$hideSwingAtZeroSpeed(float progress) {
         if ((Object) this instanceof LocalPlayer
                 && ChatCopyOption.ITEM_SWING.enabled()

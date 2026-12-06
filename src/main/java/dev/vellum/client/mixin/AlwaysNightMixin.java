@@ -1,6 +1,7 @@
 package dev.vellum.client.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.vellum.alwaysnight.MidnightClock;
 import dev.vellum.chatcopy.ChatCopyOption;
 import net.minecraft.client.ClientClockManager;
 import net.minecraft.core.Holder;
@@ -29,6 +30,6 @@ abstract class AlwaysNightMixin {
         if (id == null || !id.getPath().startsWith("visual/")) {
             return clockManager;
         }
-        return clock -> ChatCopyOption.ALWAYS_NIGHT.enabled() ? 18000L : clockManager.getTotalTicks(clock);
+        return clock -> ChatCopyOption.ALWAYS_NIGHT.enabled() ? MidnightClock.INSTANCE : clockManager.getInstance(clock);
     }
 }

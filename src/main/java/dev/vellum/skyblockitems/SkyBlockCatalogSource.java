@@ -19,30 +19,24 @@ final class SkyBlockCatalogSource {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkyBlockCatalogSource.class);
     private static final URI UPSTREAM = URI.create(
             "https://codeload.github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/zip/refs/heads/master");
-    private static final CompletableFuture<SkyBlockCatalog> DOWNLOAD = new CompletableFuture<>();
-
-    static {
-        Thread.ofVirtual().name("Vellum SkyBlock catalog").start(() -> {
-            try {
-                DOWNLOAD.complete(download());
-            } catch (IOException | RuntimeException failed) {
-                unavailable(failed);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                unavailable(interrupted);
-            }
-        });
-    }
-
     private SkyBlockCatalogSource() {}
 
     static CompletableFuture<SkyBlockCatalog> fetch() {
-        return DOWNLOAD;
+        return Download.RESULT;
     }
 
-    private static void unavailable(Exception failed) {
-        LOGGER.warn("Could not load the SkyBlock item catalog from NEU", failed);
-        DOWNLOAD.complete(new SkyBlockCatalog(Map.of(), Map.of(), List.of(), Map.of()));
+    private static final class Download {
+        static final CompletableFuture<SkyBlockCatalog> RESULT = CompletableFuture.supplyAsync(() -> {
+            try {
+                return download();
+            } catch (IOException | RuntimeException failed) {
+                LOGGER.warn("Could not load the SkyBlock item catalog from NEU", failed);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                LOGGER.warn("SkyBlock catalog download interrupted", interrupted);
+            }
+            return new SkyBlockCatalog(Map.of(), Map.of(), List.of(), Map.of());
+        }, Thread.ofVirtual().name("Vellum SkyBlock catalog")::start);
     }
 
     private static SkyBlockCatalog download() throws IOException, InterruptedException {

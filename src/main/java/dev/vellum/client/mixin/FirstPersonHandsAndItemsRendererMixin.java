@@ -2,6 +2,8 @@ package dev.vellum.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -9,29 +11,26 @@ import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.client.VellumClient;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.settings.IntegerSettings;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(ItemInHandRenderer.class)
-abstract class ItemInHandRendererMixin {
-    @WrapMethod(method = "renderItem")
-    private void vellum$transformItem(LivingEntity entity, ItemStack item, ItemDisplayContext context,
-                                                 PoseStack poses, SubmitNodeCollector collector, int light,
-                                                 Operation<Void> original) {
-        if (!(entity instanceof LocalPlayer) || !context.firstPerson() || item.isEmpty()) {
-            original.call(entity, item, context, poses, collector, light);
-            return;
-        }
-
+@Mixin(FirstPersonHandsAndItemsRenderer.class)
+abstract class FirstPersonHandsAndItemsRendererMixin {
+    // Vanilla submits crossbows and other held models at separate sites, after animating the arm.
+    @WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"), require = 2)
+    private void vellum$transformItem(ItemStackRenderState model, PoseStack poses, SubmitNodeCollector collector,
+                                      int light, int overlay, int outline, Operation<Void> original,
+                                      @Local(argsOnly = true) ItemStack item) {
         boolean resizeAndOffset = ChatCopyOption.ITEM_TRANSFORM.enabled()
                 && !item.is(Items.MAP) && !item.is(Items.FILLED_MAP);
         if (resizeAndOffset && VellumClient.heldItemSettings().get(HeldItemOption.SCALE) == 0) {
@@ -40,7 +39,7 @@ abstract class ItemInHandRendererMixin {
         poses.pushPose();
         try {
             vellum$applyTransform(poses, resizeAndOffset);
-            original.call(entity, item, context, poses, collector, light);
+            original.call(model, poses, collector, light, overlay, outline);
         } finally {
             poses.popPose();
         }
@@ -48,11 +47,12 @@ abstract class ItemInHandRendererMixin {
 
     @WrapMethod(method = "renderMap")
     private void vellum$transformMap(PoseStack poses, SubmitNodeCollector collector, int light,
-                                                ItemStack item, Operation<Void> original) {
+                                     ItemStack item, boolean mainHand, FirstPersonHandsAndItemsRenderState state,
+                                     Operation<Void> original) {
         poses.pushPose();
         try {
             vellum$applyTransform(poses, false);
-            original.call(poses, collector, light, item);
+            original.call(poses, collector, light, item, mainHand, state);
         } finally {
             poses.popPose();
         }
@@ -76,13 +76,13 @@ abstract class ItemInHandRendererMixin {
             poses.last().pose().translateLocal(poseOffset);
         }
         if (yaw != 0) {
-            poses.mulPose(Axis.YP.rotationDegrees(yaw));
+            poses.rotateDegrees(Axis.YP, yaw);
         }
         if (pitch != 0) {
-            poses.mulPose(Axis.XP.rotationDegrees(pitch));
+            poses.rotateDegrees(Axis.XP, pitch);
         }
         if (roll != 0) {
-            poses.mulPose(Axis.ZP.rotationDegrees(roll));
+            poses.rotateDegrees(Axis.ZP, roll);
         }
         if (scale != 1.0f) {
             poses.scale(scale, scale, scale);

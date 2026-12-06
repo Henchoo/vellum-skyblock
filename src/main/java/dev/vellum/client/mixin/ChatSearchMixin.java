@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -61,8 +60,8 @@ abstract class ChatSearchMixin extends Screen {
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void vellum$searchKey(KeyEvent key, CallbackInfoReturnable<Boolean> ci) {
-        if (vellum$search == null || getFocused() != vellum$search || key.key() == GLFW.GLFW_KEY_ESCAPE) return;
-        if (key.key() == GLFW.GLFW_KEY_ENTER || key.key() == GLFW.GLFW_KEY_KP_ENTER) setFocused(input);
+        if (vellum$search == null || getFocused() != vellum$search || key.isEscape()) return;
+        if (key.isConfirmation()) setFocused(input);
         else vellum$search.keyPressed(key);
         ci.setReturnValue(true);
     }
@@ -72,9 +71,9 @@ abstract class ChatSearchMixin extends Screen {
             cancellable = true)
     private void vellum$recallChatBeforeFocusNavigation(KeyEvent key, CallbackInfoReturnable<Boolean> ci) {
         if (getFocused() != input) return;
-        if (key.key() == GLFW.GLFW_KEY_UP) {
+        if (key.isUp()) {
             moveInHistory(-1);
-        } else if (key.key() == GLFW.GLFW_KEY_DOWN) {
+        } else if (key.isDown()) {
             moveInHistory(1);
         } else {
             return;

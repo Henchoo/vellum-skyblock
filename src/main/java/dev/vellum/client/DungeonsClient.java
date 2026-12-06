@@ -77,9 +77,9 @@ public final class DungeonsClient {
     }
 
     public static void observeParticles(ClientLevel level, ClientboundLevelParticlesPacket packet) {
-        if (phaseLevel == null || phaseLevel != level || packet.getParticle().getType() != ParticleTypes.FLAME) return;
-        var dragon = M7Dragon.fromFlameCue(packet.getX(), packet.getY(), packet.getZ(), packet.getCount(),
-                packet.getXDist(), packet.getYDist(), packet.getZDist(), packet.getMaxSpeed());
+        if (phaseLevel == null || phaseLevel != level || packet.particle().getType() != ParticleTypes.FLAME) return;
+        var dragon = M7Dragon.fromFlameCue(packet.x(), packet.y(), packet.z(), packet.count(),
+                packet.xDist(), packet.yDist(), packet.zDist(), packet.xMaxSpeed(), packet.yMaxSpeed(), packet.zMaxSpeed());
         if (dragon != null) pendingSpawns.putIfAbsent(dragon, level.getGameTime() + SPAWN_CUE_TIMEOUT_TICKS);
     }
 

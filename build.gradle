@@ -8,12 +8,12 @@ version = mod_version
 repositories {
     mavenCentral()
     maven {
-        url = 'https://api.modrinth.com/maven'
-        content { includeModule 'maven.modrinth', 'rei' }
-    }
-    maven {
         url = 'https://maven.shedaniel.me/'
-        content { includeModule 'me.shedaniel.cloth', 'basic-math' }
+        content {
+            includeModule 'me.shedaniel', 'RoughlyEnoughItems-fabric'
+            includeModule 'me.shedaniel.cloth', 'basic-math'
+            includeModule 'me.shedaniel.cloth', 'cloth-config-fabric'
+        }
     }
     maven {
         url = 'https://maven.architectury.dev/'
@@ -32,27 +32,58 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
+jar {
+    archiveClassifier = "mc${minecraft_version}"
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
 
     implementation fabricApi.module('fabric-command-api-v2', fabric_api_version)
+    implementation fabricApi.module('fabric-lifecycle-events-v1', fabric_api_version)
+    implementation fabricApi.module('fabric-networking-api-v1', fabric_api_version)
     compileOnly "com.terraformersmc:modmenu:${modmenu_version}"
-    compileOnly('maven.modrinth:rei:4o0NSIMj') { transitive = false }
-    compileOnly('dev.architectury:architectury-fabric:21.2.14') { transitive = false }
+    compileOnly('me.shedaniel:RoughlyEnoughItems-fabric:26.3.824') { transitive = false }
+    compileOnly('dev.architectury:architectury-fabric:22.0.3') { transitive = false }
     compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testImplementation 'org.mockito:mockito-core:5.20.0'
+    testRuntimeOnly "net.fabricmc:fabric-loader-junit:${loader_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 processResources {
     inputs.property 'version', project.version
+    inputs.property 'minecraft_version', minecraft_version
     filesMatching('fabric.mod.json') {
-        expand(version: project.version)
+        expand(version: project.version, minecraft_version: minecraft_version)
     }
 }
 
-test {
+tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    workingDir = layout.buildDirectory.dir("test-game/${name}").get().asFile
+    doFirst { workingDir.mkdirs() }
 }
+
+// Keep the normal startup test free of optional mods. Exercise the published plugins in a separate JVM.
+sourceSets {
+    optionalTest {
+        compileClasspath += sourceSets.test.compileClasspath + sourceSets.test.output
+        runtimeClasspath += sourceSets.test.runtimeClasspath
+    }
+}
+configurations.optionalTestImplementation.extendsFrom(configurations.testImplementation, configurations.compileOnly)
+configurations.optionalTestRuntimeOnly.extendsFrom(configurations.testRuntimeOnly)
+dependencies {
+    optionalTestRuntimeOnly "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    optionalTestRuntimeOnly('me.shedaniel.cloth:cloth-config-fabric:26.3.159') { transitive = false }
+}
+tasks.register('optionalTest', Test) {
+    testClassesDirs = sourceSets.optionalTest.output.classesDirs
+    classpath = sourceSets.optionalTest.runtimeClasspath
+    shouldRunAfter test
+}
+check.dependsOn tasks.named('optionalTest')

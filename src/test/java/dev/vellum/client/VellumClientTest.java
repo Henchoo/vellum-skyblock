@@ -1,36 +1,26 @@
 package dev.vellum.client;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import org.junit.jupiter.api.Test;
-
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class VellumClientTest {
     @Test
-    void declaredClientEntrypointInitializesWithoutAGameSession() throws Exception {
-        ClassLoader classLoader = getClass().getClassLoader();
-        JsonObject metadata;
-        try (InputStream resource = classLoader.getResourceAsStream("fabric.mod.json")) {
-            assertNotNull(resource, "Expected fabric.mod.json on the runtime classpath");
-            metadata = JsonParser.parseReader(
-                    new InputStreamReader(resource, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
-
-        assertEquals("vellum", metadata.get("id").getAsString());
-        assertEquals("client", metadata.get("environment").getAsString());
-        String entrypointName = metadata.getAsJsonObject("entrypoints")
-                .getAsJsonArray("client").get(0).getAsString();
-        Class<? extends ClientModInitializer> entrypointType =
-                Class.forName(entrypointName).asSubclass(ClientModInitializer.class);
-        ClientModInitializer entrypoint = entrypointType.getConstructor().newInstance();
+    void declaredClientEntrypointInitializesWithoutAGameSession() {
+        var entry = FabricLoader.getInstance().getEntrypointContainers("client", ClientModInitializer.class)
+                .stream().filter(container -> container.getProvider().getMetadata().getId().equals("vellum"))
+                .findFirst().orElseThrow();
+        assertEquals(net.fabricmc.loader.api.metadata.ModEnvironment.CLIENT, entry.getProvider().getMetadata().getEnvironment());
+        ClientModInitializer entrypoint = entry.getEntrypoint();
         assertDoesNotThrow(entrypoint::onInitializeClient);
+    }
+
+    @Test
+    void appliesRequiredMixinsToTheGameClasses() {
+        MixinEnvironment.getCurrentEnvironment().audit();
     }
 }

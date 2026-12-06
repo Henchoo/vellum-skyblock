@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -17,7 +18,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import org.lwjgl.glfw.GLFW;
 
 import static dev.vellum.settings.PresetLoadPopupLayout.BUTTON_HEIGHT;
 import static dev.vellum.settings.PresetLoadPopupLayout.PADDING;
@@ -103,6 +103,12 @@ final class PresetsScreen extends Screen {
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
                 .bounds(left + half + 4, top + 49, fieldWidth - half - 4, 20).build());
         setInitialFocus(name);
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        // The name prompt already focused its field. A second keyboard focus pass would advance to Save.
+        if (pastedCode == null) super.setInitialFocus();
     }
 
     private EditBox nameField(int x, int y, int width) {
@@ -218,6 +224,14 @@ final class PresetsScreen extends Screen {
     }
 
     @Override
+    public void setFocused(GuiEventListener child) {
+        // A button can rebuild this screen during its click. Vanilla then tries to focus the old button.
+        if (child == null || children().contains(child)) {
+            super.setFocused(child);
+        }
+    }
+
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         var popup = loadPopup;
         if (popup == null) {
@@ -242,9 +256,9 @@ final class PresetsScreen extends Screen {
         if (popup == null) {
             return super.keyPressed(event);
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.isEscape()) {
             loadPopup = null;
-        } else if (event.key() == GLFW.GLFW_KEY_TAB) {
+        } else if (event.isCycleFocus()) {
             boolean focusLoad = popup.cancel().isFocused() || !popup.load().isFocused() && !event.hasShiftDown();
             popup.load().setFocused(focusLoad);
             popup.cancel().setFocused(!focusLoad);

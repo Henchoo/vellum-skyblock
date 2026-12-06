@@ -16,7 +16,7 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -57,7 +57,7 @@ abstract class ChatScreenMixin {
                                         CallbackInfoReturnable<Boolean> callback) {
         GuiMessage previous = vellum$previousCopyClick;
         vellum$previousCopyClick = null;
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT
+        if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT
                 || event.hasShiftDown() || event.hasAltDown() || !displayMode.foreground
                 || !ChatCopyOption.CTRL_CLICK_COPY.enabled()) {
             return;

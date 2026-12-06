@@ -6,20 +6,22 @@ import static org.junit.jupiter.api.Assertions.*;
 class M7DragonTest {
     @Test
     void mapsFlameCueToEachDragonIncludingRangeEdges() {
-        assertEquals(M7Dragon.POWER, M7Dragon.fromFlameCue(24, 19, 62, 20, 2, 3, 2, 0));
-        assertEquals(M7Dragon.FLAME, M7Dragon.fromFlameCue(88, 19, 53, 20, 2, 3, 2, 0));
-        assertEquals(M7Dragon.APEX, M7Dragon.fromFlameCue(23, 19, 97, 20, 2, 3, 2, 0));
-        assertEquals(M7Dragon.ICE, M7Dragon.fromFlameCue(88, 19, 91, 20, 2, 3, 2, 0));
-        assertEquals(M7Dragon.SOUL, M7Dragon.fromFlameCue(56, 19, 128, 20, 2, 3, 2, 0));
+        assertEquals(M7Dragon.POWER, M7Dragon.fromFlameCue(24, 19, 62, 20, 2, 3, 2, 0, 0, 0));
+        assertEquals(M7Dragon.FLAME, M7Dragon.fromFlameCue(88, 19, 53, 20, 2, 3, 2, 0, 0, 0));
+        assertEquals(M7Dragon.APEX, M7Dragon.fromFlameCue(23, 19, 97, 20, 2, 3, 2, 0, 0, 0));
+        assertEquals(M7Dragon.ICE, M7Dragon.fromFlameCue(88, 19, 91, 20, 2, 3, 2, 0, 0, 0));
+        assertEquals(M7Dragon.SOUL, M7Dragon.fromFlameCue(56, 19, 128, 20, 2, 3, 2, 0, 0, 0));
     }
 
     @Test
     void ignoresFlamesOutsideTheSpawnCuePattern() {
-        assertNull(M7Dragon.fromFlameCue(56, 19, 129, 20, 2, 3, 2, 0));
-        assertNull(M7Dragon.fromFlameCue(56.5, 19, 125, 20, 2, 3, 2, 0));
-        assertNull(M7Dragon.fromFlameCue(56, 20, 125, 20, 2, 3, 2, 0));
-        assertNull(M7Dragon.fromFlameCue(56, 19, 125, 1, 2, 3, 2, 0));
-        assertNull(M7Dragon.fromFlameCue(56, 19, 125, 20, 2, 3, 2, 1));
+        assertNull(M7Dragon.fromFlameCue(56, 19, 129, 20, 2, 3, 2, 0, 0, 0));
+        assertNull(M7Dragon.fromFlameCue(56.5, 19, 125, 20, 2, 3, 2, 0, 0, 0));
+        assertNull(M7Dragon.fromFlameCue(56, 20, 125, 20, 2, 3, 2, 0, 0, 0));
+        assertNull(M7Dragon.fromFlameCue(56, 19, 125, 1, 2, 3, 2, 0, 0, 0));
+        assertNull(M7Dragon.fromFlameCue(56, 19, 125, 20, 2, 3, 2, 1, 0, 0));
+        assertNull(M7Dragon.fromFlameCue(56, 19, 125, 20, 2, 3, 2, 0, 1, 0));
+        assertNull(M7Dragon.fromFlameCue(56, 19, 125, 20, 2, 3, 2, 0, 0, 1));
     }
 
     @Test

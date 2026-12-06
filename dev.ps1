@@ -34,18 +34,18 @@ try {
     }
 
     $properties = ConvertFrom-StringData (Get-Content -LiteralPath "$PSScriptRoot/gradle.properties" -Raw)
-    $jarName = "vellum-$($properties.mod_version).jar"
+    $jarName = "vellum-$($properties.mod_version)-mc$($properties.minecraft_version).jar"
     $source = Join-Path $PSScriptRoot "build/libs/$jarName"
-    $modsDirectory = Join-Path $env:APPDATA 'PrismLauncher/instances/26.2/minecraft/mods'
+    $modsDirectory = Join-Path $env:APPDATA "PrismLauncher/instances/$($properties.minecraft_version)/minecraft/mods"
     $destination = Join-Path $modsDirectory $jarName
-    $legacyDestination = Join-Path $modsDirectory "skyblock-companion-$($properties.mod_version).jar"
-    $hasLegacyJar = Test-Path -LiteralPath $legacyDestination -PathType Leaf
-    $hasRenamedJar = Test-Path -LiteralPath $destination -PathType Leaf
-    if ($hasLegacyJar -and $hasRenamedJar) {
-        throw "Found two Vellum JARs at $destination and $legacyDestination."
-    }
-    if (-not ($hasLegacyJar -or $hasRenamedJar)) {
-        throw "Expected an existing Vellum JAR at $destination or $legacyDestination."
+    $candidates = @(
+        $destination
+        (Join-Path $modsDirectory "vellum-$($properties.mod_version).jar")
+        (Join-Path $modsDirectory "skyblock-companion-$($properties.mod_version).jar")
+    )
+    $installed = @($candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+    if ($installed.Count -ne 1) {
+        throw "Expected exactly one Vellum JAR in $modsDirectory. Found $($installed.Count) matching: $($candidates -join ', ')."
     }
 
     # Carry settings forward when upgrading an existing Prism instance.
@@ -58,16 +58,13 @@ try {
             Copy-Item -LiteralPath $oldConfig -Destination $newConfig
         }
     }
-    $installedJar = $destination
-    if ($hasLegacyJar) {
-        $installedJar = $legacyDestination
-    }
+    $installedJar = $installed[0]
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
     Copy-Item -LiteralPath $source -Destination $installedJar -Force
     if ((Get-FileHash -LiteralPath $installedJar).Hash -ne $sourceHash) {
         throw "The installed Vellum JAR differs from $source."
     }
-    if ($hasLegacyJar) {
+    if ($installedJar -ne $destination) {
         Rename-Item -LiteralPath $installedJar -NewName $jarName
     }
     Write-Output "Replaced $destination"

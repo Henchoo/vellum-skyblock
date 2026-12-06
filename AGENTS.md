@@ -1,6 +1,6 @@
 # Development workflow
 
-- When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root to build and replace the installed Vellum JAR in Prism Launcher's 26.2 instance.
+- When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root to build and replace the installed Vellum JAR in Prism Launcher's 26.3 instance.
 - Run `./dev.ps1 harness` from the project root after changes. It runs the Gradle checks and packages the mod without starting Minecraft.
 - Use `./dev.ps1 test` for a quick test run. Inspect failures in `build/test-results/test/` and rerun the harness after fixing them.
 - Keep gameplay rules and parsing testable with local inputs. Use representative chat lines, scoreboard snapshots, or event data when the feature needs them.

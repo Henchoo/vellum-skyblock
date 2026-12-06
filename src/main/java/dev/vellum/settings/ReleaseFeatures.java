@@ -1,15 +1,26 @@
 package dev.vellum.settings;
 
 import dev.vellum.chatcopy.ChatCopyOption;
+import java.util.List;
 import java.util.Set;
 
 final class ReleaseFeatures {
-    private static final Set<ChatCopyOption> M7_FEATURES = Set.of(ChatCopyOption.GLOWING_DRAGONS,
-            ChatCopyOption.DRAGON_AIM_WAYPOINTS, ChatCopyOption.ARROW_STACK_WAYPOINTS);
+    private static final String CURRENT_RELEASE = "0.1.1";
+    private static final Set<ChatCopyOption> SETTINGS = Set.of(ChatCopyOption.GLOWING_DRAGONS,
+            ChatCopyOption.DRAGON_AIM_WAYPOINTS, ChatCopyOption.ARROW_STACK_WAYPOINTS, ChatCopyOption.ALWAYS_NIGHT,
+            ChatCopyOption.SLOT_LOCKING, ChatCopyOption.MISSING_ENCHANTS, ChatCopyOption.ENCHANTS_REQUIRE_SHIFT,
+            ChatCopyOption.SEARCH, ChatCopyOption.TABS, ChatCopyOption.CTRL_CLICK_COPY, ChatCopyOption.CLOCK_TIME);
+    private static final List<String> HIGHLIGHTS = List.of(
+            "screen.vellum.release.keybinds", "screen.vellum.release.slayer",
+            "screen.vellum.release.fiesta", "screen.vellum.release.burrow");
 
     private ReleaseFeatures() {}
 
     static boolean includes(String version, Enum<?> option) {
-        return version.equals("0.1.1") && (M7_FEATURES.contains(option) || option == ChatCopyOption.ALWAYS_NIGHT);
+        return version.equals(CURRENT_RELEASE) && SETTINGS.contains(option);
+    }
+
+    static List<String> highlights(String version) {
+        return version.equals(CURRENT_RELEASE) ? HIGHLIGHTS : List.of();
     }
 }

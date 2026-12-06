@@ -5,6 +5,7 @@
 - Use `./dev.ps1 test` for a quick test run. Inspect failures in `build/test-results/test/` and rerun the harness after fixing them.
 - Keep gameplay rules and parsing testable with local inputs. Use representative chat lines, scoreboard snapshots, or event data when the feature needs them.
 - Launch Minecraft or connect to Hypixel only if the user asks for an in-game verification.
+- When adding or materially changing a user-facing feature, update the current release’s New Features entries in `src/main/java/dev/vellum/settings/ReleaseFeatures.java`. Include commands and controls that have no settings toggle.
 
 ## Testing player behavior
 

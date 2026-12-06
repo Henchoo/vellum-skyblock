@@ -228,6 +228,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
             }
         });
         addSection(options, Section.ALWAYS_NIGHT, body -> {});
+        boolean hasHighlights = newFeaturesOnly && addReleaseHighlights(options);
 
         favoriteRows.arrangeElements();
         if (favoriteRows.getHeight() > 0) {
@@ -241,7 +242,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         favoritesLink.active = favorites.hasFavorites();
         newFeaturesLink.setMessage(Component.translatable(SETTINGS + (newFeaturesOnly ? "all_settings" : "new_features")));
 
-        if (sections.isEmpty()) {
+        if (sections.isEmpty() && !hasHighlights) {
             options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
         } else if (!newFeaturesOnly && query.isBlank()) {
             // Give the last section enough room to reach the top when selected in the sidebar.
@@ -257,6 +258,22 @@ public final class SettingsScreen extends SliderSettingsScreen {
         scrollable.setX(contentLeft);
         scrollable.setY(CONTENT_TOP);
         scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
+    }
+
+    private boolean addReleaseHighlights(LinearLayout options) {
+        String term = query.strip().toLowerCase(Locale.ROOT);
+        var heading = Component.translatable("screen.vellum.release.highlights");
+        var details = ReleaseFeatures.highlights(version).stream().map(Component::translatable)
+                .filter(detail -> contains(detail, term) || contains(heading, term)).toList();
+        if (details.isEmpty()) return false;
+        LinearLayout group = LinearLayout.vertical().spacing(4);
+        int textWidth = rowWidth - 12;
+        group.addChild(label(heading.withStyle(ChatFormatting.BOLD), textWidth, COPPER));
+        for (var detail : details) {
+            group.addChild(label(detail, textWidth, TEXT));
+        }
+        options.addChild(group, cell -> cell.paddingLeft(6).paddingRight(6).paddingBottom(8));
+        return true;
     }
 
     private void addSection(LinearLayout options, Section section, Consumer<LinearLayout> populate) {

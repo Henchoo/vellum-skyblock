@@ -1,4 +1,10 @@
 {
+  "key.vellum.slot_edit": "Slot Edit",
+  "screen.vellum.settings.slot_locking": "Slot Locking & Binding",
+  "screen.vellum.settings.missing_enchants": "Missing Enchants",
+  "screen.vellum.settings.enchants_require_shift": "Only Show Enchants While Holding Shift",
+  "tooltip.vellum.enchants.missing": "Missing enchantments",
+  "tooltip.vellum.enchants.upgrades": "Enchantment upgrades",
   "vellum.controls.unbind": "Unbind",
   "vellum.narrator.controls.unbind": "Unbind %s",
   "screen.vellum.settings.new_features": "New Features",

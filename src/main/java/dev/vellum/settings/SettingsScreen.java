@@ -48,6 +48,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         TRANSFORM(HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
         SWING(HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
         CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT),
+        SLOT_LOCKING(SETTINGS + "slot_locking", ChatCopyOption.SLOT_LOCKING),
+        MISSING_ENCHANTS(SETTINGS + "missing_enchants", ChatCopyOption.MISSING_ENCHANTS),
         DUNGEONS(SETTINGS + "dungeons", ChatCopyOption.DUNGEONS),
         ALWAYS_NIGHT(SETTINGS + "always_night", ChatCopyOption.ALWAYS_NIGHT);
 
@@ -202,6 +204,15 @@ public final class SettingsScreen extends SliderSettingsScreen {
             }
         });
         addSection(options, Section.CHAT, this::addChatOptions);
+        addSection(options, Section.SLOT_LOCKING, body -> {});
+        addSection(options, Section.MISSING_ENCHANTS, body -> {
+            var option = ChatCopyOption.ENCHANTS_REQUIRE_SHIFT;
+            Component label = optionLabel(SETTINGS, option);
+            if (matches(Section.MISSING_ENCHANTS, label)) {
+                addRow(body, Section.MISSING_ENCHANTS, option, label, () -> chatToggle(label, option),
+                        Section.MISSING_ENCHANTS.master::enabled);
+            }
+        });
         addSection(options, Section.DUNGEONS, body -> {
             for (var option : List.of(ChatCopyOption.GLOWING_DRAGONS, ChatCopyOption.DRAGON_AIM_WAYPOINTS,
                     ChatCopyOption.ARROW_STACK_WAYPOINTS)) {
@@ -293,7 +304,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private static boolean outsideChatOptions(ChatCopyOption option) {
         return switch (option) {
             case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT, DUNGEONS,
-                    GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT -> true;
+                    GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT,
+                    SLOT_LOCKING, MISSING_ENCHANTS, ENCHANTS_REQUIRE_SHIFT -> true;
             default -> false;
         };
     }

@@ -112,6 +112,7 @@ final class SettingsPreset {
                 "chat.ARROW_STACK_WAYPOINTS");
         if (dungeonKeys.stream().noneMatch(seen::contains)) seen.addAll(dungeonKeys);
         seen.add("chat.ALWAYS_NIGHT");
+        seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         if (seen.size() != settings.size()) {
             throw new IllegalArgumentException("Preset settings do not match this Vellum version");
         }

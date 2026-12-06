@@ -19,7 +19,10 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     GLOWING_DRAGONS,
     DRAGON_AIM_WAYPOINTS,
     ARROW_STACK_WAYPOINTS,
-    ALWAYS_NIGHT;
+    ALWAYS_NIGHT,
+    SLOT_LOCKING,
+    MISSING_ENCHANTS,
+    ENCHANTS_REQUIRE_SHIFT;
 
     private final int min;
     private final int max;
@@ -43,6 +46,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
         return value() == 1 && switch (this) {
             case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, TABS -> CHAT.value() == 1;
             case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
+            case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.value() == 1;
             default -> true;
         };
     }

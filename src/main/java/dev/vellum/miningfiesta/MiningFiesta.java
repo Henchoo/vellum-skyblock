@@ -4,6 +4,7 @@ import dev.vellum.settings.IntegerSettings;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -55,6 +56,15 @@ public final class MiningFiesta {
         };
         if (counter == null) return "";
         updateTerm(timestamp);
+        return format(counter);
+    }
+
+    public List<String> summary(long timestamp) {
+        updateTerm(timestamp);
+        return List.of(format(Counter.GLOSSY), format(Counter.MINERALS));
+    }
+
+    private String format(Counter counter) {
         return "[vellum] " + counter.name().toLowerCase(Locale.ROOT) + ": " + totals.get(counter);
     }
 

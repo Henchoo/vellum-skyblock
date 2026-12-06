@@ -2,6 +2,7 @@ package dev.vellum.client;
 
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.miningfiesta.MiningFiesta;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -49,26 +50,38 @@ public final class MiningFiestaClient {
         boolean sackMessage = text.startsWith("[Sacks]");
         if (!sackMessage && !command.startsWith("!")) return;
 
-        UUID profileId = client.getUser().getProfileId();
-        if (!profileId.equals(account)) {
-            account = profileId;
-            fiesta = new MiningFiesta(FabricLoader.getInstance().getConfigDir()
-                    .resolve("vellum-mining-fiesta-" + account + ".properties"));
-        }
-
+        var tracker = tracker(client);
         long timestamp = Instant.now().getEpochSecond();
         if (sackMessage) {
             String additions = findSackAdditions(message);
             if (additions == null) return;
             try {
-                fiesta.observeSackAdditions(additions, timestamp, connection == miningConnection ? lastMiningInput : 0);
+                tracker.observeSackAdditions(additions, timestamp, connection == miningConnection ? lastMiningInput : 0);
             } catch (IOException exception) {
                 LOGGER.warn("Could not save Mining Fiesta totals", exception);
             }
         } else {
-            String reply = fiesta.reply(command, timestamp);
+            String reply = tracker.reply(command, timestamp);
             if (!reply.isEmpty()) connection.sendCommand("pchat " + reply);
         }
+    }
+
+    static void show(FabricClientCommandSource source) {
+        var client = source.getClient();
+        SkyBlockChatTabs.select(client, ChatChannel.ALL);
+        for (String line : tracker(client).summary(Instant.now().getEpochSecond())) {
+            source.sendFeedback(Component.literal(line));
+        }
+    }
+
+    private static MiningFiesta tracker(Minecraft client) {
+        UUID profileId = client.getUser().getProfileId();
+        if (!profileId.equals(account)) {
+            fiesta = new MiningFiesta(FabricLoader.getInstance().getConfigDir()
+                    .resolve("vellum-mining-fiesta-" + profileId + ".properties"));
+            account = profileId;
+        }
+        return fiesta;
     }
 
     private static String findSackAdditions(Component message) {

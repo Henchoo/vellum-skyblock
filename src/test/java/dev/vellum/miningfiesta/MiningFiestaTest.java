@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -35,6 +36,7 @@ class MiningFiestaTest {
         String minerals = ChatChannel.ownPartyMessage("Party > Miner: !minerals", "Miner");
         assertEquals("[vellum] glossy: 3", reloaded.reply(glossy, time));
         assertEquals("[vellum] minerals: 1003", reloaded.reply(minerals, time));
+        assertEquals(List.of(reloaded.reply(glossy, time), reloaded.reply(minerals, time)), reloaded.summary(time));
     }
 
     @Test
@@ -44,6 +46,7 @@ class MiningFiestaTest {
         fiesta.observeSackAdditions("Added items:\n +3 Glossy Gemstone\n +2 Refined Mineral",
                 ELECTION_CLOSE - 1, ELECTION_CLOSE - 1);
         assertEquals("[vellum] glossy: 3", fiesta.reply("!glossy", ELECTION_CLOSE - 1));
+        assertEquals(List.of("[vellum] glossy: 0", "[vellum] minerals: 0"), fiesta.summary(ELECTION_CLOSE));
         assertEquals("[vellum] glossy: 0", fiesta.reply("!glossy", ELECTION_CLOSE));
         assertEquals("[vellum] minerals: 0", fiesta.reply("!minerals", ELECTION_CLOSE));
         fiesta.observeSackAdditions("Added items:\n +1 Refined Mineral", ELECTION_CLOSE + 1, ELECTION_CLOSE + 1);

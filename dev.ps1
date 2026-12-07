@@ -60,12 +60,22 @@ try {
     }
     $installedJar = $installed[0]
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
-    Copy-Item -LiteralPath $source -Destination $installedJar -Force
-    if ((Get-FileHash -LiteralPath $installedJar).Hash -ne $sourceHash) {
-        throw "The installed Vellum JAR differs from $source."
-    }
-    if ($installedJar -ne $destination) {
-        Rename-Item -LiteralPath $installedJar -NewName $jarName
+    $stagedJar = Join-Path $modsDirectory "vellum-$([guid]::NewGuid()).tmp"
+    try {
+        Copy-Item -LiteralPath $source -Destination $stagedJar
+        if ((Get-FileHash -LiteralPath $stagedJar).Hash -ne $sourceHash) {
+            throw "The staged Vellum JAR differs from $source."
+        }
+        # A running JVM may still load classes using offsets from the old JAR.
+        # Replace the file instead of overwriting its contents through existing handles.
+        [IO.File]::Replace($stagedJar, $installedJar, [NullString]::Value)
+        if ($installedJar -ne $destination) {
+            Rename-Item -LiteralPath $installedJar -NewName $jarName
+        }
+    } finally {
+        if (Test-Path -LiteralPath $stagedJar) {
+            Remove-Item -LiteralPath $stagedJar
+        }
     }
     Write-Output "Replaced $destination"
 } finally {

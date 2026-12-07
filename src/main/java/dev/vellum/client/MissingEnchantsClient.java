@@ -6,6 +6,7 @@ import dev.vellum.missingenchants.MissingEnchants;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -24,7 +25,9 @@ final class MissingEnchantsClient {
     }
 
     private static void append(ItemStack stack, List<Component> lines) {
-        if (!ChatCopyOption.MISSING_ENCHANTS.enabled()) return;
+        boolean missing = ChatCopyOption.MISSING_ENCHANTS.enabled();
+        boolean upgrades = ChatCopyOption.ENCHANTMENT_UPGRADES.enabled();
+        if (!missing && !upgrades) return;
         var client = Minecraft.getInstance();
         if (ChatCopyOption.ENCHANTS_REQUIRE_SHIFT.enabled() && !VellumKeybind.ENCHANT_REVEAL.held()) return;
 
@@ -36,8 +39,8 @@ final class MissingEnchantsClient {
         if (sidebar == null || !ChatChannel.isSkyBlock(
                 ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString())) return;
 
-        String type = Catalog.DATA.itemType(lines.stream().map(Component::getString).toList());
-        if (type.isEmpty()) return;
+        var type = Catalog.DATA.itemType(lines.stream().map(Component::getString).toList());
+        if (type == null) return;
         var tag = custom.copyTag();
         // Accept both modern flattened SkyBlock custom data and legacy ExtraAttributes.
         var attributes = tag.getCompound("ExtraAttributes").orElse(tag);
@@ -48,9 +51,22 @@ final class MissingEnchantsClient {
             enchants.getInt(id).ifPresent(level -> applied.put(id, level));
         }
 
-        var result = Catalog.DATA.inspect(type, applied);
-        appendGroup(lines, "tooltip.vellum.enchants.missing", result.missing(), ChatFormatting.RED);
-        appendGroup(lines, "tooltip.vellum.enchants.upgrades", result.upgrades(), ChatFormatting.YELLOW);
+        insertHints(lines, type.rarityLine(), Catalog.DATA.inspect(type.name(), applied), missing, upgrades);
+    }
+
+    static void insertHints(List<Component> lines, int rarityLine, MissingEnchants.Result result,
+                            boolean missing, boolean upgrades) {
+        List<Component> hints = new ArrayList<>();
+        if (missing) appendGroup(hints, "tooltip.vellum.enchants.missing", result.missing(), ChatFormatting.RED);
+        if (upgrades) appendGroup(hints, "tooltip.vellum.enchants.upgrades", result.upgrades(), ChatFormatting.YELLOW);
+        if (hints.isEmpty()) return;
+
+        if (rarityLine > 1 && lines.get(rarityLine - 1).getString().isBlank()) {
+            lines.addAll(rarityLine - 1, hints);
+        } else {
+            hints.add(Component.empty());
+            lines.addAll(rarityLine, hints);
+        }
     }
 
     private static void appendGroup(List<Component> lines, String title, List<String> entries, ChatFormatting color) {

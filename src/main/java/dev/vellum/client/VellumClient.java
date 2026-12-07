@@ -48,7 +48,7 @@ public final class VellumClient implements ClientModInitializer {
     private static final class ChatCopyConfig {
         private static final IntegerSettings<ChatCopyOption> INSTANCE = new IntegerSettings<>(
                 FabricLoader.getInstance().getConfigDir().resolve("vellum-chat-options.properties"),
-                ChatCopyOption.class);
+                ChatCopyOption.class, ChatCopyOption.previousOptions());
     }
 
     public static SettingFavorites settingFavorites() {

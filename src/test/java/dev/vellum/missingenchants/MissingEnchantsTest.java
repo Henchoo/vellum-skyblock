@@ -14,8 +14,10 @@ class MissingEnchantsTest {
         try (var stream = getClass().getResourceAsStream("/assets/vellum/missingenchants/enchants.json");
              var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             var enchants = new MissingEnchants(reader);
-            String sword = enchants.itemType(List.of("Aspect of the End", "LEGENDARY DUNGEON SWORD ✪"));
-            assertEquals("SWORD", sword);
+            var footer = enchants.itemType(List.of("Hyperion", "Fabled Bonus", "",
+                    "♫ MYTHIC DUNGEON SWORD ♫", "Champion Combat XP: 462.4M", "Lowest BIN Price:"));
+            assertEquals(new MissingEnchants.ItemType("SWORD", 3), footer);
+            String sword = footer.name();
             var result = enchants.inspect(sword, Map.of("sharpness", 5, "execute", 5));
             assertTrue(result.missing().contains("Ultimate enchant"));
             assertTrue(result.missing().contains("Fire Aspect"));
@@ -30,8 +32,9 @@ class MissingEnchantsTest {
             assertEquals(List.of("The One IV → V"),
                     enchants.inspect("NECKLACE", Map.of("ultimate_the_one", 4)).upgrades());
 
-            assertEquals("FISHING_ROD", enchants.itemType(List.of("Rod", "EPIC FISHING ROD")));
-            assertEquals("", enchants.itemType(List.of("Accessory", "RARE ACCESSORY")));
+            assertEquals(new MissingEnchants.ItemType("FISHING_ROD", 1),
+                    enchants.itemType(List.of("Rod", "EPIC FISHING ROD")));
+            assertNull(enchants.itemType(List.of("Accessory", "RARE ACCESSORY")));
             var oneForAll = enchants.inspect(sword, Map.of("ultimate_one_for_all", 1));
             assertTrue(oneForAll.missing().isEmpty());
         }

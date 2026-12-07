@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 
 public final class IntegerSettings<T extends Enum<T> & IntegerSettings.Option> {
@@ -24,6 +25,10 @@ public final class IntegerSettings<T extends Enum<T> & IntegerSettings.Option> {
     private boolean dirty;
 
     public IntegerSettings(Path path, Class<T> type) {
+        this(path, type, Map.of());
+    }
+
+    public IntegerSettings(Path path, Class<T> type, Map<T, T> previousOptions) {
         values = new EnumMap<>(type);
         this.path = path.toAbsolutePath();
         Properties properties = new Properties();
@@ -36,7 +41,10 @@ public final class IntegerSettings<T extends Enum<T> & IntegerSettings.Option> {
             }
         }
         for (T target : type.getEnumConstants()) {
-            values.put(target, parse(target, properties.getProperty(key(target))));
+            String value = properties.getProperty(key(target));
+            T previous = previousOptions.get(target);
+            if (value == null && previous != null) value = properties.getProperty(key(previous));
+            values.put(target, parse(target, value));
         }
     }
 

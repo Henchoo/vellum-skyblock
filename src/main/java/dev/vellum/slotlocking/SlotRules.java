@@ -46,9 +46,9 @@ public final class SlotRules {
 
     public record Swap(int inventory, int hotbar) {}
 
-    public Swap swap(int clicked) {
+    public Swap swap(int clicked, boolean enforceLocks) {
         int other = partner(clicked);
-        if (other < 0 || locked(clicked) || locked(other)) return null;
+        if (other < 0 || enforceLocks && (locked(clicked) || locked(other))) return null;
         return new Swap(Math.max(clicked, other), Math.min(clicked, other));
     }
 }

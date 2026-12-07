@@ -8,11 +8,12 @@ final class ReleaseFeatures {
     private static final String CURRENT_RELEASE = "0.1.1";
     private static final Set<ChatCopyOption> SETTINGS = Set.of(ChatCopyOption.GLOWING_DRAGONS,
             ChatCopyOption.DRAGON_AIM_WAYPOINTS, ChatCopyOption.ARROW_STACK_WAYPOINTS, ChatCopyOption.ALWAYS_NIGHT,
-            ChatCopyOption.SLOT_LOCKING, ChatCopyOption.MISSING_ENCHANTS, ChatCopyOption.ENCHANTS_REQUIRE_SHIFT,
+            ChatCopyOption.SLOT_LOCKING, ChatCopyOption.SLOT_BINDING, ChatCopyOption.MISSING_ENCHANTS,
+            ChatCopyOption.ENCHANTMENT_UPGRADES, ChatCopyOption.ENCHANTS_REQUIRE_SHIFT,
             ChatCopyOption.SEARCH, ChatCopyOption.TABS, ChatCopyOption.CTRL_CLICK_COPY, ChatCopyOption.CLOCK_TIME);
     private static final List<String> HIGHLIGHTS = List.of(
             "screen.vellum.release.keybinds", "screen.vellum.release.slayer",
-            "screen.vellum.release.fiesta", "screen.vellum.release.burrow");
+            "screen.vellum.release.fiesta", "screen.vellum.release.burrow", "screen.vellum.release.slot_unbind");
 
     private ReleaseFeatures() {}
 

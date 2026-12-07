@@ -7,6 +7,21 @@ import org.junit.jupiter.api.Test;
 
 class SlotRulesTest {
     @Test
+    void leftClickUnbindsEitherEndAndDoesNotToggleLockOnRelease() {
+        var rules = new SlotRules(new Properties());
+        for (int slot : new int[] {12, 4}) {
+            rules.bind(12, 4);
+            var edit = new SlotEdit();
+            edit.press(0);
+            edit.click(slot, false, rules);
+            assertEquals(-1, rules.partner(12));
+            assertEquals(-1, rules.partner(4));
+            assertEquals(-1, edit.source());
+            assertFalse(edit.release(100));
+        }
+    }
+
+    @Test
     void holdAndClickBothSlotsThenSwapFromEitherEnd() {
         var stored = new Properties();
         var rules = new SlotRules(stored);
@@ -17,15 +32,19 @@ class SlotRulesTest {
         assertFalse(edit.release(150));
 
         var reopened = new SlotRules(stored);
-        assertEquals(new SlotRules.Swap(12, 4), reopened.swap(12));
-        assertEquals(new SlotRules.Swap(12, 4), reopened.swap(4));
+        assertEquals(new SlotRules.Swap(12, 4), reopened.swap(12, true));
+        assertEquals(new SlotRules.Swap(12, 4), reopened.swap(4, true));
         reopened.toggleLock(4);
-        assertNull(reopened.swap(12));
-        assertNull(reopened.swap(4));
+        assertNull(reopened.swap(12, true));
+        assertNull(reopened.swap(4, true));
+        assertEquals(new SlotRules.Swap(12, 4), reopened.swap(4, false));
         reopened.toggleLock(4);
-        assertNotNull(reopened.swap(12));
+        assertNotNull(reopened.swap(12, true));
 
-        reopened.bind(13, 4);
+        edit.press(200);
+        edit.click(13, false, reopened);
+        edit.click(4, false, reopened);
+        assertFalse(edit.release(250));
         assertEquals(-1, reopened.partner(12));
         reopened.unlink(4);
         assertEquals(-1, reopened.partner(13));

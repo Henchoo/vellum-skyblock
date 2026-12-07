@@ -21,7 +21,9 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
 
         var labels = labels(screen);
         assertTrue(labels.contains("screen.vellum.settings.slot_locking"));
+        assertTrue(labels.contains("screen.vellum.settings.slot_binding"));
         assertTrue(labels.contains("screen.vellum.settings.missing_enchants"));
+        assertTrue(labels.contains("screen.vellum.settings.enchantment_upgrades"));
         assertTrue(labels.contains("screen.vellum.settings.enchants_require_shift"));
         assertTrue(labels.contains("screen.vellum.settings.dungeons.arrow_stack_waypoints"));
         assertTrue(labels.contains("screen.vellum.settings.always_night"));
@@ -31,6 +33,7 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertTrue(labels.contains("screen.vellum.release.slayer"));
         assertTrue(labels.contains("screen.vellum.release.fiesta"));
         assertTrue(labels.contains("screen.vellum.release.burrow"));
+        assertTrue(labels.contains("screen.vellum.release.slot_unbind"));
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();

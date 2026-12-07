@@ -32,14 +32,14 @@ public final class SlotEdit {
 
     public void click(int slot, boolean unlink, SlotRules rules) {
         used = true;
-        if (unlink) {
+        if (!unlink && slot >= 0 && slot < 9 && source >= 0) {
+            rules.bind(source, slot);
+            source = -1;
+        } else if (unlink || rules.partner(slot) >= 0) {
             rules.unlink(slot);
             if (source == slot) source = -1;
         } else if (slot >= 9 && slot < 36) {
             source = slot;
-        } else if (slot >= 0 && slot < 9 && source >= 0) {
-            rules.bind(source, slot);
-            source = -1;
         }
     }
 }

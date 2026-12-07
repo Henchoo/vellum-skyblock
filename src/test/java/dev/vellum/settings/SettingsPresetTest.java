@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
@@ -105,6 +106,27 @@ class SettingsPresetTest {
     }
 
     @Test
+    void legacyCombinedSettingsCarryOverAndExplicitNewValuesWin(@TempDir Path directory) throws IOException {
+        Files.writeString(directory.resolve("chat.properties"), "slot_locking=1\nmissing_enchants=1\nslot_binding=0\n");
+        var profile = new Profile(directory);
+        assertEquals(0, profile.chat.get(ChatCopyOption.SLOT_BINDING));
+        assertEquals(1, profile.chat.get(ChatCopyOption.ENCHANTMENT_UPGRADES));
+
+        String code = profile.preset.copyCode();
+        String payload = new String(Base64.getUrlDecoder().decode(code.substring("VELLUM1:".length())),
+                StandardCharsets.UTF_8).replace("chat.SLOT_BINDING=0\n", "")
+                .replace("chat.ENCHANTMENT_UPGRADES=1\n", "");
+        profile.chat.set(ChatCopyOption.ENCHANTMENT_UPGRADES, 0);
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(1, profile.chat.get(ChatCopyOption.SLOT_BINDING));
+        assertEquals(1, profile.chat.get(ChatCopyOption.ENCHANTMENT_UPGRADES));
+
+        profile.preset.readCode(code).run();
+        assertEquals(0, profile.chat.get(ChatCopyOption.SLOT_BINDING));
+    }
+
+    @Test
     void rejectsInvalidCodesWithoutApplyingAnyChanges(@TempDir Path directory) {
         var profile = new Profile(directory);
         String original = profile.preset.copyCode();
@@ -129,7 +151,8 @@ class SettingsPresetTest {
         private Profile(Path directory) {
             scales = new ModelScales(directory.resolve("scales.properties"));
             items = new IntegerSettings<>(directory.resolve("items.properties"), HeldItemOption.class);
-            chat = new IntegerSettings<>(directory.resolve("chat.properties"), ChatCopyOption.class);
+            chat = new IntegerSettings<>(directory.resolve("chat.properties"),
+                    ChatCopyOption.class, ChatCopyOption.previousOptions());
             favorites = new SettingFavorites(directory.resolve("favorites.txt"));
             preset = new SettingsPreset(scales, items, chat, favorites);
         }

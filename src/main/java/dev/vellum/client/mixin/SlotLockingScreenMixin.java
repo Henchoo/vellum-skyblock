@@ -43,10 +43,12 @@ abstract class SlotLockingScreenMixin {
         boolean right = event.button() == InputConstants.MOUSE_BUTTON_RIGHT;
 
         if (SlotLockingClient.editing()) {
-            SlotLockingClient.editClick(inventory && (left || right) ? index : -1, right);
-        } else if (inventory && left && index >= 0 && menu.getCarried().isEmpty()
+            boolean binding = inventory && SlotLockingClient.bindingEnabled();
+            SlotLockingClient.editClick(binding && (left || right) ? index : -1, right);
+            if (!binding) return;
+        } else if (inventory && SlotLockingClient.bindingEnabled() && left && index >= 0 && menu.getCarried().isEmpty()
                 && VellumKeybind.SLOT_SWAP.held() && SlotLockingClient.rules().partner(index) >= 0) {
-            var swap = SlotLockingClient.rules().swap(index);
+            var swap = SlotLockingClient.rules().swap(index, SlotLockingClient.lockingEnabled());
             if (swap != null) {
                 for (Slot candidate : menu.slots) {
                     if (SlotLockingClient.index(client.player, candidate) == swap.inventory()) {
@@ -84,7 +86,7 @@ abstract class SlotLockingScreenMixin {
             graphics.outline(slot.x, slot.y, 16, 16, 0xFFFF6565);
         } else if (index == SlotLockingClient.selected()) {
             graphics.outline(slot.x, slot.y, 16, 16, 0xFFFFD271);
-        } else if ((Object) this instanceof InventoryScreen) {
+        } else if ((Object) this instanceof InventoryScreen && SlotLockingClient.bindingEnabled()) {
             int partner = SlotLockingClient.rules().partner(index);
             if (partner >= 0) graphics.outline(slot.x, slot.y, 16, 16, VELLUM_BIND_COLORS[Math.min(index, partner)]);
         }

@@ -79,6 +79,7 @@ final class SettingsPreset {
         Set<String> favoriteKeys = new TreeSet<>();
         Set<String> seen = new TreeSet<>();
         List<Runnable> changes = new ArrayList<>();
+        Map<String, Integer> imported = new LinkedHashMap<>();
         for (String entry : data.split("\n")) {
             int separator = entry.indexOf('=');
             if (separator < 0) {
@@ -103,6 +104,7 @@ final class SettingsPreset {
                 throw new IllegalArgumentException("Preset value out of range");
             }
             changes.add(() -> setting.write().accept(number));
+            imported.put(key, number);
         }
         if (seen.remove(LEGACY_DYNAMIC_CHAT) && seen.add(CHAT_TABS)) {
             changes.add(() -> settings.get(CHAT_TABS).write().accept(ChatCopyOption.TABS.defaultValue()));
@@ -113,6 +115,13 @@ final class SettingsPreset {
         if (dungeonKeys.stream().noneMatch(seen::contains)) seen.addAll(dungeonKeys);
         seen.add("chat.ALWAYS_NIGHT");
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
+        ChatCopyOption.previousOptions().forEach((option, previous) -> {
+            String key = "chat." + option.name();
+            Integer previousValue = imported.get("chat." + previous.name());
+            if (seen.add(key) && previousValue != null) {
+                changes.add(() -> settings.get(key).write().accept(previousValue));
+            }
+        });
         if (seen.size() != settings.size()) {
             throw new IllegalArgumentException("Preset settings do not match this Vellum version");
         }

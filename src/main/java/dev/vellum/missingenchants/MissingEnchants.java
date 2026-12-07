@@ -24,6 +24,8 @@ public final class MissingEnchants {
 
     public record Result(List<String> missing, List<String> upgrades) {}
 
+    public record ItemType(String name, int rarityLine) {}
+
     private final Map<String, List<String>> byType = new HashMap<>();
     private final List<Set<String>> conflicts;
     private final Map<String, Integer> levels = new HashMap<>();
@@ -40,14 +42,14 @@ public final class MissingEnchants {
         levels.put("the_one", 5);
     }
 
-    public String itemType(List<String> tooltip) {
+    public ItemType itemType(List<String> tooltip) {
         for (int line = tooltip.size() - 1; line > 0; line--) {
             var match = TYPE.matcher(tooltip.get(line));
             if (!match.find()) continue;
             String type = match.group(1).strip().replace(' ', '_');
-            if (byType.containsKey(type)) return type;
+            if (byType.containsKey(type)) return new ItemType(type, line);
         }
-        return "";
+        return null;
     }
 
     public Result inspect(String type, Map<String, Integer> applied) {

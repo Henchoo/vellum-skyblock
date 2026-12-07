@@ -50,8 +50,8 @@ public final class SlotLockingClient {
             });
             ScreenKeyboardEvents.allowKeyPress(screen).register((target, event) -> {
                 if (!enabled() || !key.matches(event) || target.getFocused() instanceof EditBox) return true;
-                if (!(target instanceof InventoryScreen)
-                        && index(client.player, ((ContainerScreenInvoker) target).vellum$hoveredSlot()) < 0) return true;
+                if (!(target instanceof InventoryScreen) && (!lockingEnabled()
+                        || index(client.player, ((ContainerScreenInvoker) target).vellum$hoveredSlot()) < 0)) return true;
                 gesture.press(System.nanoTime() / 1_000_000);
                 return false;
             });
@@ -63,6 +63,7 @@ public final class SlotLockingClient {
             });
             ScreenMouseEvents.allowMouseClick(screen).register((target, event) -> {
                 if (!enabled() || !key.matchesMouse(event)) return true;
+                if (!(target instanceof InventoryScreen) && !lockingEnabled()) return true;
                 var slot = ((ContainerScreenInvoker) target).vellum$getHoveredSlot(event.x(), event.y());
                 if (index(client.player, slot) < 0) return true;
                 gesture.press(System.nanoTime() / 1_000_000);
@@ -78,7 +79,15 @@ public final class SlotLockingClient {
     }
 
     public static boolean enabled() {
+        return lockingEnabled() || bindingEnabled();
+    }
+
+    public static boolean lockingEnabled() {
         return ChatCopyOption.SLOT_LOCKING.enabled();
+    }
+
+    public static boolean bindingEnabled() {
+        return ChatCopyOption.SLOT_BINDING.enabled();
     }
 
     public static boolean editing() {
@@ -86,11 +95,11 @@ public final class SlotLockingClient {
     }
 
     public static int selected() {
-        return editing() ? edit.source() : -1;
+        return bindingEnabled() && editing() ? edit.source() : -1;
     }
 
     private static void release(SlotEdit gesture, int index) {
-        if (gesture.release(System.nanoTime() / 1_000_000) && enabled() && index >= 0) {
+        if (gesture.release(System.nanoTime() / 1_000_000) && lockingEnabled() && index >= 0) {
             rules().toggleLock(index);
             save();
         }
@@ -127,11 +136,11 @@ public final class SlotLockingClient {
     }
 
     public static boolean locked(int slot) {
-        return slot >= 0 && enabled() && rules().locked(slot);
+        return slot >= 0 && lockingEnabled() && rules().locked(slot);
     }
 
     public static boolean blocksInput(Player player, int slotId, int button, ContainerInput input) {
-        return enabled() && blocksInput(player, slotId, button, input, rules()::locked);
+        return lockingEnabled() && blocksInput(player, slotId, button, input, rules()::locked);
     }
 
     static boolean blocksInput(Player player, int slotId, int button, ContainerInput input, IntPredicate locked) {

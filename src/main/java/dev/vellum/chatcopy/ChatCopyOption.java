@@ -2,6 +2,7 @@ package dev.vellum.chatcopy;
 
 import dev.vellum.client.VellumClient;
 import dev.vellum.settings.IntegerSettings;
+import java.util.Map;
 
 public enum ChatCopyOption implements IntegerSettings.Option {
     CTRL_CLICK_COPY, // Retain the persisted setting key for chat copying.
@@ -22,7 +23,9 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     ALWAYS_NIGHT,
     SLOT_LOCKING,
     MISSING_ENCHANTS,
-    ENCHANTS_REQUIRE_SHIFT;
+    ENCHANTS_REQUIRE_SHIFT,
+    SLOT_BINDING,
+    ENCHANTMENT_UPGRADES;
 
     private final int min;
     private final int max;
@@ -42,11 +45,15 @@ public enum ChatCopyOption implements IntegerSettings.Option {
         return VellumClient.chatCopySettings().get(this);
     }
 
+    public static Map<ChatCopyOption, ChatCopyOption> previousOptions() {
+        return Map.of(SLOT_BINDING, SLOT_LOCKING, ENCHANTMENT_UPGRADES, MISSING_ENCHANTS);
+    }
+
     public boolean enabled() {
         return value() == 1 && switch (this) {
             case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, TABS -> CHAT.value() == 1;
             case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
-            case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.value() == 1;
+            case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.enabled() || ENCHANTMENT_UPGRADES.enabled();
             default -> true;
         };
     }

@@ -31,8 +31,8 @@ class MiningFiestaTest {
         fiesta.observeSackAdditions("Added items:\n  +8 Glossy Gemstone (Mining Sack)", time, time - 61);
 
         var reloaded = new MiningFiesta(file);
-        String glossy = ChatChannel.ownPartyMessage("§9Party > §b[MVP+] Miner: !glossy", "Miner");
-        String minerals = ChatChannel.ownPartyMessage("Party > Miner: !minerals", "Miner");
+        String glossy = ChatChannel.partyMessage("§9Party > §b[MVP+] Friend: !glossy");
+        String minerals = ChatChannel.partyMessage("Party > Friend: !minerals");
         assertEquals("[vellum] glossy: 3", reloaded.reply(glossy, time));
         assertEquals("[vellum] minerals: 1003", reloaded.reply(minerals, time));
         assertEquals(new MiningFiesta.Summary(3, 1003), reloaded.summary(time));
@@ -55,16 +55,15 @@ class MiningFiestaTest {
     }
 
     @Test
-    void ignoresOtherPlayersOtherChannelsAndNonCommands() {
+    void ignoresOtherChannelsAndNonCommands() {
         var fiesta = new MiningFiesta(directory.resolve("fiesta.properties"));
         for (String message : new String[]{
-                "Party > OtherPlayer: !glossy",
                 "Guild > Miner: !minerals",
                 "Miner: !glossy",
                 "Party > Miner: !glossy now",
                 "Party > Miner: [vellum] glossy: 0"
         }) {
-            assertEquals("", fiesta.reply(ChatChannel.ownPartyMessage(message, "Miner"), ELECTION_CLOSE), message);
+            assertEquals("", fiesta.reply(ChatChannel.partyMessage(message), ELECTION_CLOSE), message);
         }
     }
 }

@@ -48,7 +48,7 @@ public final class MiningFiestaClient {
                 ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString())) return;
 
         String text = message.getString();
-        String command = ChatChannel.ownPartyMessage(text, client.getUser().getName());
+        String command = ChatChannel.partyMessage(text);
         boolean sackMessage = text.startsWith("[Sacks]");
         if (!sackMessage && !command.startsWith("!")) return;
 

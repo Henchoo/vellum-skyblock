@@ -7,8 +7,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SkyBlockLevelTest {
     @Test
-    void formatsTheReplyToTheLocalPlayersPartyCommand() {
-        assertTrue(SkyBlockLevel.requested("§9Party > §b[MVP+] Miner: !level", "Miner"));
+    void formatsTheLocalPlayersReplyToAnotherPartyMember() {
+        assertTrue(SkyBlockLevel.requested("Party > Friend: !level"));
+        assertTrue(SkyBlockLevel.requested("§9Party > §b[MVP+] Miner: !level"));
         var tab = List.of("Players (24)", "[571] [MVP+] Miner", " §aSB Level: §8[§4571§8] §b12%", "Bank: 100");
         var level = tab.stream().flatMap(line -> SkyBlockLevel.fromTabLine(line).stream()).findFirst().orElseThrow();
         assertEquals("[Vellum] Skyblock Level: 571 (12/100)", level.partyReply());
@@ -19,10 +20,10 @@ class SkyBlockLevelTest {
     }
 
     @Test
-    void ignoresOtherSendersChannelsAndUnavailableProgress() {
-        assertFalse(SkyBlockLevel.requested("Party > Friend: !level", "Miner"));
-        assertFalse(SkyBlockLevel.requested("Guild > Miner: !level", "Miner"));
-        assertFalse(SkyBlockLevel.requested("Party > Miner: !level now", "Miner"));
+    void ignoresOtherChannelsAndUnavailableProgress() {
+        assertFalse(SkyBlockLevel.requested("Guild > Miner: !level"));
+        assertFalse(SkyBlockLevel.requested("Party > Miner: !level now"));
+        assertFalse(SkyBlockLevel.requested("Party > Miner: [Vellum] Skyblock Level: 571 (12/100)"));
         assertTrue(SkyBlockLevel.fromTabLine("[571] [MVP+] Miner").isEmpty());
         assertTrue(SkyBlockLevel.fromTabLine("SB Level: [571]").isEmpty());
         assertTrue(SkyBlockLevel.fromTabLine("SB Level: [571] 100%").isEmpty());

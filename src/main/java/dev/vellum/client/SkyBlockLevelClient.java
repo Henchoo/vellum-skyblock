@@ -17,7 +17,7 @@ public final class SkyBlockLevelClient {
 
     public static void observeChat(String message) {
         var client = Minecraft.getInstance();
-        if (!SkyBlockLevel.requested(message, client.getUser().getName())) return;
+        if (!SkyBlockLevel.requested(message)) return;
 
         var connection = client.getConnection();
         var server = connection == null ? null : connection.getServerData();

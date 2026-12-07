@@ -13,7 +13,7 @@ public enum ChatChannel {
     private static final Pattern USERNAME = Pattern.compile(PLAYER);
     private static final String SENDER_DECORATION = "(?:\\[[^\\]\\r\\n]+]|[\\p{S}\\p{Co}\\p{M}\\p{Cf}]+) +";
     private static final Pattern MESSAGE_HEADER = Pattern.compile(
-            "(Party > |Guild > |From |To )(?:" + SENDER_DECORATION + ")*(?<sender>" + PLAYER + ")"
+            "(Party > |Guild > |From |To )(?:" + SENDER_DECORATION + ")*" + PLAYER
                     + "(?: +\\[[^\\]\\r\\n]+])*: ");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
 
@@ -49,11 +49,10 @@ public enum ChatChannel {
         return this == PRIVATE ? command + recipient + " " : command;
     }
 
-    public static String ownPartyMessage(String message, String username) {
+    public static String partyMessage(String message) {
         String plainMessage = plain(message);
         var header = MESSAGE_HEADER.matcher(plainMessage);
-        if (!header.lookingAt() || !header.group(1).equals("Party > ")
-                || !header.group("sender").equalsIgnoreCase(username)) return "";
+        if (!header.lookingAt() || !header.group(1).equals("Party > ")) return "";
         return plainMessage.substring(header.end());
     }
 

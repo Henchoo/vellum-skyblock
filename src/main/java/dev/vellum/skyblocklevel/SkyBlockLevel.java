@@ -9,8 +9,8 @@ public record SkyBlockLevel(int level, int xp) {
     private static final Pattern WIDGET = Pattern.compile(
             "SB Level: \\[(\\d{1,9})]\\s+(\\d{1,2})(?!\\d)");
 
-    public static boolean requested(String chat, String username) {
-        return ChatChannel.ownPartyMessage(chat, username).strip().equalsIgnoreCase("!level");
+    public static boolean requested(String chat) {
+        return ChatChannel.partyMessage(chat).strip().equalsIgnoreCase("!level");
     }
 
     public static Optional<SkyBlockLevel> fromTabLine(String line) {

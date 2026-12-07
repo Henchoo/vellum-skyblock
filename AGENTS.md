@@ -2,6 +2,9 @@
 
 - When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root to build and replace the installed Vellum JAR in Prism Launcher's 26.3 instance.
 - Run `./dev.ps1 harness` from the project root after changes. It runs the Gradle checks and packages the mod without starting Minecraft.
+- Before running the harness, decide whether this build is for local use or for sharing. Keep the version for local checks and `/replacejar`. Treat a request to put a JAR in Downloads for sharing as a release.
+- For a shared build with changes since the last shared JAR, choose the bump without asking the user to pick a number. Bump the patch version for fixes only, or bump the minor version and reset the patch to zero for new player-facing features, commands, or controls. If resending the same JAR, keep its version.
+- For a version bump, update `mod_version` in `gradle.properties` and `CURRENT_RELEASE` in `src/main/java/dev/vellum/settings/ReleaseFeatures.java` together. Refresh the New Features entries for the release, then run the harness before copying the versioned JAR to Downloads.
 - Use `./dev.ps1 test` for a quick test run. Inspect failures in `build/test-results/test/` and rerun the harness after fixing them.
 - Keep gameplay rules and parsing testable with local inputs. Use representative chat lines, scoreboard snapshots, or event data when the feature needs them.
 - Launch Minecraft or connect to Hypixel only if the user asks for an in-game verification.

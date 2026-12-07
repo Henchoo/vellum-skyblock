@@ -34,6 +34,7 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertTrue(labels.contains("screen.vellum.release.fiesta"));
         assertTrue(labels.contains("screen.vellum.release.burrow"));
         assertTrue(labels.contains("screen.vellum.release.slot_unbind"));
+        assertTrue(labels.contains("screen.vellum.release.skyblock_level"));
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();

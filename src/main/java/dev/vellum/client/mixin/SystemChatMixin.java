@@ -2,6 +2,7 @@ package dev.vellum.client.mixin;
 
 import dev.vellum.client.BurrowClient;
 import dev.vellum.client.MiningFiestaClient;
+import dev.vellum.client.SkyBlockLevelClient;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +16,11 @@ abstract class SystemChatMixin {
     @Inject(method = "handleSystemChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/chat/ChatListener;handleSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"))
     private void vellum$observeSystemChat(ClientboundSystemChatPacket packet, CallbackInfo ci) {
-        BurrowClient.observeChat(packet.content().getString());
-        if (!packet.overlay()) MiningFiestaClient.observeChat(packet.content());
+        String text = packet.content().getString();
+        BurrowClient.observeChat(text);
+        if (!packet.overlay()) {
+            MiningFiestaClient.observeChat(packet.content());
+            SkyBlockLevelClient.observeChat(text);
+        }
     }
 }

@@ -13,7 +13,8 @@ final class ReleaseFeatures {
             ChatCopyOption.SEARCH, ChatCopyOption.TABS, ChatCopyOption.CTRL_CLICK_COPY, ChatCopyOption.CLOCK_TIME);
     private static final List<String> HIGHLIGHTS = List.of(
             "screen.vellum.release.keybinds", "screen.vellum.release.slayer",
-            "screen.vellum.release.fiesta", "screen.vellum.release.burrow", "screen.vellum.release.slot_unbind");
+            "screen.vellum.release.fiesta", "screen.vellum.release.burrow", "screen.vellum.release.slot_unbind",
+            "screen.vellum.release.skyblock_level");
 
     private ReleaseFeatures() {}
 

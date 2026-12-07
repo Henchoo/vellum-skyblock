@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 final class SkyBlockCatalogSource {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkyBlockCatalogSource.class);
@@ -22,20 +23,30 @@ final class SkyBlockCatalogSource {
     private SkyBlockCatalogSource() {}
 
     static CompletableFuture<SkyBlockCatalog> fetch() {
-        return Download.RESULT;
+        return Download.current;
     }
 
     private static final class Download {
-        static final CompletableFuture<SkyBlockCatalog> RESULT = CompletableFuture.supplyAsync(() -> {
+        static volatile CompletableFuture<SkyBlockCatalog> current = downloadAsync().exceptionally(failed -> {
+            LOGGER.warn("Could not load the SkyBlock item catalog from NEU", failed);
+            return new SkyBlockCatalog(Map.of(), Map.of(), List.of(), Map.of());
+        });
+    }
+
+    static void install(SkyBlockCatalog catalog) {
+        Download.current = CompletableFuture.completedFuture(catalog);
+    }
+
+    static CompletableFuture<SkyBlockCatalog> downloadAsync() {
+        return CompletableFuture.supplyAsync(() -> {
             try {
                 return download();
-            } catch (IOException | RuntimeException failed) {
-                LOGGER.warn("Could not load the SkyBlock item catalog from NEU", failed);
+            } catch (IOException failed) {
+                throw new CompletionException(failed);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
-                LOGGER.warn("SkyBlock catalog download interrupted", interrupted);
+                throw new CompletionException(interrupted);
             }
-            return new SkyBlockCatalog(Map.of(), Map.of(), List.of(), Map.of());
         }, Thread.ofVirtual().name("Vellum SkyBlock catalog")::start);
     }
 

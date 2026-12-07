@@ -41,7 +41,6 @@ import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 public final class SkyBlockReiPlugin implements REIClientPlugin {
     private static final CategoryIdentifier<RecipeDisplay> CRAFTING = CategoryIdentifier.of("vellum", "crafting");
@@ -60,7 +59,9 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
     static final DisplaySerializer<RecipeDisplay> RECIPE_SERIALIZER =
             DisplaySerializer.of(RECIPE_CODEC, ByteBufCodecs.fromCodecWithRegistries(RECIPE_CODEC.codec()));
 
-    private final CompletableFuture<SkyBlockCatalog> catalog = SkyBlockCatalogSource.fetch();
+    public SkyBlockReiPlugin() {
+        SkyBlockCatalogSource.fetch();
+    }
 
     @Override
     public void registerScreens(ScreenRegistry registry) {
@@ -76,7 +77,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
                     var slot = container.vellum$getHoveredSlot(mouse.x, mouse.y);
                     if (slot != null && slot.hasItem()) {
                         var id = SkyBlockItemIcons.customItemId(slot.getItem());
-                        if (id.isPresent() && catalog.join().items().containsKey(id.get())) {
+                        if (id.isPresent() && SkyBlockEntry.catalog().items().containsKey(id.get())) {
                             return CompoundEventResult.interruptTrue(SkyBlockEntry.of(
                                     new SkyBlockCatalog.Ingredient(id.get(), 1)));
                         }
@@ -89,7 +90,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerEntries(EntryRegistry registry) {
-        registry.addEntries(catalog.join().items().keySet().stream()
+        registry.addEntries(SkyBlockEntry.catalog().items().keySet().stream()
                 .map(id -> SkyBlockEntry.of(new SkyBlockCatalog.Ingredient(id, 1))).toList());
     }
 
@@ -100,7 +101,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
         if (config.get(Option.COLLAPSE_ITEM_FAMILIES) == 0) {
             return;
         }
-        SkyBlockCatalog catalog = this.catalog.join();
+        SkyBlockCatalog catalog = SkyBlockEntry.catalog();
         catalog.families().forEach((parent, children) -> {
             var item = catalog.items().get(parent);
             if (item == null) {
@@ -139,7 +140,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerDisplays(DisplayRegistry registry) {
-        SkyBlockCatalog catalog = this.catalog.join();
+        SkyBlockCatalog catalog = SkyBlockEntry.catalog();
         for (var recipe : catalog.recipes()) {
             registry.add(new RecipeDisplay(recipe));
         }
@@ -147,7 +148,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerTransferHandlers(TransferHandlerRegistry registry) {
-        var craftable = catalog.join().recipes().stream().filter(recipe -> recipe.kind() == Kind.CRAFTING)
+        var craftable = SkyBlockEntry.catalog().recipes().stream().filter(recipe -> recipe.kind() == Kind.CRAFTING)
                 .map(recipe -> recipe.output().id()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         registry.register(context -> {
             if (!(context.getDisplay() instanceof RecipeDisplay display)) {
@@ -166,7 +167,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
                     && (VellumKeybind.CRAFTING_GUIDE.mapping().isDefault()
                             ? context.isStackedCrafting() : VellumKeybind.CRAFTING_GUIDE.held())) {
                 if (context.isActuallyCrafting()) {
-                    SkyBlockCraftingGuide.show(screen, catalog.join(), display.recipe.ingredients());
+                    SkyBlockCraftingGuide.show(screen, SkyBlockEntry.catalog(), display.recipe.ingredients());
                 }
                 return TransferHandler.Result.createSuccessful().blocksFurtherHandling()
                         .tooltip(Component.literal("Show crafting guide"));

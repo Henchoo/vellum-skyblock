@@ -35,6 +35,10 @@ public final class SkyBlockItemIcons {
 
     private SkyBlockItemIcons() {}
 
+    static void clearCache() {
+        ICONS.clear();
+    }
+
     public static ItemStack icon(SkyBlockCatalog catalog, SkyBlockCatalog.Ingredient ingredient) {
         if (ingredient.id().equals("SKYBLOCK_COIN") && !catalog.items().containsKey(ingredient.id())) {
             var coins = new ItemStack(Items.GOLD_NUGGET);

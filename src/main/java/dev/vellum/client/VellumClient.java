@@ -89,6 +89,7 @@ public final class VellumClient implements ClientModInitializer {
             MiningFiestaClient.show(context.getSource());
             return Command.SINGLE_SUCCESS;
         }));
+        root.then(ClientCommands.literal("reloadrei").executes(context -> ReiReloadClient.reload(context.getSource())));
         SlayerClient.registerCommands(root);
         var vellum = dispatcher.register(root);
         dispatcher.register(ClientCommands.literal("vel").executes(vellum.getCommand()).redirect(vellum));

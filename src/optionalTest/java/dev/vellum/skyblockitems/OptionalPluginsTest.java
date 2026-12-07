@@ -11,11 +11,18 @@ import me.shedaniel.rei.api.common.display.DisplaySerializerRegistry;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.entry.type.EntryTypeRegistry;
 import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
+import me.shedaniel.rei.impl.client.registry.display.DisplayRegistryImpl;
+import me.shedaniel.rei.impl.common.plugins.ReloadManagerImpl;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -78,5 +85,44 @@ class OptionalPluginsTest extends HeadlessScreenTest {
         return FabricLoader.getInstance().getEntrypointContainers(key, type).stream()
                 .filter(container -> container.getProvider().getMetadata().getId().equals("vellum"))
                 .findFirst().orElseThrow().getEntrypoint();
+    }
+
+    @Test
+    void reiReloadKeepsCurrentDataOnFailureAndCanBeRetried() throws Exception {
+        Class.forName(RoughlyEnoughItemsCore.class.getName());
+        var failed = new CompletableFuture<SkyBlockCatalog>();
+        var retry = new CompletableFuture<SkyBlockCatalog>();
+        var refreshed = new SkyBlockCatalog(Map.of(), Map.of(), List.of(), Map.of());
+        var feedback = new ArrayList<Component>();
+        var errors = new ArrayList<Component>();
+        var serverRecipes = List.of(mock(RecipeDisplayEntry.class));
+        var displays = mock(DisplayRegistryImpl.class);
+        try (var source = mockStatic(SkyBlockCatalogSource.class);
+             var displayRegistry = mockStatic(DisplayRegistry.class);
+             var reload = mockStatic(ReloadManagerImpl.class)) {
+            source.when(SkyBlockCatalogSource::downloadAsync).thenReturn(failed, retry);
+            displayRegistry.when(DisplayRegistry::getInstance).thenReturn(displays);
+            assertTrue(SkyBlockReiReload.start(Runnable::run, () -> true, () -> serverRecipes, feedback::add, errors::add));
+            assertFalse(SkyBlockReiReload.start(Runnable::run, () -> true, () -> serverRecipes, feedback::add, errors::add));
+            failed.completeExceptionally(new IOException("offline"));
+            source.verify(() -> SkyBlockCatalogSource.install(any()), never());
+            reload.verify(() -> ReloadManagerImpl.reloadPlugins(any(), any()), never());
+            verifyNoInteractions(displays);
+            assertEquals(List.of(Component.translatable("command.vellum.reloadrei.busy"),
+                    Component.translatable("command.vellum.reloadrei.failed")), errors);
+
+            assertTrue(SkyBlockReiReload.start(Runnable::run, () -> true, () -> serverRecipes, feedback::add, errors::add));
+            reload.when(() -> ReloadManagerImpl.reloadPlugins(isNull(), any())).thenAnswer(call -> {
+                source.verify(() -> SkyBlockCatalogSource.install(refreshed));
+                var job = ArgumentCaptor.forClass(Runnable.class);
+                verify(displays).addJob(job.capture());
+                job.getValue().run();
+                return null;
+            });
+            retry.complete(refreshed);
+            reload.verify(() -> ReloadManagerImpl.reloadPlugins(isNull(), any()));
+            verify(displays).addRecipes(serverRecipes);
+            assertEquals(Component.translatable("command.vellum.reloadrei.started"), feedback.getLast());
+        }
     }
 }

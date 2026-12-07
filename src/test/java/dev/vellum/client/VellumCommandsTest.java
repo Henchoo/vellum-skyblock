@@ -16,17 +16,26 @@ import static org.mockito.Mockito.*;
 
 class VellumCommandsTest {
     @Test
-    void bothRootsSuggestThreeCommandsAndOnlySlayerSuggestsBossNames() {
+    void bothRootsSuggestCommandsAndOnlySlayerSuggestsBossNames() {
         var dispatcher = new CommandDispatcher<FabricClientCommandSource>();
         VellumClient.registerCommands(dispatcher);
         var source = mock(FabricClientCommandSource.class);
         for (String root : List.of("vel", "vellum")) {
-            assertEquals(List.of("burrow", "fiesta", "slayer"), suggestions(dispatcher, source, root + " "));
+            assertEquals(List.of("burrow", "fiesta", "reloadrei", "slayer"), suggestions(dispatcher, source, root + " "));
             assertEquals(List.of("blaze", "enderman", "spider", "vampire", "wolf", "zombie"),
                     suggestions(dispatcher, source, root + " slayer "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test dragon", source));
         }
+    }
+
+    @Test
+    void reloadReiReportsMissingOptionalMod() throws Exception {
+        var dispatcher = new CommandDispatcher<FabricClientCommandSource>();
+        VellumClient.registerCommands(dispatcher);
+        var source = mock(FabricClientCommandSource.class);
+        assertEquals(0, dispatcher.execute("vellum reloadrei", source));
+        verify(source).sendError(Component.translatable("command.vellum.reloadrei.missing"));
     }
 
     @Test

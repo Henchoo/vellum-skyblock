@@ -37,27 +37,20 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         click(screen, button(screen, "screen.vellum.settings.new_features"));
 
         var labels = labels(screen);
-        assertTrue(labels.contains("screen.vellum.settings.slot_locking"));
-        assertTrue(labels.contains("screen.vellum.settings.slot_binding"));
-        assertTrue(labels.contains("screen.vellum.settings.missing_enchants"));
-        assertTrue(labels.contains("screen.vellum.settings.enchantment_upgrades"));
-        assertTrue(labels.contains("screen.vellum.settings.enchants_require_shift"));
-        assertTrue(labels.contains("screen.vellum.settings.dungeons.arrow_stack_waypoints"));
-        assertTrue(labels.contains("screen.vellum.settings.always_night"));
+        assertTrue(labels.contains("screen.vellum.chat.copy_single_line"));
+        assertFalse(labels.contains("screen.vellum.settings.slot_locking"));
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
-        assertTrue(labels.contains("screen.vellum.release.keybinds"));
-        assertTrue(labels.contains("screen.vellum.release.slayer"));
         assertTrue(labels.contains("screen.vellum.release.fiesta"));
-        assertTrue(labels.contains("screen.vellum.release.burrow"));
-        assertTrue(labels.contains("screen.vellum.release.slot_unbind"));
         assertTrue(labels.contains("screen.vellum.release.skyblock_level"));
+        assertTrue(labels.contains("screen.vellum.release.mob_tracker"));
+        assertFalse(labels.contains("screen.vellum.release.reloadrei"));
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();
         search.setValue("fiesta");
         assertTrue(labels(screen).contains("screen.vellum.release.fiesta"));
-        assertFalse(labels(screen).contains("screen.vellum.release.slayer"));
+        assertFalse(labels(screen).contains("screen.vellum.release.mob_tracker"));
         assertFalse(labels(screen).contains("screen.vellum.settings.no_results"));
 
         click(screen, button(screen, "screen.vellum.settings.all_settings"));

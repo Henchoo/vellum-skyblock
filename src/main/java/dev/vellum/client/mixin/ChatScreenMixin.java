@@ -81,7 +81,7 @@ abstract class ChatScreenMixin extends Screen {
         var line = ChatMessageHitTest.findLine(client.gui.hud.getChat(), event.x(), event.y());
         if (line != null) {
             boolean singleLine = ChatCopyOption.COPY_SINGLE_LINE.enabled();
-            boolean includeTimestamp = doubleClick && vellum$sameCopyTarget(line, previous, singleLine);
+            boolean includeTimestamp = doubleClick && ChatMessageHitTest.sameCopyTarget(line, previous, singleLine);
             if (!includeTimestamp) {
                 vellum$previousCopyClick = line;
             }
@@ -105,7 +105,7 @@ abstract class ChatScreenMixin extends Screen {
         if (hovered == null) return;
         long now = System.nanoTime();
         boolean singleLine = ChatCopyOption.COPY_SINGLE_LINE.enabled();
-        boolean includeTimestamp = vellum$sameCopyTarget(hovered, vellum$previousCopyKeyLine, singleLine)
+        boolean includeTimestamp = ChatMessageHitTest.sameCopyTarget(hovered, vellum$previousCopyKeyLine, singleLine)
                 && now - vellum$previousCopyKeyTime <= 250_000_000L;
         vellum$previousCopyKeyLine = includeTimestamp ? null : hovered;
         vellum$previousCopyKeyTime = now;
@@ -137,11 +137,6 @@ abstract class ChatScreenMixin extends Screen {
         vellum$previousCopyClick = null;
         vellum$previousCopyKeyLine = null;
         vellum$copyKeyHeld = false;
-    }
-
-    @Unique
-    private static boolean vellum$sameCopyTarget(GuiMessage.Line line, GuiMessage.Line previous, boolean singleLine) {
-        return singleLine ? line == previous : previous != null && line.parent() == previous.parent();
     }
 
     @Unique

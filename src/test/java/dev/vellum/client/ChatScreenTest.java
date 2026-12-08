@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.vellum.chat.ChatTimestamp;
 import dev.vellum.chat.ChatTools;
 import dev.vellum.chatcopy.ChatCopyOption;
+import dev.vellum.chatcopy.ChatMessageHitTest;
 import dev.vellum.chatcopy.ChatRenderPosition;
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.client.mixin.ChatComponentAccessor;
@@ -72,10 +73,18 @@ class ChatScreenTest extends HeadlessScreenTest {
             ChatTimestamp.remember(friends, Instant.now());
             var friendRows = renderedRows(friends, 40);
             when(access.vellum$getTrimmedMessages()).thenReturn(friendRows);
+            var hovered = ChatMessageHitTest.findLine(chat, 10, 89);
+            assertSame(friendRows.get(1), hovered);
+            assertEquals(friendRows, friendRows.stream().filter(row ->
+                    ChatMessageHitTest.sameCopyTarget(row, hovered, ChatCopyOption.COPY_SINGLE_LINE.enabled())).toList());
             assertTrue(screen.mouseClicked(mouse(10, 89, InputConstants.MOUSE_BUTTON_RIGHT), false));
             verify(client.keyboardHandler).setClipboard("Friends\nAlice\nBob");
 
             settings.set(ChatCopyOption.COPY_SINGLE_LINE, 1);
+            assertEquals(List.of(hovered), friendRows.stream().filter(row ->
+                    ChatMessageHitTest.sameCopyTarget(row, hovered, ChatCopyOption.COPY_SINGLE_LINE.enabled())).toList());
+            var offChat = ChatMessageHitTest.findLine(chat, 250, 89);
+            assertTrue(friendRows.stream().noneMatch(row -> ChatMessageHitTest.sameCopyTarget(row, offChat, true)));
             assertTrue(screen.mouseClicked(mouse(10, 89, InputConstants.MOUSE_BUTTON_RIGHT), false));
             verify(client.keyboardHandler).setClipboard("Alice");
             assertTrue(screen.mouseClicked(mouse(10, 98, InputConstants.MOUSE_BUTTON_RIGHT), true));

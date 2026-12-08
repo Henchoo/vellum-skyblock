@@ -93,9 +93,9 @@ abstract class ChatComponentMixin implements ChatRenderPosition {
         }
 
         var window = client.getWindow();
-        GuiMessage hovered = ChatMessageHitTest.find(chat,
+        GuiMessage.Line hovered = ChatMessageHitTest.findLine(chat,
                 client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window));
-        // Wrapped lines share the same parent, so all visible rows of the message get the same tint.
-        return hovered == line.parent() ? 0xC0365678 : background;
+        return ChatMessageHitTest.sameCopyTarget(line, hovered, ChatCopyOption.COPY_SINGLE_LINE.enabled())
+                ? 0xC0365678 : background;
     }
 }

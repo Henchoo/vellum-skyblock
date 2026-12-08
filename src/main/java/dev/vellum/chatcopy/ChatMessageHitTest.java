@@ -11,6 +11,10 @@ public final class ChatMessageHitTest {
     private ChatMessageHitTest() {
     }
 
+    public static boolean sameCopyTarget(GuiMessage.Line line, GuiMessage.Line target, boolean singleLine) {
+        return target != null && (singleLine ? line == target : line.parent() == target.parent());
+    }
+
     public static GuiMessage find(ChatComponent chat, double mouseX, double mouseY) {
         var line = findLine(chat, mouseX, mouseY);
         return line == null ? null : line.parent();

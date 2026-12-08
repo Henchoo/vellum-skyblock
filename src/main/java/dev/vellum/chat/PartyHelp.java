@@ -7,7 +7,7 @@ public final class PartyHelp {
 
     public static String reply(String message) {
         if (!ChatChannel.partyMessage(message).strip().equalsIgnoreCase("!vhelp")) return "";
-        return "[Vellum] !vhelp (help), !level (SkyBlock level), !glossy, !mineral / !minerals, "
-                + "and !<Slayer drop> (e.g. !warden, !heart, !core).";
+        return "[Vellum] Available party commands: !vhelp, !level, !glossy, !mineral, !minerals, "
+                + "!<Slayer drop> (!warden, !heart, !core, !overflux).";
     }
 }

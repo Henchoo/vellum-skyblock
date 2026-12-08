@@ -1,7 +1,7 @@
 {
   "screen.vellum.release.slayer_drop_commands": "Ask for any Slayer boss drop count in party chat, such as !revflesh, !heart or !core.",
   "screen.vellum.release.packmaster_soul": "The Sven Slayer recap now tracks Tier V Packmaster Soul fights.",
-  "screen.vellum.release.party_help": "Type !vhelp in party chat to see Vellum's party commands.",
+  "screen.vellum.release.party_help": "Type !vhelp in party chat for a compact list of Vellum commands and Slayer drop examples.",
   "command.vellum.slayer.pick": "Choose a Slayer recap",
   "command.vellum.slayer.unknown": "Unknown Slayer type: %s. Run /vel slayer to choose one.",
   "key.category.vellum.vellum": "Vellum",

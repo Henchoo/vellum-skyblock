@@ -31,6 +31,22 @@ class SlayerDropsTest {
     }
 
     @Test
+    void resolvesShortAliasesWithoutGuessingAmbiguousDrops() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        assertTrue(drops.observeChat("CRAZY RARE DROP! (Warden Heart)", 3));
+        assertEquals("[Vellum] Warden Heart: 1", drops.partyReply("Party > Player: !heart"));
+        assertEquals("[Vellum] Warden Heart: 1", drops.partyReply("Party > Player: !WARDEN"));
+        assertEquals("[Vellum] Warden Heart: 1", drops.partyReply("Party > Player: !wh"));
+        assertEquals("[Vellum] Plasma Nucleus: 0", drops.partyReply("Party > Player: !plasma"));
+        assertEquals("[Vellum] Judgement Core: 0", drops.partyReply("Party > Player: !judge"));
+        assertNull(drops.partyReply("Party > Player: !shard"));
+        assertNull(drops.partyReply("Party > Player: !level"));
+        assertFalse(drops.observeChat("RARE DROP! (Heart)", 4));
+    }
+
+    @Test
     void onlyCountsEligibleItemsNearAnObservedSlayerKill() {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         assertFalse(drops.observeChat("RARE DROP! (Summoning Eye)", 0));

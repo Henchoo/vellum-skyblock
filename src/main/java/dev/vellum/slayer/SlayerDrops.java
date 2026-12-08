@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
@@ -122,6 +123,7 @@ public final class SlayerDrops {
             "(?:Enchanted Book(?: Bundle)?\\s*\\((.+)\\)|Enchanted Book(?: Bundle)?: (.+))");
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,5})x\\s+(.+)");
     private static final Map<String, String> NAMES = new HashMap<>();
+    private static final Map<String, String> REQUEST_ALIASES;
 
     static {
         DROPS.values().forEach(names -> names.forEach(name -> NAMES.put(key(name), name)));
@@ -134,6 +136,32 @@ public final class SlayerDrops {
         NAMES.put("grizzlybait", "Grizzly Salmon");
         NAMES.put("shardoftheshredded", "Shredded Sinew");
         NAMES.put("enderartifactupgrader", "Exceedingly Rare Ender Artifact Upgrade");
+        REQUEST_ALIASES = buildRequestAliases();
+    }
+
+    private static Map<String, String> buildRequestAliases() {
+        var aliases = new HashMap<String, String>();
+        var ambiguous = new HashSet<String>();
+        for (String name : new HashSet<>(NAMES.values())) {
+            var initials = new StringBuilder();
+            for (String word : name.split("[ -]+")) {
+                String normalized = key(word);
+                initials.append(normalized.charAt(0));
+                for (int length = 4; length <= normalized.length(); length++) {
+                    addAlias(aliases, ambiguous, normalized.substring(0, length), name);
+                }
+            }
+            if (initials.length() > 1) addAlias(aliases, ambiguous, initials.toString(), name);
+        }
+        ambiguous.forEach(aliases::remove);
+        aliases.putAll(NAMES);
+        aliases.put("heart", "Warden Heart");
+        return Map.copyOf(aliases);
+    }
+
+    private static void addAlias(Map<String, String> aliases, Set<String> ambiguous, String alias, String name) {
+        String previous = aliases.putIfAbsent(alias, name);
+        if (previous != null && !previous.equals(name)) ambiguous.add(alias);
     }
 
     private final Path file;
@@ -160,7 +188,7 @@ public final class SlayerDrops {
     public String partyReply(String message) {
         String request = ChatChannel.partyMessage(message).strip();
         if (!request.startsWith("!")) return null;
-        String name = NAMES.get(key(request.substring(1)));
+        String name = REQUEST_ALIASES.get(key(request.substring(1)));
         return name == null ? null : "[Vellum] " + name + ": " + count(name);
     }
 

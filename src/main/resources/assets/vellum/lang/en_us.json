@@ -1,4 +1,5 @@
 {
+  "screen.vellum.release.slayer_drop_commands": "Ask for your rare Slayer drop counts in party chat, for example !wardenheart or !judgementcore.",
   "command.vellum.slayer.pick": "Choose a Slayer recap",
   "command.vellum.slayer.unknown": "Unknown Slayer type: %s. Run /vel slayer to choose one.",
   "key.category.vellum.vellum": "Vellum",

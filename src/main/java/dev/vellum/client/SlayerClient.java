@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.vellum.slayer.SlayerRecap;
+import dev.vellum.slayer.SlayerDrops;
 import dev.vellum.chattabs.ChatChannel;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -31,6 +32,7 @@ public final class SlayerClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(SlayerClient.class);
     private static final EnumMap<SlayerRecap.Type, SlayerRecap> recaps = new EnumMap<>(SlayerRecap.Type.class);
     private static UUID account;
+    private static SlayerDrops drops;
     private static ClientPacketListener connection;
     private static ClientLevel level;
 
@@ -98,6 +100,26 @@ public final class SlayerClient {
         }
     }
 
+    public static void observeDropChat(String message) {
+        var client = Minecraft.getInstance();
+        var current = client.getConnection();
+        var server = current == null ? null : current.getServerData();
+        if (server == null) return;
+        var sidebar = SkyBlockChatTabs.sidebar(client);
+        if (sidebar == null || !ChatChannel.isSkyBlock(ServerAddress.parseString(server.ip).getHost(),
+                sidebar.getDisplayName().getString())) return;
+        updateSession(client);
+        if (drops.observeChat(message, now())) {
+            try {
+                drops.save();
+            } catch (IOException exception) {
+                LOGGER.warn("Could not save Slayer drop counts", exception);
+            }
+        }
+        String reply = drops.partyReply(message);
+        if (reply != null) current.sendCommand("pchat " + reply);
+    }
+
     static void show(FabricClientCommandSource source, SlayerRecap.Type type) {
         updateSession(source.getClient());
         SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
@@ -113,6 +135,13 @@ public final class SlayerClient {
         if (!currentAccount.equals(account)) {
             recaps.values().forEach(SlayerClient::save);
             account = currentAccount;
+            drops = new SlayerDrops(FabricLoader.getInstance().getConfigDir()
+                    .resolve("vellum-slayer-drops-" + account + ".properties"));
+            try {
+                drops.load();
+            } catch (IOException | IllegalArgumentException exception) {
+                LOGGER.warn("Could not load Slayer drop counts", exception);
+            }
             for (var type : SlayerRecap.Type.values()) {
                 var file = FabricLoader.getInstance().getConfigDir()
                         .resolve("vellum-" + type.command() + "-" + account + ".properties");
@@ -129,10 +158,12 @@ public final class SlayerClient {
             recaps.values().forEach(SlayerClient::save);
             connection = client.getConnection();
             recaps.values().forEach(SlayerRecap::resetSession);
+            drops.resetQuest();
         }
         if (level != client.level) {
             level = client.level;
             recaps.values().forEach(SlayerRecap::resetQuest);
+            drops.resetQuest();
         }
     }
 

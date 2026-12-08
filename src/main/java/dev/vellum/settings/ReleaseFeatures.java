@@ -11,7 +11,7 @@ final class ReleaseFeatures {
             "screen.vellum.release.fiesta", "screen.vellum.release.skyblock_level", "screen.vellum.release.sven",
             "screen.vellum.release.mob_previews", "screen.vellum.release.forge_layout",
             "screen.vellum.release.mob_tracker", "screen.vellum.release.mob_drop_tables",
-            "screen.vellum.release.mob_preview_recovery");
+            "screen.vellum.release.mob_preview_recovery", "screen.vellum.release.slayer_drop_commands");
 
     private ReleaseFeatures() {}
 

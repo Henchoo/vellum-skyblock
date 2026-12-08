@@ -37,7 +37,7 @@ public final class SlayerRecap {
             return label.toLowerCase(Locale.ROOT);
         }
 
-        private int spawnTier(String line) {
+        int spawnTier(String line) {
             if (this == WOLF && line.equals("SLAYER BOSS! The ☠ Packmaster Soul spawned!")) {
                 return TIERS.indexOf("V");
             }

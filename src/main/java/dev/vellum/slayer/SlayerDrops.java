@@ -186,6 +186,7 @@ public final class SlayerDrops {
         }
         ambiguous.forEach(aliases::remove);
         aliases.putAll(NAMES);
+        aliases.remove("core"); // Leave this shorthand to SBO in party chat.
         aliases.put("heart", "Warden Heart");
         return Map.copyOf(aliases);
     }

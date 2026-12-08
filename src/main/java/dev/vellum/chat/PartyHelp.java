@@ -8,6 +8,6 @@ public final class PartyHelp {
     public static String reply(String message) {
         if (!ChatChannel.partyMessage(message).strip().equalsIgnoreCase("!vhelp")) return "";
         return "[Vellum] Available party commands: !vhelp, !level, !glossy, !mineral, !minerals, "
-                + "!<Slayer drop> (!warden, !heart, !core, !overflux).";
+                + "!<Slayer drop> (!warden, !heart, !judge, !overflux).";
     }
 }

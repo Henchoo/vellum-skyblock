@@ -18,7 +18,7 @@ class SlayerDropsTest {
     void repliesToPartyRequestsWithSavedCounts() throws Exception {
         var file = directory.resolve("slayer-drops.properties");
         var drops = new SlayerDrops(file);
-        assertEquals("[Vellum] Judgement Core: 0", drops.partyReply("Party > [MVP+] Player: !core"));
+        assertEquals("[Vellum] Judgement Core: 0", drops.partyReply("Party > [MVP+] Player: !judge"));
         drops.observeChat("SLAYER BOSS! The ☠ Voidgloom Seraph IV spawned!", 1);
         drops.observeChat("SLAYER QUEST COMPLETE!", 2);
         assertTrue(drops.observeChat("§6§lCRAZY RARE DROP! §r(Judgement Core) (+133% ✯ Magic Find)", 3));
@@ -27,8 +27,17 @@ class SlayerDropsTest {
         var reloaded = new SlayerDrops(file);
         reloaded.load();
         assertEquals("[Vellum] Judgement Core: 1", reloaded.partyReply("Party > Player: !Judgement Core"));
-        assertNull(reloaded.partyReply("Guild > Player: !core"));
+        assertNull(reloaded.partyReply("Guild > Player: !judge"));
         assertNull(reloaded.partyReply("Party > Player: [Vellum] Judgement Core: 1"));
+    }
+
+    @Test
+    void ignoresSboCommandsAndSinceAliasesFromTheHelpList() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        for (String command : ("help chim chimls stick relic dye feathers profit playtime mobs burrows mf stats "
+                + "since inq king manti core corels wool woolls").split(" ")) {
+            assertNull(drops.partyReply("Party > Player: !" + command), command);
+        }
     }
 
     @Test

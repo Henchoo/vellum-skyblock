@@ -38,14 +38,12 @@ try {
     $source = Join-Path $PSScriptRoot "build/libs/$jarName"
     $modsDirectory = Join-Path $env:APPDATA "PrismLauncher/instances/$($properties.minecraft_version)/minecraft/mods"
     $destination = Join-Path $modsDirectory $jarName
-    $candidates = @(
-        $destination
-        (Join-Path $modsDirectory "vellum-$($properties.mod_version).jar")
-        (Join-Path $modsDirectory "skyblock-companion-$($properties.mod_version).jar")
-    )
-    $installed = @($candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+    $minecraftVersion = [regex]::Escape($properties.minecraft_version)
+    $installed = @(Get-ChildItem -LiteralPath $modsDirectory -File | Where-Object {
+        $_.Name -match "^(?:vellum|skyblock-companion)-\d+\.\d+\.\d+(?:-mc$minecraftVersion)?\.jar$"
+    })
     if ($installed.Count -ne 1) {
-        throw "Expected exactly one Vellum JAR in $modsDirectory. Found $($installed.Count) matching: $($candidates -join ', ')."
+        throw "Expected exactly one Vellum JAR in $modsDirectory. Found $($installed.Count)."
     }
 
     # Carry settings forward when upgrading an existing Prism instance.
@@ -58,7 +56,7 @@ try {
             Copy-Item -LiteralPath $oldConfig -Destination $newConfig
         }
     }
-    $installedJar = $installed[0]
+    $installedJar = $installed[0].FullName
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
     $stagedJar = Join-Path $modsDirectory "vellum-$([guid]::NewGuid()).tmp"
     try {

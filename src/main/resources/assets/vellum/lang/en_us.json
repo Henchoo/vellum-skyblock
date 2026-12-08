@@ -1,5 +1,6 @@
 {
-  "screen.vellum.release.slayer_drop_commands": "Ask for any Slayer boss drop count in party chat, such as !revflesh, !heart or !judge.",
+  "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
+  "screen.vellum.release.mob_tracker_removed": "The SkyBlock Mob Tracker and its tracers have been removed.",
   "screen.vellum.release.packmaster_soul": "The Sven Slayer recap now tracks Tier V Packmaster Soul fights.",
   "screen.vellum.release.party_help": "Type !vhelp in party chat for a short list of Vellum commands with one example per featured Slayer drop.",
   "command.vellum.slayer.pick": "Choose a Slayer recap",

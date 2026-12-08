@@ -7,7 +7,6 @@ import dev.vellum.chat.PartyHelp;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.helditem.HeldItemOption;
-import dev.vellum.mobtracker.MobTrackerSettings;
 import dev.vellum.modelscale.ModelScales;
 import dev.vellum.settings.IntegerSettings;
 import dev.vellum.settings.SettingFavorites;
@@ -65,15 +64,6 @@ public final class VellumClient implements ClientModInitializer {
                 FabricLoader.getInstance().getConfigDir().resolve("vellum-favorite-settings.txt"));
     }
 
-    public static MobTrackerSettings mobTrackerSettings() {
-        return MobTrackerConfig.INSTANCE;
-    }
-
-    private static final class MobTrackerConfig {
-        private static final MobTrackerSettings INSTANCE = new MobTrackerSettings(
-                FabricLoader.getInstance().getConfigDir().resolve("vellum-mob-tracker.properties"));
-    }
-
     @Override
     public void onInitializeClient() {
         VellumKeybind.register();
@@ -83,7 +73,6 @@ public final class VellumClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockChatTabs::update);
         ClientTickEvents.END_CLIENT_TICK.register(MiningFiestaClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SlayerClient::tickDrops);
-        ClientTickEvents.END_CLIENT_TICK.register(MobTrackerClient::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ((ChatHistory) client.gui.hud.getChat()).vellum$load());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> registerCommands(dispatcher));

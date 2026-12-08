@@ -8,20 +8,13 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 public final class SlayerRecap {
-    public record KillTime(String boss, long millis) {}
-
     private static final long BREAK_MILLIS = 120_000;
     private static final long COMPLETION_CONFIRMATION_MILLIS = 5_000;
     private static final List<String> TIERS = List.of("I", "II", "III", "IV", "V");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
-    private static final Pattern KILL_HEALING = Pattern.compile(
-            "Your Slayer Kill gave you [0-9,]+ HP healing for [0-9]+ seconds!");
-    private static final String SPAWN_PREFIX = "SLAYER BOSS! The ";
-    private static final String SPAWN_SUFFIX = " spawned!";
     public enum Type {
         ZOMBIE("Zombie", "Revenant Horror"),
         SPIDER("Spider", "Tarantula Broodfather"),
@@ -36,7 +29,7 @@ public final class SlayerRecap {
 
         Type(String label, String boss) {
             this.label = label;
-            spawn = Pattern.compile(SPAWN_PREFIX + "(?:☠ )?" + boss + " (IV|III|II|I|V)" + SPAWN_SUFFIX);
+            spawn = Pattern.compile("SLAYER BOSS! The (?:☠ )?" + boss + " (IV|III|II|I|V) spawned!");
             xp = Pattern.compile(label + " Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
         }
 
@@ -61,8 +54,6 @@ public final class SlayerRecap {
     private Long questStart;
     private Long idleSince;
     private Long fightStart;
-    private String fightBoss;
-    private boolean killTimeReported;
     private Long cocoonTime;
     private Long pendingCompletion;
     private int highestTier = -1;
@@ -94,10 +85,6 @@ public final class SlayerRecap {
     }
 
     public boolean observeChat(String message, long now) {
-        return observeChat(message, now, kill -> {});
-    }
-
-    public boolean observeChat(String message, long now, Consumer<KillTime> onKillTime) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
         if (pendingCompletion != null && now - pendingCompletion > COMPLETION_CONFIRMATION_MILLIS) {
             pendingCompletion = null;
@@ -107,15 +94,13 @@ public final class SlayerRecap {
             breakChain();
             return false;
         }
-        if (line.startsWith(SPAWN_PREFIX) && line.endsWith(SPAWN_SUFFIX)) {
+        if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
             pendingCompletion = null;
             int spawnedTier = type.spawnTier(line);
             if (spawnedTier >= 0) {
                 if (fightStart == null) {
                     tier = spawnedTier;
                     fightStart = now;
-                    fightBoss = line.substring(SPAWN_PREFIX.length(), line.length() - SPAWN_SUFFIX.length())
-                            .replace("☠ ", "");
                     if (tier != highestTier) breakChain();
                     if (tier == highestTier && questStart != null) {
                         recordSpawn(now - questStart);
@@ -144,7 +129,6 @@ public final class SlayerRecap {
                     if (questStart != null && pendingCompletion == null) pendingCompletion = now;
                     yield false;
                 }
-                reportKillTime(now, onKillTime);
                 if (tier < highestTier) {
                     resetQuest();
                     yield false;
@@ -159,22 +143,10 @@ public final class SlayerRecap {
             }
             case "YOU COCOONED YOUR SLAYER BOSS" -> {
                 if (fightStart != null && cocoonTime == null) cocoonTime = now;
-                reportKillTime(now, onKillTime);
                 yield false;
             }
-            default -> {
-                if (fightStart != null && !killTimeReported && KILL_HEALING.matcher(line).matches()) {
-                    reportKillTime(now, onKillTime);
-                }
-                yield false;
-            }
+            default -> false;
         };
-    }
-
-    private void reportKillTime(long now, Consumer<KillTime> onKillTime) {
-        if (fightStart == null || killTimeReported) return;
-        killTimeReported = true;
-        onKillTime.accept(new KillTime(fightBoss, Math.max(1, now - fightStart)));
     }
 
     public String tierLabel() {
@@ -220,8 +192,6 @@ public final class SlayerRecap {
         tier = -1;
         questStart = null;
         fightStart = null;
-        fightBoss = null;
-        killTimeReported = false;
         cocoonTime = null;
         pendingCompletion = null;
     }

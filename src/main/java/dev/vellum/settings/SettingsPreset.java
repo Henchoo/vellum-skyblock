@@ -30,6 +30,7 @@ final class SettingsPreset {
     private static final String PREFIX = "VELLUM1:";
     private static final String FAVORITE_PREFIX = "screen.vellum.";
     private static final String LEGACY_DYNAMIC_CHAT = "chat.DYNAMIC_POSITION";
+    private static final String LEGACY_SLAYER_KILL_TIME = "chat.SLAYER_KILL_TIME";
     private static final String CHAT_TABS = "chat.TABS";
     private static final int MAX_LENGTH = 8192;
 
@@ -89,10 +90,14 @@ final class SettingsPreset {
             String value = entry.substring(separator + 1);
             if (key.equals("favorite") && value.matches("[a-z0-9_.]+")) {
                 String favorite = FAVORITE_PREFIX + value;
-                if (!favorite.equals(SettingFavorites.REMOVED_DYNAMIC_CHAT_FAVORITE)) favoriteKeys.add(favorite);
+                if (!favorite.equals(SettingFavorites.REMOVED_DYNAMIC_CHAT_FAVORITE)
+                        && !favorite.equals(SettingFavorites.REMOVED_SLAYER_KILL_TIME_FAVORITE)) {
+                    favoriteKeys.add(favorite);
+                }
                 continue;
             }
-            if (key.equals(LEGACY_DYNAMIC_CHAT) && (value.equals("0") || value.equals("1")) && seen.add(key)) {
+            if ((key.equals(LEGACY_DYNAMIC_CHAT) || key.equals(LEGACY_SLAYER_KILL_TIME))
+                    && (value.equals("0") || value.equals("1")) && seen.add(key)) {
                 continue;
             }
             Setting setting = settings.get(key);
@@ -109,13 +114,13 @@ final class SettingsPreset {
         if (seen.remove(LEGACY_DYNAMIC_CHAT) && seen.add(CHAT_TABS)) {
             changes.add(() -> settings.get(CHAT_TABS).write().accept(ChatCopyOption.TABS.defaultValue()));
         }
+        seen.remove(LEGACY_SLAYER_KILL_TIME);
         // Older presets predate the Dungeons section. Preserve the current dungeon choices.
         var dungeonKeys = List.of("chat.DUNGEONS", "chat.GLOWING_DRAGONS", "chat.DRAGON_AIM_WAYPOINTS",
                 "chat.ARROW_STACK_WAYPOINTS");
         if (dungeonKeys.stream().noneMatch(seen::contains)) seen.addAll(dungeonKeys);
         seen.add("chat.ALWAYS_NIGHT");
         seen.add("chat.COPY_SINGLE_LINE");
-        seen.add("chat.SLAYER_KILL_TIME");
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         ChatCopyOption.previousOptions().forEach((option, previous) -> {
             String key = "chat." + option.name();

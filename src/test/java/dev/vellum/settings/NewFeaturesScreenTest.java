@@ -38,7 +38,6 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
 
         var labels = labels(screen);
         assertTrue(labels.contains("screen.vellum.chat.copy_single_line"));
-        assertTrue(labels.contains("screen.vellum.chat.slayer_kill_time"));
         assertFalse(labels.contains("screen.vellum.settings.slot_locking"));
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 

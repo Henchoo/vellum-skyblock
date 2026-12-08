@@ -110,6 +110,23 @@ class SettingsPresetTest {
     }
 
     @Test
+    void loadsPresetFromKillTimerBuild(@TempDir Path directory) throws IOException {
+        String favorite = "screen.vellum.chat.slayer_kill_time";
+        Files.writeString(directory.resolve("favorites.txt"), favorite + "\n");
+        var profile = new Profile(directory);
+        String code = profile.preset.copyCode();
+        String payload = new String(Base64.getUrlDecoder().decode(code.substring("VELLUM1:".length())),
+                StandardCharsets.UTF_8);
+        String legacy = payload + "chat.SLAYER_KILL_TIME=1\nfavorite=chat.slayer_kill_time\n";
+        profile.scales.set(ModelScales.Target.SELF, 135);
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(legacy.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(100, profile.scales.get(ModelScales.Target.SELF));
+        assertFalse(profile.favorites.hasFavorites());
+        assertEquals(code, profile.preset.copyCode());
+    }
+
+    @Test
     void legacyCombinedSettingsCarryOverAndExplicitNewValuesWin(@TempDir Path directory) throws IOException {
         Files.writeString(directory.resolve("chat.properties"), "slot_locking=1\nmissing_enchants=1\nslot_binding=0\n");
         var profile = new Profile(directory);

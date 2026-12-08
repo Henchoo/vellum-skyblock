@@ -12,6 +12,7 @@ import java.util.TreeSet;
 
 public final class SettingFavorites {
     static final String REMOVED_DYNAMIC_CHAT_FAVORITE = "screen.vellum.chat.dynamic_position";
+    static final String REMOVED_SLAYER_KILL_TIME_FAVORITE = "screen.vellum.chat.slayer_kill_time";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SettingFavorites.class);
     private final Path path;
@@ -28,6 +29,7 @@ public final class SettingFavorites {
                     dirty |= !key.equals(normalized);
                 }
                 dirty |= keys.remove(REMOVED_DYNAMIC_CHAT_FAVORITE);
+                dirty |= keys.remove(REMOVED_SLAYER_KILL_TIME_FAVORITE);
             } catch (IOException exception) {
                 LOGGER.warn("Could not read favorite settings from {}", this.path, exception);
             }

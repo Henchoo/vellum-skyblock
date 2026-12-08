@@ -52,6 +52,7 @@ class SettingsPresetTest {
     @Test
     void builtInPresetAppliesOnlyWhenLoaded(@TempDir Path directory) {
         var profile = new Profile(directory);
+        profile.chat.set(ChatCopyOption.COPY_SINGLE_LINE, 1);
         String original = profile.preset.copyCode();
         Runnable load = profile.preset.readCode(SettingsPreset.BUILT_IN_CODE);
         assertEquals(original, profile.preset.copyCode());
@@ -60,6 +61,7 @@ class SettingsPresetTest {
         assertEquals(61, profile.scales.get(ModelScales.Target.SELF));
         assertEquals(25, profile.items.get(HeldItemOption.YAW));
         assertEquals(35, profile.chat.get(ChatCopyOption.DUPLICATE_DISTANCE));
+        assertEquals(1, profile.chat.get(ChatCopyOption.COPY_SINGLE_LINE));
         assertTrue(profile.favorites.contains("screen.vellum.held_item.swing"));
     }
 
@@ -69,6 +71,7 @@ class SettingsPresetTest {
         sender.scales.set(ModelScales.Target.SELF, 135);
         sender.items.set(HeldItemOption.YAW, -70);
         sender.chat.set(ChatCopyOption.DUPLICATE_DISTANCE, 27);
+        sender.chat.set(ChatCopyOption.COPY_SINGLE_LINE, 1);
         sender.chat.set(ChatCopyOption.TABS, 0);
         sender.favorites.toggle(SCALE_FAVORITE);
 
@@ -85,6 +88,7 @@ class SettingsPresetTest {
         assertEquals(135, reloaded.scales.get(ModelScales.Target.SELF));
         assertEquals(-70, reloaded.items.get(HeldItemOption.YAW));
         assertEquals(27, reloaded.chat.get(ChatCopyOption.DUPLICATE_DISTANCE));
+        assertEquals(1, reloaded.chat.get(ChatCopyOption.COPY_SINGLE_LINE));
         assertEquals(0, reloaded.chat.get(ChatCopyOption.TABS));
         assertTrue(reloaded.favorites.contains(SCALE_FAVORITE));
         assertFalse(reloaded.favorites.contains(CHAT_FAVORITE));

@@ -321,6 +321,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 continue;
             }
             switch (option) {
+                case COPY_SINGLE_LINE -> addRow(body, Section.CHAT, option, label,
+                        () -> chatToggle(label, option), ChatCopyOption.CTRL_CLICK_COPY::enabled);
                 case DUPLICATE_DISTANCE -> addRow(body, Section.CHAT, option, label,
                         () -> slider(label, "", option, () -> chatCopy.get(option),
                                 value -> chatCopy.set(option, value)),

@@ -12,6 +12,11 @@ public final class ChatMessageHitTest {
     }
 
     public static GuiMessage find(ChatComponent chat, double mouseX, double mouseY) {
+        var line = findLine(chat, mouseX, mouseY);
+        return line == null ? null : line.parent();
+    }
+
+    public static GuiMessage.Line findLine(ChatComponent chat, double mouseX, double mouseY) {
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
         ChatRenderPosition position = (ChatRenderPosition) chat;
         float scale = position.vellum$getRenderedScale();
@@ -35,6 +40,6 @@ public final class ChatMessageHitTest {
             return null;
         }
 
-        return lines.get(index).parent();
+        return lines.get(index);
     }
 }

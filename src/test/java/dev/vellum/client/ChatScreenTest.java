@@ -1,6 +1,7 @@
 package dev.vellum.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.vellum.chat.ChatTimestamp;
 import dev.vellum.chat.ChatTools;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chatcopy.ChatRenderPosition;
@@ -9,6 +10,7 @@ import dev.vellum.client.mixin.ChatComponentAccessor;
 import dev.vellum.settings.IntegerSettings;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -29,12 +31,93 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ChatScreenTest extends HeadlessScreenTest {
+    @Test
+    void copiesHoveredRowFromExplicitLineBreaksAndFromWidthWrapping(@TempDir Path dir)
+            throws ReflectiveOperationException {
+        var settings = new IntegerSettings<>(dir.resolve("chat.properties"), ChatCopyOption.class);
+        settings.set(ChatCopyOption.CHAT, 1);
+        settings.set(ChatCopyOption.CTRL_CLICK_COPY, 1);
+        try (var config = mockStatic(VellumClient.class)) {
+            config.when(VellumClient::chatCopySettings).thenReturn(settings);
+            when(client.options.chatColors().get()).thenReturn(true);
+            when(client.font.getSplitter()).thenReturn(new StringSplitter((codePoint, style) -> 1));
+            var connection = mock(ClientPacketListener.class, RETURNS_DEEP_STUBS);
+            when(client.getConnection()).thenReturn(connection);
+            client.player = mock(LocalPlayer.class);
+            field(LocalPlayer.class, client.player, "connection", connection);
+            when(client.player.chatAbilities()).thenReturn(ChatAbilities.NO_RESTRICTIONS);
+            var chat = mock(ChatComponent.class);
+            when(client.gui.hud.getChat()).thenReturn(chat);
+            when(chat.getRecentChat()).thenReturn(new ArrayListDeque<>());
+            var position = (ChatRenderPosition) chat;
+            when(position.vellum$getRenderedBottom()).thenReturn(100);
+            when(position.vellum$getRenderedWidth()).thenReturn(200);
+            when(position.vellum$getRenderedScale()).thenReturn(1f);
+            when(chat.getLinesPerPage()).thenReturn(10);
+            var access = (ChatComponentAccessor) chat;
+            when(access.vellum$getLineHeight()).thenReturn(9);
+            var screen = new ChatScreen("", false);
+            screen.init(400, 250);
+
+            var friends = new GuiMessage(12, Component.literal("Friends\n§aAlice\nBob"), null,
+                    GuiMessageSource.SYSTEM_SERVER, null);
+            ChatTimestamp.remember(friends, Instant.now());
+            var friendRows = renderedRows(friends, 40);
+            when(access.vellum$getTrimmedMessages()).thenReturn(friendRows);
+            assertTrue(screen.mouseClicked(mouse(10, 89, InputConstants.MOUSE_BUTTON_RIGHT), false));
+            verify(client.keyboardHandler).setClipboard("Friends\nAlice\nBob");
+
+            settings.set(ChatCopyOption.COPY_SINGLE_LINE, 1);
+            assertTrue(screen.mouseClicked(mouse(10, 89, InputConstants.MOUSE_BUTTON_RIGHT), false));
+            verify(client.keyboardHandler).setClipboard("Alice");
+            assertTrue(screen.mouseClicked(mouse(10, 98, InputConstants.MOUSE_BUTTON_RIGHT), true));
+            verify(client.keyboardHandler).setClipboard("Bob");
+            assertTrue(screen.mouseClicked(mouse(10, 98, InputConstants.MOUSE_BUTTON_RIGHT), true));
+            verify(client.keyboardHandler).setClipboard(argThat(text -> text.startsWith("[") && text.endsWith("] Bob")));
+
+            var player = new GuiMessage(13, Component.literal("Mage: I sent a long message"), null,
+                    GuiMessageSource.PLAYER, null);
+            var playerRows = renderedRows(player, 13);
+            when(access.vellum$getTrimmedMessages()).thenReturn(playerRows);
+            var binding = VellumKeybind.CHAT_COPY.mapping();
+            try {
+                binding.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_K));
+                var mouse = mock(MouseHandler.class);
+                field(net.minecraft.client.Minecraft.class, client, "mouseHandler", mouse);
+                when(mouse.getScaledXPos(client.getWindow())).thenReturn(10.0);
+                when(mouse.getScaledYPos(client.getWindow())).thenReturn(98.0);
+                var press = new KeyEvent(InputConstants.KEY_K, 'k', 0);
+                assertTrue(screen.keyPressed(press));
+                verify(client.keyboardHandler).setClipboard("message");
+                assertTrue(screen.keyReleased(press));
+                settings.set(ChatCopyOption.COPY_SINGLE_LINE, 0);
+                assertTrue(screen.keyPressed(press));
+                verify(client.keyboardHandler).setClipboard("Mage: I sent a long message");
+                screen.keyReleased(press);
+            } finally {
+                binding.setKey(binding.getDefaultKey());
+                screen.removed();
+            }
+        }
+    }
+
+    private List<GuiMessage.Line> renderedRows(GuiMessage message, int width) {
+        var lines = message.splitLines(client.font, width);
+        var rows = new ArrayList<GuiMessage.Line>();
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            rows.add(new GuiMessage.Line(message, lines.get(i), i == lines.size() - 1));
+        }
+        return rows;
+    }
+
     @Test
     void copySearchRecallSwitchTabsAndReopen(@TempDir Path dir) throws ReflectiveOperationException {
         var settings = new IntegerSettings<>(dir.resolve("chat.properties"), ChatCopyOption.class);

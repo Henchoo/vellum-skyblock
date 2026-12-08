@@ -114,6 +114,7 @@ final class SettingsPreset {
                 "chat.ARROW_STACK_WAYPOINTS");
         if (dungeonKeys.stream().noneMatch(seen::contains)) seen.addAll(dungeonKeys);
         seen.add("chat.ALWAYS_NIGHT");
+        seen.add("chat.COPY_SINGLE_LINE");
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         ChatCopyOption.previousOptions().forEach((option, previous) -> {
             String key = "chat." + option.name();

@@ -34,8 +34,8 @@ abstract class ChatScreenMixin extends Screen {
     @Shadow protected EditBox input;
 
     @Unique
-    private GuiMessage vellum$previousCopyClick;
-    @Unique private GuiMessage vellum$previousCopyKeyMessage;
+    private GuiMessage.Line vellum$previousCopyClick;
+    @Unique private GuiMessage.Line vellum$previousCopyKeyLine;
     @Unique private long vellum$previousCopyKeyTime;
     @Unique private boolean vellum$copyKeyHeld;
     @Unique private int vellum$copyKeyCodepoint;
@@ -68,7 +68,7 @@ abstract class ChatScreenMixin extends Screen {
             target = "Lnet/minecraft/client/input/MouseButtonEvent;button()I"), cancellable = true)
     private void vellum$copyChatMessage(MouseButtonEvent event, boolean doubleClick,
                                         CallbackInfoReturnable<Boolean> callback) {
-        GuiMessage previous = vellum$previousCopyClick;
+        var previous = vellum$previousCopyClick;
         vellum$previousCopyClick = null;
         var binding = VellumKeybind.CHAT_COPY.mapping();
         if (!binding.matchesMouse(event)
@@ -78,13 +78,14 @@ abstract class ChatScreenMixin extends Screen {
         }
 
         Minecraft client = Minecraft.getInstance();
-        GuiMessage message = ChatMessageHitTest.find(client.gui.hud.getChat(), event.x(), event.y());
-        if (message != null) {
-            boolean includeTimestamp = doubleClick && message == previous;
+        var line = ChatMessageHitTest.findLine(client.gui.hud.getChat(), event.x(), event.y());
+        if (line != null) {
+            boolean singleLine = ChatCopyOption.COPY_SINGLE_LINE.enabled();
+            boolean includeTimestamp = doubleClick && vellum$sameCopyTarget(line, previous, singleLine);
             if (!includeTimestamp) {
-                vellum$previousCopyClick = message;
+                vellum$previousCopyClick = line;
             }
-            vellum$copy(client, message, includeTimestamp);
+            vellum$copy(client, line, singleLine, includeTimestamp);
             callback.setReturnValue(true);
         }
     }
@@ -99,17 +100,18 @@ abstract class ChatScreenMixin extends Screen {
         }
         var client = Minecraft.getInstance();
         var window = client.getWindow();
-        var hovered = ChatMessageHitTest.find(client.gui.hud.getChat(),
+        var hovered = ChatMessageHitTest.findLine(client.gui.hud.getChat(),
                 client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window));
         if (hovered == null) return;
         long now = System.nanoTime();
-        boolean includeTimestamp = hovered == vellum$previousCopyKeyMessage
+        boolean singleLine = ChatCopyOption.COPY_SINGLE_LINE.enabled();
+        boolean includeTimestamp = vellum$sameCopyTarget(hovered, vellum$previousCopyKeyLine, singleLine)
                 && now - vellum$previousCopyKeyTime <= 250_000_000L;
-        vellum$previousCopyKeyMessage = includeTimestamp ? null : hovered;
+        vellum$previousCopyKeyLine = includeTimestamp ? null : hovered;
         vellum$previousCopyKeyTime = now;
         vellum$copyKeyHeld = true;
         vellum$copyKeyCodepoint = event.keycode();
-        vellum$copy(client, hovered, includeTimestamp);
+        vellum$copy(client, hovered, singleLine, includeTimestamp);
         ci.setReturnValue(true);
     }
 
@@ -133,14 +135,20 @@ abstract class ChatScreenMixin extends Screen {
     @Inject(method = "removed", at = @At("TAIL"))
     private void vellum$clearCopyGesture(CallbackInfo ci) {
         vellum$previousCopyClick = null;
-        vellum$previousCopyKeyMessage = null;
+        vellum$previousCopyKeyLine = null;
         vellum$copyKeyHeld = false;
     }
 
     @Unique
-    private static void vellum$copy(Minecraft client, GuiMessage message, boolean includeTimestamp) {
-        String text = ChatClipboardText.fromMessage(message.content());
-        String label = includeTimestamp ? vellum$timeLabel(message) : null;
+    private static boolean vellum$sameCopyTarget(GuiMessage.Line line, GuiMessage.Line previous, boolean singleLine) {
+        return singleLine ? line == previous : previous != null && line.parent() == previous.parent();
+    }
+
+    @Unique
+    private static void vellum$copy(Minecraft client, GuiMessage.Line line, boolean singleLine, boolean includeTimestamp) {
+        String text = singleLine ? ChatClipboardText.fromLine(line.content())
+                : ChatClipboardText.fromMessage(line.parent().content());
+        String label = includeTimestamp ? vellum$timeLabel(line.parent()) : null;
         client.keyboardHandler.setClipboard(label == null ? text : "[" + label + "] " + text);
     }
 }

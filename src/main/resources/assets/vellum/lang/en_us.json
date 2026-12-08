@@ -23,6 +23,7 @@
   "screen.vellum.release.highlights": "Commands & Controls",
   "screen.vellum.release.keybinds": "Vellum Key Binds lets you remap shortcuts. You can also find them under Vellum in Minecraft’s Key Binds, which now has an Unbind button.",
   "screen.vellum.release.slayer": "Use /vel slayer to pick a recap, or add a boss name or initial, such as /vel slayer e for Enderman.",
+  "screen.vellum.release.sven": "Use /vel slayer sven for your Wolf Slayer recap, including Tier V Packmaster Soul kills.",
   "screen.vellum.release.fiesta": "Use /vel fiesta for your Mining Fiesta totals. When anyone in your Hypixel party uses !glossy or !minerals, Vellum replies with your count or says if no current-term total is available.",
   "screen.vellum.release.burrow": "Use /vel burrow for Diana totals, including your burrow rate over the last three hours of active play.",
   "screen.vellum.release.slot_unbind": "In your inventory, hold Slot Edit and left-click either slot in a bound pair to unlink them.",

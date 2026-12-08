@@ -23,7 +23,7 @@ class VellumCommandsTest {
         for (String root : List.of("vel", "vellum")) {
             assertEquals(List.of("burrow", "fiesta", "reloadrei", "slayer"), suggestions(dispatcher, source, root + " "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " mobs", source));
-            assertEquals(List.of("blaze", "enderman", "spider", "vampire", "wolf", "zombie"),
+            assertEquals(List.of("blaze", "enderman", "spider", "sven", "vampire", "wolf", "zombie"),
                     suggestions(dispatcher, source, root + " slayer "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test dragon", source));
@@ -65,6 +65,8 @@ class VellumCommandsTest {
                 assertEquals(1, dispatcher.execute("vel " + type.command(), source));
                 recaps.verify(() -> SlayerClient.show(source, type), times(3));
             }
+            assertEquals(1, dispatcher.execute("vel slayer sven", source));
+            recaps.verify(() -> SlayerClient.show(source, SlayerRecap.Type.WOLF), times(4));
         }
         assertEquals(0, dispatcher.execute("vel slayer invalid", source));
         verify(source).sendError(Component.translatable("command.vellum.slayer.unknown", "invalid"));

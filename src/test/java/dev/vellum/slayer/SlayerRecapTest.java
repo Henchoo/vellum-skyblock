@@ -80,6 +80,31 @@ class SlayerRecapTest {
     }
 
     @Test
+    void replaysPackmasterSoulCompletionAndExcludesFailedTierFiveQuests() throws IOException {
+        var file = directory.resolve("wolf.properties");
+        var recap = new SlayerRecap(SlayerRecap.Type.WOLF, file);
+        recap.observeChat("  SLAYER QUEST STARTED!", 0);
+        recap.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 29_000);
+        recap.observeChat("  SLAYER QUEST FAILED!", 40_000);
+        assertEquals("", recap.tierLabel());
+
+        recap.observeChat("  SLAYER QUEST STARTED!", 60_000);
+        recap.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 93_000);
+        recap.observeChat("  YOU COCOONED YOUR SLAYER BOSS", 122_000);
+        assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", 129_000));
+        recap.observeChat("   Wolf Slayer LVL 8 - Next LVL in 299,470 XP!", 129_000);
+        assertFalse(recap.observeChat("  SLAYER QUEST COMPLETE!", 129_100));
+        assertEquals(" V", recap.tierLabel());
+        assertEquals("Session  33.0s / 29.0s  ·  1 kill  ·  —/h", recap.summary().getFirst());
+        recap.save();
+
+        var reopened = new SlayerRecap(SlayerRecap.Type.WOLF, file);
+        reopened.load();
+        assertEquals(" V", reopened.tierLabel());
+        assertEquals("All-time  33.0s / 29.0s  ·  1 kill  ·  —/h", reopened.summary().get(1));
+    }
+
+    @Test
     void countsCompletionOnceAndIgnoresOtherSlayersAndFailures() {
         var recap = new SlayerRecap(SlayerRecap.Type.BLAZE, directory.resolve("blaze.properties"));
         recap.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 0);

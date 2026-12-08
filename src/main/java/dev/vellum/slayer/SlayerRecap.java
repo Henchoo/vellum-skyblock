@@ -36,6 +36,14 @@ public final class SlayerRecap {
         public String command() {
             return label.toLowerCase(Locale.ROOT);
         }
+
+        private int spawnTier(String line) {
+            if (this == WOLF && line.equals("SLAYER BOSS! The ☠ Packmaster Soul spawned!")) {
+                return TIERS.indexOf("V");
+            }
+            var match = spawn.matcher(line);
+            return match.matches() ? TIERS.indexOf(match.group(1)) : -1;
+        }
     }
 
     private final Type type;
@@ -88,10 +96,10 @@ public final class SlayerRecap {
         }
         if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
             pendingCompletion = null;
-            var spawn = type.spawn.matcher(line);
-            if (spawn.matches()) {
+            int spawnedTier = type.spawnTier(line);
+            if (spawnedTier >= 0) {
                 if (fightStart == null) {
-                    tier = TIERS.indexOf(spawn.group(1));
+                    tier = spawnedTier;
                     fightStart = now;
                     if (tier != highestTier) breakChain();
                     if (tier == highestTier && questStart != null) {

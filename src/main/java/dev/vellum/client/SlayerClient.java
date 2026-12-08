@@ -42,6 +42,10 @@ public final class SlayerClient {
                     showPicker(context.getSource());
                     return Command.SINGLE_SUCCESS;
                 })
+                .then(ClientCommands.literal("sven").executes(context -> {
+                    show(context.getSource(), SlayerRecap.Type.WOLF);
+                    return Command.SINGLE_SUCCESS;
+                }))
                 .then(ClientCommands.argument("boss", StringArgumentType.word())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                 Arrays.stream(SlayerRecap.Type.values()).map(SlayerRecap.Type::command), builder))

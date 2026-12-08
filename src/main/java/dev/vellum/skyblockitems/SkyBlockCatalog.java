@@ -25,11 +25,18 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
     }
     public enum Kind { CRAFTING, FORGE, SHOP, DROP }
 
+    public record MobDrop(Ingredient item, String details) {}
+
     public record Recipe(Kind kind, List<Ingredient> ingredients, Ingredient output,
-                         int durationSeconds, String requirement, String mobModel) {
+                         int durationSeconds, String requirement, String mobModel,
+                         String mobName, int mobLevel, List<MobDrop> drops) {
         public Recipe(Kind kind, List<Ingredient> ingredients, Ingredient output,
                       int durationSeconds, String requirement) {
-            this(kind, ingredients, output, durationSeconds, requirement, "");
+            this(kind, ingredients, output, durationSeconds, requirement, "", "", 0, List.of());
+        }
+
+        List<MobDrop> mobDrops() {
+            return drops.isEmpty() ? List.of(new MobDrop(output, requirement)) : drops;
         }
 
         public boolean forge() { return kind == Kind.FORGE; }
@@ -106,7 +113,7 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
             default -> model.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
         };
         return new Recipe(recipe.kind(), recipe.ingredients(), recipe.output(), recipe.durationSeconds(),
-                recipe.requirement(), model);
+                recipe.requirement(), model, recipe.mobName(), recipe.mobLevel(), recipe.drops());
     }
 
     private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
@@ -246,6 +253,7 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
 
     private static void addDrops(JsonObject json, String mob, List<Recipe> recipes) {
         if (!(json.get("drops") instanceof com.google.gson.JsonArray drops)) return;
+        List<MobDrop> loot = new ArrayList<>();
         for (var drop : drops) {
             var record = drop.isJsonObject() ? drop.getAsJsonObject() : new JsonObject();
             var output = ingredient(drop.isJsonPrimitive() ? drop.getAsString() : string(record, "id", ""));
@@ -256,8 +264,12 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
             if (record.get("extra") instanceof com.google.gson.JsonArray extra) {
                 for (var line : extra) if (line.isJsonPrimitive()) details.add(line.getAsString());
             }
-            recipes.add(new Recipe(Kind.DROP, List.of(new Ingredient(mob, 1)), output, 0,
-                    String.join("\n", details), string(json, "render", "")));
+            loot.add(new MobDrop(output, String.join("\n", details)));
+        }
+        if (!loot.isEmpty()) {
+            recipes.add(new Recipe(Kind.DROP, List.of(new Ingredient(mob, 1)), loot.getFirst().item(), 0,
+                    "", string(json, "render", ""), string(json, "name", ""), number(json, "level", 0),
+                    List.copyOf(loot)));
         }
     }
 

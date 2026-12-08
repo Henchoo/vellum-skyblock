@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -84,10 +85,63 @@ class SkyBlockCatalogTest {
         assertEquals(SkyBlockCatalog.Kind.DROP, drop.kind());
         assertEquals("GRAVEYARD_ZOMBIE_MONSTER", drop.ingredients().getFirst().id());
         assertEquals("POISONOUS_POTATO", drop.output().id());
-        assertEquals("Drop chance: 5%", drop.requirement());
+        assertEquals("Drop chance: 5%", drop.mobDrops().getFirst().details());
         assertEquals("zombie", drop.mobModel());
         assertEquals("minecraft:zombie", recipes.get(2).mobModel());
         assertEquals("", recipes.getLast().mobModel());
+    }
+
+    @Test
+    void keepsAllDropsAndTheirDetailsTogetherForEachSphinxForm() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            write(zip, "constants/parents.json", "{\"BRAIN_FOOD\":[]}");
+            write(zip, "items/SPHINX_MONSTER.json", """
+                    {"internalname":"SPHINX_MONSTER","displayname":"Sphinx","recipes":[
+                        {"type":"drops","name":"§2Exalted Sphinx","render":"@neurepo:mobs/sphinx.json","drops":[
+                            {"id":"ANCIENT_CLAW:16","chance":"100%"},
+                            {"id":"BRAIN_FOOD","chance":"0.5%"},
+                            {"id":"SHARD","extra":["Catch with a Pocket Black Hole"]}]},
+                        {"type":"drops","name":"§2Empyrean Sphinx","render":"@neurepo:mobs/sphinx.json","drops":[
+                            {"id":"ANCIENT_CLAW:32","chance":"100%"},
+                            {"id":"BRAIN_FOOD","chance":"1%"},"EXAMPLE_DROP"]}
+                    ]}
+                    """);
+            write(zip, "mobs/sphinx.json", "{\"entitytype\":\"minecraft:zombie\"}");
+        }
+
+        var tables = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).recipes();
+        assertEquals(List.of("§2Exalted Sphinx", "§2Empyrean Sphinx"),
+                tables.stream().map(SkyBlockCatalog.Recipe::mobName).toList());
+        assertEquals(List.of("minecraft:zombie", "minecraft:zombie"),
+                tables.stream().map(SkyBlockCatalog.Recipe::mobModel).toList());
+        assertEquals(List.of(
+                new SkyBlockCatalog.MobDrop(new SkyBlockCatalog.Ingredient("ANCIENT_CLAW", 16), "Drop chance: 100%"),
+                new SkyBlockCatalog.MobDrop(new SkyBlockCatalog.Ingredient("BRAIN_FOOD", 1), "Drop chance: 0.5%"),
+                new SkyBlockCatalog.MobDrop(new SkyBlockCatalog.Ingredient("SHARD", 1), "Catch with a Pocket Black Hole")
+        ), tables.getFirst().mobDrops());
+        assertEquals(List.of(
+                new SkyBlockCatalog.MobDrop(new SkyBlockCatalog.Ingredient("ANCIENT_CLAW", 32), "Drop chance: 100%"),
+                new SkyBlockCatalog.MobDrop(new SkyBlockCatalog.Ingredient("BRAIN_FOOD", 1), "Drop chance: 1%"),
+                new SkyBlockCatalog.MobDrop(new SkyBlockCatalog.Ingredient("EXAMPLE_DROP", 1), "")
+        ), tables.getLast().mobDrops());
+    }
+
+    @Test
+    void keepsSameNamedMobTablesSeparateByLevelEvenWithIdenticalLoot() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            write(zip, "constants/parents.json", "{\"STRING\":[]}");
+            write(zip, "items/ARACHNE_BOSS.json", """
+                    {"internalname":"ARACHNE_BOSS","recipes":[
+                        {"type":"drops","name":"Arachne","level":87,"drops":["STRING"]},
+                        {"type":"drops","name":"Arachne","level":143,"drops":["STRING"]}
+                    ]}
+                    """);
+        }
+
+        var tables = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).recipes();
+        assertEquals(List.of(87, 143), tables.stream().map(SkyBlockCatalog.Recipe::mobLevel).toList());
     }
 
     @Test

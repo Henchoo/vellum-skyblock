@@ -106,6 +106,36 @@ class OptionalPluginsTest extends HeadlessScreenTest {
     }
 
     @Test
+    void reiRegistersOneDisplayPerMobFormWithEveryDropAsAnOutput() throws Exception {
+        Class.forName(RoughlyEnoughItemsCore.class.getName());
+        plugin("rei_common", REICommonPlugin.class).registerEntryTypes(EntryTypeRegistry.getInstance());
+        var mob = new SkyBlockCatalog.Ingredient("SPHINX_MONSTER", 1);
+        var claws = new SkyBlockCatalog.Ingredient("ANCIENT_CLAW", 16);
+        var food = new SkyBlockCatalog.Ingredient("BRAIN_FOOD", 1);
+        var tables = List.of(
+                new SkyBlockCatalog.Recipe(SkyBlockCatalog.Kind.DROP, List.of(mob), claws, 0, "", "",
+                        "Exalted Sphinx", 315, List.of(new SkyBlockCatalog.MobDrop(claws, "Drop chance: 100%"),
+                        new SkyBlockCatalog.MobDrop(food, "Drop chance: 0.5%"))),
+                new SkyBlockCatalog.Recipe(SkyBlockCatalog.Kind.DROP, List.of(mob), claws, 0, "", "",
+                        "Empyrean Sphinx", 349, List.of(new SkyBlockCatalog.MobDrop(claws, "Drop chance: 100%"),
+                        new SkyBlockCatalog.MobDrop(food, "Drop chance: 1%"))));
+        var catalog = new SkyBlockCatalog(Map.of(), Map.of(), tables, Map.of());
+        try (var source = mockStatic(SkyBlockCatalogSource.class)) {
+            source.when(SkyBlockCatalogSource::fetch).thenReturn(CompletableFuture.completedFuture(catalog));
+            var registry = mock(DisplayRegistry.class);
+            plugin("rei_client", REIClientPlugin.class).registerDisplays(registry);
+            var displays = ArgumentCaptor.forClass(SkyBlockReiPlugin.RecipeDisplay.class);
+            verify(registry, times(2)).add(displays.capture());
+            assertEquals(tables, displays.getAllValues().stream().map(display -> display.recipe).toList());
+            for (var display : displays.getAllValues()) {
+                assertEquals("vellum:mob_drop", display.getCategoryIdentifier().toString());
+                assertEquals(List.of(claws, food), display.getOutputEntries().stream()
+                        .map(entries -> entries.getFirst().getValue()).toList());
+            }
+        }
+    }
+
+    @Test
     void reiReloadKeepsCurrentDataOnFailureAndCanBeRetried() throws Exception {
         Class.forName(RoughlyEnoughItemsCore.class.getName());
         var failed = new CompletableFuture<SkyBlockCatalog>();

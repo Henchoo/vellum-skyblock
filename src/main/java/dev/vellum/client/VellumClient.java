@@ -82,6 +82,7 @@ public final class VellumClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(DungeonsClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockChatTabs::update);
         ClientTickEvents.END_CLIENT_TICK.register(MiningFiestaClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(SlayerClient::tickDrops);
         ClientTickEvents.END_CLIENT_TICK.register(MobTrackerClient::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ((ChatHistory) client.gui.hud.getChat()).vellum$load());

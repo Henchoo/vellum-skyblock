@@ -15,16 +15,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -100,7 +104,7 @@ public final class SlayerClient {
         }
     }
 
-    public static void observeDropChat(String message) {
+    public static void observeDropChat(Component chat) {
         var client = Minecraft.getInstance();
         var current = client.getConnection();
         var server = current == null ? null : current.getServerData();
@@ -109,15 +113,54 @@ public final class SlayerClient {
         if (sidebar == null || !ChatChannel.isSkyBlock(ServerAddress.parseString(server.ip).getHost(),
                 sidebar.getDisplayName().getString())) return;
         updateSession(client);
-        if (drops.observeChat(message, now())) {
-            try {
-                drops.save();
-            } catch (IOException exception) {
-                LOGGER.warn("Could not save Slayer drop counts", exception);
+        long timestamp = now();
+        String message = chat.getString();
+        if (drops.observeChat(message, timestamp)) saveDrops();
+        if (message.startsWith("[Sacks]")) {
+            String additions = SackChat.additions(chat);
+            if (additions != null && drops.observeSackAdditions(additions, timestamp)) {
+                saveDrops();
             }
         }
         String reply = drops.partyReply(message);
         if (reply != null) current.sendCommand("pchat " + reply);
+    }
+
+    static void tickDrops(Minecraft client) {
+        if (drops == null) return;
+        if (connection != client.getConnection() || level != client.level) updateSession(client);
+        long timestamp = now();
+        if (client.player == null || !drops.watchingInventory(timestamp)) return;
+        var screen = client.gui.screen();
+        boolean canCreditLoot = screen == null || screen instanceof ChatScreen;
+        var inventory = client.player.getInventory();
+        var snapshot = new HashMap<String, Integer>();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.isEmpty()) continue;
+            String name = commonDropName(stack);
+            if (name != null) snapshot.merge(name, stack.getCount(), Integer::sum);
+        }
+        if (drops.observeInventory(snapshot, timestamp, canCreditLoot)) saveDrops();
+    }
+
+    private static String commonDropName(ItemStack stack) {
+        String name = stack.getHoverName().getString();
+        if (name.equals("Enchanted Book Bundle")) {
+            var lore = stack.get(DataComponents.LORE);
+            if (lore != null && lore.lines().stream().anyMatch(line -> line.getString().contains("Quantum III"))) {
+                return "Quantum III";
+            }
+        }
+        return SlayerDrops.commonDropName(name);
+    }
+
+    private static void saveDrops() {
+        try {
+            drops.save();
+        } catch (IOException exception) {
+            LOGGER.warn("Could not save Slayer drop counts", exception);
+        }
     }
 
     static void show(FabricClientCommandSource source, SlayerRecap.Type type) {

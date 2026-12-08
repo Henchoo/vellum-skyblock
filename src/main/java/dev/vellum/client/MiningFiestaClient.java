@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.world.phys.HitResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +57,7 @@ public final class MiningFiestaClient {
         var tracker = tracker(client);
         long timestamp = Instant.now().getEpochSecond();
         if (sackMessage) {
-            String additions = findSackAdditions(message);
+            String additions = SackChat.additions(message);
             if (additions == null) return;
             try {
                 tracker.observeSackAdditions(additions, timestamp, connection == miningConnection ? lastMiningInput : 0);
@@ -95,15 +94,4 @@ public final class MiningFiestaClient {
         return fiesta;
     }
 
-    private static String findSackAdditions(Component message) {
-        if (message.getStyle().getHoverEvent() instanceof HoverEvent.ShowText hover) {
-            String text = hover.value().getString();
-            if (text.startsWith("Added items:\n")) return text;
-        }
-        for (Component sibling : message.getSiblings()) {
-            String text = findSackAdditions(sibling);
-            if (text != null) return text;
-        }
-        return null;
-    }
 }

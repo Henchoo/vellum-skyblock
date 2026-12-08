@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -17,7 +18,7 @@ import java.util.regex.Pattern;
 
 public final class SlayerDrops {
     // Live boss loot tables: https://hypixelskyblock.minecraft.wiki/w/Slayer
-    // Base chance below 5% on the tiers that drop the item.
+    // Hypixel announces drops with a base chance of 5% or less.
     private static final Map<SlayerRecap.Type, Set<String>> DROPS = Map.of(
             SlayerRecap.Type.ZOMBIE, Set.of(
                     "Matcha Dye",
@@ -35,6 +36,8 @@ public final class SlayerDrops {
                     "Severed Hand",
                     "Warden Heart"),
             SlayerRecap.Type.SPIDER, Set.of(
+                    "Toxic Arrow Poison",
+                    "Tarantula Silk",
                     "Brick Red Dye",
                     "Spider Catalyst",
                     "Bite Rune",
@@ -51,6 +54,7 @@ public final class SlayerDrops {
                     "Ensnared Snail",
                     "Primordial Eye"),
             SlayerRecap.Type.WOLF, Set.of(
+                    "Hamster Wheel",
                     "Celeste Dye",
                     "Spirit Rune",
                     "Furball",
@@ -70,6 +74,8 @@ public final class SlayerDrops {
                     "Soul of the Omega",
                     "Plasma Nucleus"),
             SlayerRecap.Type.ENDERMAN, Set.of(
+                    "Twilight Arrow Poison",
+                    "Null Atom",
                     "Byzantium Dye",
                     "Summoning Eye",
                     "Endersnake Rune",
@@ -90,6 +96,9 @@ public final class SlayerDrops {
                     "End Stone Idol",
                     "Judgement Core"),
             SlayerRecap.Type.BLAZE, Set.of(
+                    "Enchanted Blaze Powder",
+                    "Bundle of Magma Arrows",
+                    "Gabagool Distillate",
                     "Flame Dye",
                     "Wisp's Ice-Flavored Water I Splash Potion",
                     "Lavatears Rune",
@@ -109,12 +118,22 @@ public final class SlayerDrops {
                     "Wilson's Engineering Plans",
                     "Sharpness VII"),
             SlayerRecap.Type.VAMPIRE, Set.of(
+                    "Guardian Lucky Block",
                     "Sangria Dye",
                     "McGrubber's Burger",
                     "Unfanged Vampire Part",
                     "The One"));
+    private static final Map<SlayerRecap.Type, Set<String>> COMMON_DROPS = Map.of(
+            SlayerRecap.Type.ZOMBIE, Set.of("Revenant Flesh", "Foul Flesh", "Revenant Viscera"),
+            SlayerRecap.Type.SPIDER, Set.of("Tarantula Web"),
+            SlayerRecap.Type.WOLF, Set.of("Wolf Tooth", "Golden Tooth"),
+            SlayerRecap.Type.ENDERMAN, Set.of("Null Sphere"),
+            SlayerRecap.Type.BLAZE, Set.of("Derelict Ashe"),
+            SlayerRecap.Type.VAMPIRE, Set.of("Coven Seal", "Quantum III", "Soultwist Rune",
+                    "Bubba Blister", "Fang-tastic Chocolate Chip"));
     private static final long DROP_WINDOW_MILLIS = 5_000;
     private static final long BEFORE_COMPLETION_MILLIS = 1_000;
+    private static final long SACK_WINDOW_MILLIS = 60_000;
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final Pattern KEY_SEPARATORS = Pattern.compile("[^a-z0-9]+");
     private static final Pattern ANNOUNCEMENT = Pattern.compile(
@@ -122,11 +141,21 @@ public final class SlayerDrops {
     private static final Pattern BOOK = Pattern.compile(
             "(?:Enchanted Book(?: Bundle)?\\s*\\((.+)\\)|Enchanted Book(?: Bundle)?: (.+))");
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,5})x\\s+(.+)");
+    private static final Pattern SACK_ADDITION = Pattern.compile("\\+([0-9][0-9,]{0,9}) (.+?)(?: \\([^()]*\\))?");
     private static final Map<String, String> NAMES = new HashMap<>();
+    private static final Map<String, String> COMMON_NAMES = new HashMap<>();
     private static final Map<String, String> REQUEST_ALIASES;
 
     static {
-        DROPS.values().forEach(names -> names.forEach(name -> NAMES.put(key(name), name)));
+        DROPS.values().forEach(names -> names.forEach(name -> {
+            NAMES.put(key(name), name);
+            if (name.endsWith(" Rune")) NAMES.put(key(name + " I"), name);
+        }));
+        COMMON_DROPS.values().forEach(names -> names.forEach(name -> COMMON_NAMES.put(key(name), name)));
+        COMMON_NAMES.put("soultwistrunei", "Soultwist Rune");
+        COMMON_NAMES.put("enchantedbookbundlequantum", "Quantum III");
+        COMMON_NAMES.put("enchantedbookbundlequantumiii", "Quantum III");
+        NAMES.putAll(COMMON_NAMES);
         NAMES.put("core", "Judgement Core");
         NAMES.put("judgmentcore", "Judgement Core");
         NAMES.put("warden", "Warden Heart");
@@ -136,6 +165,8 @@ public final class SlayerDrops {
         NAMES.put("grizzlybait", "Grizzly Salmon");
         NAMES.put("shardoftheshredded", "Shredded Sinew");
         NAMES.put("enderartifactupgrader", "Exceedingly Rare Ender Artifact Upgrade");
+        NAMES.put("quantum", "Quantum III");
+        NAMES.put("revflesh", "Revenant Flesh");
         REQUEST_ALIASES = buildRequestAliases();
     }
 
@@ -167,10 +198,20 @@ public final class SlayerDrops {
     private final Path file;
     private final Properties totals = new Properties();
     private final ArrayList<PendingDrop> pending = new ArrayList<>();
+    private final Map<SlayerRecap.Type, Long> lastCompletion = new EnumMap<>(SlayerRecap.Type.class);
+    private final Map<String, SackTransfers> sackTransfers = new HashMap<>();
+    private Map<String, Integer> inventory;
     private SlayerRecap.Type boss;
     private Long completion;
 
     private record PendingDrop(String name, long amount, long time) {}
+
+    private static final class SackTransfers {
+        long inventoryRemoved;
+        long removalTime;
+        long sackAmount;
+        long sackTime;
+    }
 
     public SlayerDrops(Path file) {
         this.file = file;
@@ -195,7 +236,7 @@ public final class SlayerDrops {
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
         if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
-            resetQuest();
+            clearFight();
             for (var type : SlayerRecap.Type.values()) {
                 if (type.spawnTier(line) >= 0) {
                     boss = type;
@@ -203,16 +244,17 @@ public final class SlayerDrops {
                 }
             }
         } else if (line.equals("SLAYER QUEST FAILED!")) {
-            resetQuest();
+            clearFight();
         } else if (line.equals("SLAYER QUEST COMPLETE!") && boss != null && completion == null) {
             completion = now;
+            lastCompletion.put(boss, now);
             pending.removeIf(drop -> now - drop.time() > BEFORE_COMPLETION_MILLIS);
             boolean recorded = !pending.isEmpty();
             pending.forEach(drop -> add(drop.name(), drop.amount()));
             pending.clear();
             return recorded;
         }
-        if (completion != null && now - completion > DROP_WINDOW_MILLIS) resetQuest();
+        if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
         if (boss == null) return false;
 
         var announcement = ANNOUNCEMENT.matcher(line);
@@ -231,12 +273,102 @@ public final class SlayerDrops {
         if (book.matches()) item = book.group(1) == null ? book.group(2) : book.group(1);
         String name = NAMES.get(key(item));
         if (name == null || !DROPS.get(boss).contains(name)) return false;
+        return recordDrop(new PendingDrop(name, amount, now));
+    }
+
+    public boolean watchingInventory(long now) {
+        if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
+        lastCompletion.entrySet().removeIf(entry -> {
+            if (now - entry.getValue() <= SACK_WINDOW_MILLIS) return false;
+            COMMON_DROPS.get(entry.getKey()).forEach(sackTransfers::remove);
+            return true;
+        });
+        boolean watching = boss != null || !lastCompletion.isEmpty();
+        if (!watching) forgetInventory();
+        return watching;
+    }
+
+    public static String commonDropName(String itemName) {
+        return COMMON_NAMES.get(key(itemName));
+    }
+
+    // Only common drops use inventory and sacks, so chat, inventory and sacks cannot
+    // all count the same announced drop.
+    public boolean observeInventory(Map<String, Integer> snapshot, long now, boolean canCreditLoot) {
+        if (!watchingInventory(now)) return false;
+        var previous = inventory;
+        inventory = Map.copyOf(snapshot);
+        if (previous == null) return false;
+
+        boolean changed = false;
+        for (var entry : previous.entrySet()) {
+            String name = entry.getKey();
+            long decrease = entry.getValue() - snapshot.getOrDefault(name, 0);
+            if (decrease <= 0 || !hasRecentCompletion(name, now)) continue;
+            var transfer = sackTransfers.computeIfAbsent(name, ignored -> new SackTransfers());
+            if (now - transfer.sackTime <= BEFORE_COMPLETION_MILLIS) {
+                long duplicate = Math.min(decrease, transfer.sackAmount);
+                transfer.sackAmount -= duplicate;
+                if (duplicate > 0) {
+                    totals.setProperty(key(name), Long.toString(Math.max(0, count(name) - duplicate)));
+                    changed = true;
+                }
+                decrease -= duplicate;
+            }
+            if (decrease > 0) {
+                if (now - transfer.removalTime > SACK_WINDOW_MILLIS) transfer.inventoryRemoved = 0;
+                transfer.inventoryRemoved += decrease;
+                transfer.removalTime = now;
+            }
+        }
+        if (!canCreditLoot || boss == null) return changed;
+        for (String name : COMMON_DROPS.get(boss)) {
+            int increase = snapshot.getOrDefault(name, 0) - previous.getOrDefault(name, 0);
+            if (increase > 0) changed |= recordDrop(new PendingDrop(name, increase, now));
+        }
+        return changed;
+    }
+
+    public void forgetInventory() {
+        inventory = null;
+    }
+
+    public boolean observeSackAdditions(String hover, long now) {
+        if (!hover.startsWith("Added items:\n")) return false;
+        boolean changed = false;
+        for (String line : hover.split("\\R")) {
+            var addition = SACK_ADDITION.matcher(line.strip());
+            if (!addition.matches()) continue;
+            String name = commonDropName(addition.group(2));
+            if (name == null || !hasRecentCompletion(name, now)) continue;
+            long amount = Long.parseLong(addition.group(1).replace(",", ""));
+            var transfer = sackTransfers.computeIfAbsent(name, ignored -> new SackTransfers());
+            if (now - transfer.removalTime > SACK_WINDOW_MILLIS) transfer.inventoryRemoved = 0;
+            long duplicate = Math.min(amount, transfer.inventoryRemoved);
+            amount -= duplicate;
+            transfer.inventoryRemoved -= duplicate;
+            transfer.sackAmount = amount;
+            transfer.sackTime = now;
+            if (amount > 0) {
+                add(name, amount);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private boolean hasRecentCompletion(String name, long now) {
+        return lastCompletion.entrySet().stream().anyMatch(entry ->
+                now - entry.getValue() <= SACK_WINDOW_MILLIS && COMMON_DROPS.get(entry.getKey()).contains(name));
+    }
+
+    private boolean recordDrop(PendingDrop drop) {
         if (completion == null) {
-            pending.removeIf(drop -> now - drop.time() > BEFORE_COMPLETION_MILLIS);
-            pending.add(new PendingDrop(name, amount, now));
+            pending.removeIf(old -> drop.time() - old.time() > BEFORE_COMPLETION_MILLIS);
+            pending.add(drop);
             return false;
         }
-        add(name, amount);
+        add(drop.name(), drop.amount());
         return true;
     }
 
@@ -246,6 +378,13 @@ public final class SlayerDrops {
     }
 
     public void resetQuest() {
+        clearFight();
+        lastCompletion.clear();
+        sackTransfers.clear();
+        forgetInventory();
+    }
+
+    private void clearFight() {
         boss = null;
         completion = null;
         pending.clear();

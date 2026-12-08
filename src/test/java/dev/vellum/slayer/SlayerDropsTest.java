@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -59,7 +60,8 @@ class SlayerDropsTest {
         assertFalse(drops.observeChat("RARE DROP! (Fine Opal Gemstone)", 5_006));
         assertEquals("[Vellum] Fine Opal Gemstone: 2", drops.partyReply("Party > Player: !fineopalgemstone"));
         assertEquals("[Vellum] Duplex I: 1", drops.partyReply("Party > Player: !duplex"));
-        assertNull(drops.partyReply("Party > Player: !enchantedblazepowder"));
+        assertEquals("[Vellum] Enchanted Blaze Powder: 1",
+                drops.partyReply("Party > Player: !enchantedblazepowder"));
     }
 
     @Test
@@ -73,5 +75,72 @@ class SlayerDropsTest {
         assertFalse(drops.observeChat("RARE DROP! (Summoning Eye)", 3_001));
         drops.observeChat("SLAYER QUEST FAILED!", 3_002);
         assertEquals("[Vellum] Summoning Eye: 1", drops.partyReply("Party > Player: !summoningeye"));
+    }
+
+    @Test
+    void countsCommonInventoryLootAndDelayedSacksAcrossSlayerKills() throws Exception {
+        var file = directory.resolve("all-drops.properties");
+        var drops = new SlayerDrops(file);
+        String spawn = "SLAYER BOSS! The Revenant Horror V spawned!";
+        String completion = "SLAYER QUEST COMPLETE!";
+        drops.observeChat(spawn, 100);
+        assertFalse(drops.observeInventory(Map.of("Revenant Flesh", 100), 150, true));
+        assertFalse(drops.observeInventory(Map.of("Revenant Flesh", 110), 200, true));
+        assertFalse(drops.observeInventory(Map.of("Revenant Flesh", 170), 2_000, true));
+        assertTrue(drops.observeChat(completion, 2_001));
+        assertTrue(drops.observeInventory(Map.of("Revenant Flesh", 170, "Foul Flesh", 4), 2_002, true));
+        assertFalse(drops.observeInventory(Map.of("Revenant Flesh", 170, "Foul Flesh", 4), 2_003, true));
+        assertFalse(drops.observeChat("RARE DROP! (Foul Flesh)", 2_004));
+
+        drops.observeChat("SLAYER BOSS! The Sven Packmaster IV spawned!", 3_000);
+        assertTrue(drops.observeSackAdditions("Added items:\n+1,200 Revenant Flesh (Slayer Sack)\n+99 Wolf Tooth",
+                30_000));
+        assertFalse(drops.observeSackAdditions("Added items:\n+100 Revenant Flesh", 62_002));
+        drops.save();
+
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        assertEquals("[Vellum] Revenant Flesh: 1260", reloaded.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Foul Flesh: 4", reloaded.partyReply("Party > Player: !foulflesh"));
+        assertEquals("[Vellum] Wolf Tooth: 0", reloaded.partyReply("Party > Player: !wolftooth"));
+    }
+
+    @Test
+    void inventoryRebaselineAndWorldResetDiscardUnattributedLoot() {
+        var drops = new SlayerDrops(directory.resolve("all-drops.properties"));
+        drops.observeChat("SLAYER BOSS! The Riftstalker Bloodfiend V spawned!", 1);
+        assertFalse(drops.observeInventory(Map.of("Coven Seal", 100), 2, true));
+        drops.forgetInventory();
+        assertFalse(drops.observeInventory(Map.of("Coven Seal", 200), 3, false));
+        assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 4));
+        assertTrue(drops.observeInventory(Map.of("Coven Seal", 250), 5, true));
+        drops.resetQuest();
+        assertFalse(drops.observeSackAdditions("Added items:\n+100 Coven Seal", 6));
+        assertEquals("[Vellum] Coven Seal: 50", drops.partyReply("Party > Player: !covenseal"));
+    }
+
+    @Test
+    void movingCreditedLootIntoSacksDoesNotCountItAgainInEitherPacketOrder() {
+        var drops = new SlayerDrops(directory.resolve("all-drops.properties"));
+        drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 1);
+        drops.observeInventory(Map.of("Revenant Flesh", 100), 2, true);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 3);
+        assertTrue(drops.observeInventory(Map.of("Revenant Flesh", 160), 4, true));
+
+        assertFalse(drops.observeInventory(Map.of("Revenant Flesh", 30), 10_000, false));
+        assertFalse(drops.observeSackAdditions("Added items:\n+130 Revenant Flesh", 10_010));
+
+        assertTrue(drops.observeSackAdditions("Added items:\n+35 Revenant Flesh", 20_000));
+        assertTrue(drops.observeInventory(Map.of(), 20_001, false));
+        assertEquals("[Vellum] Revenant Flesh: 65", drops.partyReply("Party > Player: !revflesh"));
+    }
+
+    @Test
+    void countsAnnouncedRunesWithTheirDisplayedLevel() {
+        var drops = new SlayerDrops(directory.resolve("all-drops.properties"));
+        drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        assertTrue(drops.observeChat("CRAZY RARE DROP! (◆ Enchant Rune I) (+156% ✯ Magic Find)", 3));
+        assertEquals("[Vellum] Enchant Rune: 1", drops.partyReply("Party > Player: !enchantrune"));
     }
 }

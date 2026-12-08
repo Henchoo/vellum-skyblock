@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipInputStream;
 
@@ -25,7 +26,12 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
     public enum Kind { CRAFTING, FORGE, SHOP, DROP }
 
     public record Recipe(Kind kind, List<Ingredient> ingredients, Ingredient output,
-                         int durationSeconds, String requirement) {
+                         int durationSeconds, String requirement, String mobModel) {
+        public Recipe(Kind kind, List<Ingredient> ingredients, Ingredient output,
+                      int durationSeconds, String requirement) {
+            this(kind, ingredients, output, durationSeconds, requirement, "");
+        }
+
         public boolean forge() { return kind == Kind.FORGE; }
     }
 
@@ -34,6 +40,7 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
         Map<String, List<String>> families = new LinkedHashMap<>();
         List<Recipe> recipes = new ArrayList<>();
         Map<String, ItemOverlay> overlays = new LinkedHashMap<>();
+        Map<String, String> mobModels = new LinkedHashMap<>();
         JsonObject petNumbers = new JsonObject();
         try (var zip = new ZipInputStream(source)) {
             for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
@@ -50,6 +57,8 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
                     });
                 } else if (path.equals("constants/petnums.json") || path.endsWith("/constants/petnums.json")) {
                     petNumbers = json(zip);
+                } else if (path.matches("(?:[^/]+/)?mobs/[^/]+\\.json")) {
+                    readMobModel(zip, path, mobModels);
                 } else if (path.endsWith(".json") && (path.startsWith("items/") || path.contains("/items/"))) {
                     readItem(json(zip), items, recipes);
                 } else if (path.endsWith(".snbt")) {
@@ -67,7 +76,37 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
         items.replaceAll((id, item) -> petPreview(item, numbers));
         overlays.forEach((id, overlay) -> itemOverlays.put(id, overlay.nbt()));
         return new SkyBlockCatalog(Collections.unmodifiableMap(items), Collections.unmodifiableMap(families),
-                recipes.stream().distinct().toList(), Collections.unmodifiableMap(itemOverlays));
+                recipes.stream().map(recipe -> resolveMobModel(recipe, mobModels)).distinct().toList(),
+                Collections.unmodifiableMap(itemOverlays));
+    }
+
+    private static void readMobModel(ZipInputStream zip, String path, Map<String, String> models) throws IOException {
+        try {
+            var model = json(zip);
+            String type = string(model, "entitytype", string(model, "entity", ""));
+            String key = "@neurepo:mobs/" + path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
+            models.put(key, type);
+        } catch (RuntimeException ignored) {
+            // A malformed optional preview should not prevent the item catalog from loading.
+        }
+    }
+
+    private static Recipe resolveMobModel(Recipe recipe, Map<String, String> models) {
+        if (recipe.kind() != Kind.DROP || recipe.mobModel().isBlank()) return recipe;
+        String model = recipe.mobModel();
+        if (model.startsWith("@neurepo:")) {
+            model = models.getOrDefault(model.replaceFirst("\\.json$", ""), "");
+        }
+        if (model.startsWith("@")) model = model.substring(1);
+        model = switch (model) {
+            case "Eisengolem" -> "iron_golem";
+            case "Snowman" -> "snow_golem";
+            case "Pigman" -> "zombified_piglin";
+            case "Dragon" -> "ender_dragon";
+            default -> model.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
+        };
+        return new Recipe(recipe.kind(), recipe.ingredients(), recipe.output(), recipe.durationSeconds(),
+                recipe.requirement(), model);
     }
 
     private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
@@ -217,7 +256,8 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
             if (record.get("extra") instanceof com.google.gson.JsonArray extra) {
                 for (var line : extra) if (line.isJsonPrimitive()) details.add(line.getAsString());
             }
-            recipes.add(new Recipe(Kind.DROP, List.of(new Ingredient(mob, 1)), output, 0, String.join("\n", details)));
+            recipes.add(new Recipe(Kind.DROP, List.of(new Ingredient(mob, 1)), output, 0,
+                    String.join("\n", details), string(json, "render", "")));
         }
     }
 

@@ -3,6 +3,7 @@ package dev.vellum.skyblockitems;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import dev.vellum.client.HeadlessScreenTest;
 import dev.vellum.settings.SettingsScreen;
+import me.shedaniel.math.Point;
 import me.shedaniel.rei.RoughlyEnoughItemsCore;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
@@ -33,6 +34,23 @@ import static org.mockito.Mockito.*;
 
 class OptionalPluginsTest extends HeadlessScreenTest {
     private ClassLoader previousLoader;
+
+    @Test
+    void forgeCentersOneMaterialAndKeepsLargerRecipesReadable() {
+        assertEquals(new Point(42, 39), SkyBlockForgeCategory.inputPosition(1, 0, 50));
+        for (int count : List.of(2, 8, 9, 16)) {
+            int width = Math.max(162, 82 + (count + 2) / 3 * 20);
+            var slots = new ArrayList<Point>();
+            for (int index = 0; index < count; index++) {
+                var slot = SkyBlockForgeCategory.inputPosition(count, index, (width - 62) / 2);
+                assertTrue(slot.x >= 5 && slot.x + 16 <= width - 62);
+                assertTrue(slot.y >= 5 && slot.y + 16 <= 89);
+                assertTrue(slots.stream().noneMatch(other ->
+                        Math.abs(slot.x - other.x) < 18 && Math.abs(slot.y - other.y) < 18));
+                slots.add(slot);
+            }
+        }
+    }
 
     @BeforeEach
     void useModClassLoaderForServiceProviders() {

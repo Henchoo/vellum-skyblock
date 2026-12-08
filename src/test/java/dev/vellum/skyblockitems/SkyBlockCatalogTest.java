@@ -67,7 +67,12 @@ class SkyBlockCatalogTest {
                     """);
             write(zip, "items/GRAVEYARD_ZOMBIE_MONSTER.json", """
                     {"internalname":"GRAVEYARD_ZOMBIE_MONSTER","recipes":[
-                        {"type":"drops","drops":[{"id":"POISONOUS_POTATO","chance":"5%"}]}]}
+                        {"type":"drops","render":"Zombie","drops":[{"id":"POISONOUS_POTATO","chance":"5%"}]},
+                        {"type":"drops","render":"@neurepo:mobs/crypt_ghoul.json","drops":["ROTTEN_FLESH"]},
+                        {"type":"drops","render":"@neurepo:mobs/missing.json","drops":["UNKNOWN_DROP"]}]}
+                    """);
+            write(zip, "repo/mobs/crypt_ghoul.json", """
+                    {"entity":"Zombie","entitytype":"minecraft:zombie","modifiers":[{"type":"equipment"}]}
                     """);
         }
         var recipes = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).recipes();
@@ -75,11 +80,14 @@ class SkyBlockCatalogTest {
         assertEquals(SkyBlockCatalog.Kind.SHOP, shop.kind());
         assertEquals(new SkyBlockCatalog.Ingredient("WHEAT", 3), shop.output());
         assertEquals(new SkyBlockCatalog.Ingredient("SKYBLOCK_COPPER", 500), shop.ingredients().get(1));
-        var drop = recipes.getLast();
+        var drop = recipes.get(1);
         assertEquals(SkyBlockCatalog.Kind.DROP, drop.kind());
         assertEquals("GRAVEYARD_ZOMBIE_MONSTER", drop.ingredients().getFirst().id());
         assertEquals("POISONOUS_POTATO", drop.output().id());
         assertEquals("Drop chance: 5%", drop.requirement());
+        assertEquals("zombie", drop.mobModel());
+        assertEquals("minecraft:zombie", recipes.get(2).mobModel());
+        assertEquals("", recipes.getLast().mobModel());
     }
 
     @Test

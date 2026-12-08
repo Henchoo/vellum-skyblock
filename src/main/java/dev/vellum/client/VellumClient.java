@@ -3,7 +3,9 @@ package dev.vellum.client;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.vellum.chat.ChatHistory;
+import dev.vellum.chat.PartyHelp;
 import dev.vellum.chatcopy.ChatCopyOption;
+import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.mobtracker.MobTrackerSettings;
 import dev.vellum.modelscale.ModelScales;
@@ -17,6 +19,8 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -83,6 +87,16 @@ public final class VellumClient implements ClientModInitializer {
                 ((ChatHistory) client.gui.hud.getChat()).vellum$load());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> registerCommands(dispatcher));
         LOGGER.info("Vellum initialized");
+    }
+
+    public static void observePartyHelp(String message) {
+        String reply = PartyHelp.reply(message);
+        if (reply.isEmpty()) return;
+        var connection = Minecraft.getInstance().getConnection();
+        var server = connection == null ? null : connection.getServerData();
+        if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
+            connection.sendCommand("pchat " + reply);
+        }
     }
 
     static void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {

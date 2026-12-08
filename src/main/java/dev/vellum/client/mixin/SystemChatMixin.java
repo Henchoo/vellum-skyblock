@@ -4,6 +4,7 @@ import dev.vellum.client.BurrowClient;
 import dev.vellum.client.MiningFiestaClient;
 import dev.vellum.client.SkyBlockLevelClient;
 import dev.vellum.client.SlayerClient;
+import dev.vellum.client.VellumClient;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,7 @@ abstract class SystemChatMixin {
             MiningFiestaClient.observeChat(packet.content());
             SkyBlockLevelClient.observeChat(text);
             SlayerClient.observeDropChat(text);
+            VellumClient.observePartyHelp(text);
         }
     }
 }

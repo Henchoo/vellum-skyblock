@@ -2,11 +2,9 @@ package dev.vellum.client;
 
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.mobtracker.MobTrackerCatalog;
-import dev.vellum.mobtracker.MobTrackerScreen;
 import dev.vellum.mobtracker.MobTrackerSettings;
 import java.util.HashMap;
 import java.util.List;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
@@ -23,17 +21,8 @@ final class MobTrackerClient {
 
     private MobTrackerClient() {}
 
-    private static final class Config {
-        private static final MobTrackerSettings SETTINGS = new MobTrackerSettings(
-                FabricLoader.getInstance().getConfigDir().resolve("vellum-mob-tracker.properties"));
-    }
-
-    static void open(Minecraft client) {
-        client.schedule(() -> client.gui.setScreen(new MobTrackerScreen(Config.SETTINGS)));
-    }
-
     static void tick(Minecraft client) {
-        var settings = Config.SETTINGS;
+        var settings = VellumClient.mobTrackerSettings();
         var player = client.player;
         var level = client.level;
         var server = client.getCurrentServer();

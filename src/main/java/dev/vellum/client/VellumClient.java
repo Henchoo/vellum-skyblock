@@ -5,6 +5,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.vellum.chat.ChatHistory;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.helditem.HeldItemOption;
+import dev.vellum.mobtracker.MobTrackerSettings;
 import dev.vellum.modelscale.ModelScales;
 import dev.vellum.settings.IntegerSettings;
 import dev.vellum.settings.SettingFavorites;
@@ -60,6 +61,15 @@ public final class VellumClient implements ClientModInitializer {
                 FabricLoader.getInstance().getConfigDir().resolve("vellum-favorite-settings.txt"));
     }
 
+    public static MobTrackerSettings mobTrackerSettings() {
+        return MobTrackerConfig.INSTANCE;
+    }
+
+    private static final class MobTrackerConfig {
+        private static final MobTrackerSettings INSTANCE = new MobTrackerSettings(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-mob-tracker.properties"));
+    }
+
     @Override
     public void onInitializeClient() {
         VellumKeybind.register();
@@ -91,10 +101,6 @@ public final class VellumClient implements ClientModInitializer {
             return Command.SINGLE_SUCCESS;
         }));
         root.then(ClientCommands.literal("reloadrei").executes(context -> ReiReloadClient.reload(context.getSource())));
-        root.then(ClientCommands.literal("mobs").executes(context -> {
-            MobTrackerClient.open(context.getSource().getClient());
-            return Command.SINGLE_SUCCESS;
-        }));
         SlayerClient.registerCommands(root);
         var vellum = dispatcher.register(root);
         dispatcher.register(ClientCommands.literal("vel").executes(vellum.getCommand()).redirect(vellum));

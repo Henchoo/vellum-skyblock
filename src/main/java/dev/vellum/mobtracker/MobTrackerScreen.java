@@ -17,13 +17,15 @@ import org.slf4j.LoggerFactory;
 public final class MobTrackerScreen extends Screen {
     private static final Logger LOGGER = LoggerFactory.getLogger(MobTrackerScreen.class);
     private static final String KEY = "screen.vellum.mob_tracker.";
+    private final Screen parent;
     private final MobTrackerSettings settings;
     private String query = "";
     private boolean saveFailed;
     private MobList list;
 
-    public MobTrackerScreen(MobTrackerSettings settings) {
+    public MobTrackerScreen(Screen parent, MobTrackerSettings settings) {
         super(Component.translatable(KEY + "title"));
+        this.parent = parent;
         this.settings = settings;
     }
 
@@ -63,7 +65,7 @@ public final class MobTrackerScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (save()) super.onClose();
+        if (save()) minecraft.gui.setScreen(parent);
     }
 
     @Override

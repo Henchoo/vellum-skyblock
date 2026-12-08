@@ -1,18 +1,35 @@
 package dev.vellum.settings;
 
 import dev.vellum.client.HeadlessScreenTest;
+import dev.vellum.mobtracker.MobTrackerScreen;
 import net.minecraft.client.gui.components.AbstractContainerWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
 
 class NewFeaturesScreenTest extends HeadlessScreenTest {
+    @Test
+    void opensMobTrackerFromSettingsAndReturnsToTheSameScreen() {
+        var settings = new SettingsScreen(null);
+        settings.init(320, 240);
+        click(settings, button(settings, "screen.vellum.settings.mob_tracker"));
+
+        var opened = ArgumentCaptor.forClass(Screen.class);
+        verify(client.gui).setScreen(opened.capture());
+        var tracker = assertInstanceOf(MobTrackerScreen.class, opened.getValue());
+        tracker.onClose();
+        verify(client.gui).setScreen(settings);
+    }
+
     @Test
     void opensCurrentReleaseSettingsAndCommandHelpAndReturnsToAllSettings() {
         var screen = new SettingsScreen(null);

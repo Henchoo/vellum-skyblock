@@ -21,7 +21,7 @@ class MobTrackerScreenTest extends HeadlessScreenTest {
         when(client.font.getSplitter()).thenReturn(new StringSplitter((codePoint, style) -> 6));
         Path file = config.resolve("mobs.properties");
         var settings = new MobTrackerSettings(file);
-        var screen = new MobTrackerScreen(settings);
+        var screen = new MobTrackerScreen(null, settings);
         screen.init(480, 260);
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();
@@ -37,7 +37,7 @@ class MobTrackerScreenTest extends HeadlessScreenTest {
         assertTrue(reopened.isTracked("crypt ghoul"));
         assertTrue(reopened.isTracked("lapis zombie"));
 
-        screen = new MobTrackerScreen(reopened);
+        screen = new MobTrackerScreen(null, reopened);
         screen.init(480, 260);
         screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
                 .findFirst().orElseThrow().setValue("crypt ghoul");

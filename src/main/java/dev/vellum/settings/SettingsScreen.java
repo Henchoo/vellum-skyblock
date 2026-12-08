@@ -3,6 +3,7 @@ package dev.vellum.settings;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.client.VellumClient;
 import dev.vellum.helditem.HeldItemOption;
+import dev.vellum.mobtracker.MobTrackerScreen;
 import dev.vellum.modelscale.ModelScales;
 import dev.vellum.modelscale.ModelScales.Target;
 import net.minecraft.ChatFormatting;
@@ -147,6 +148,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
         rebuildOptions();
         pane.setScrollAmount(previousScroll);
+        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "mob_tracker"), button ->
+                        minecraft.gui.setScreen(new MobTrackerScreen(this, VellumClient.mobTrackerSettings())))
+                .bounds(width - INSET - 174, 8, 90, 20)
+                .build());
         addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "presets"), button ->
                         minecraft.gui.setScreen(new PresetsScreen(this, preset, new SavedPresets(
                                 FabricLoader.getInstance().getConfigDir().resolve("vellum-presets.properties")))))

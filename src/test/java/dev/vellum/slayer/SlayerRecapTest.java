@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -77,6 +78,41 @@ class SlayerRecapTest {
         assertEquals(List.of("Session  15.0s / 43.5s  ·  2 kills  ·  —/h",
                 "All-time  15.0s / 43.5s  ·  2 kills  ·  —/h",
                 "Best (10+ kills)  — / —"), recap.summary());
+    }
+
+    @Test
+    void announcesKillOnFirstSignalAndResetsForTheNextFight() {
+        var recap = new SlayerRecap(SlayerRecap.Type.WOLF, directory.resolve("wolf.properties"));
+        var notices = new ArrayList<SlayerRecap.KillTime>();
+        recap.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1_000, notices::add);
+        recap.observeChat("§aYour Slayer Kill gave you 200 HP healing for 10 seconds!", 7_200, notices::add);
+        assertEquals(List.of(new SlayerRecap.KillTime("Packmaster Soul", 6_200)), notices);
+        recap.observeChat("YOU COCOONED YOUR SLAYER BOSS", 8_000, notices::add);
+        assertTrue(recap.observeChat("SLAYER QUEST COMPLETE!", 15_000, notices::add));
+        assertEquals(1, notices.size());
+
+        recap.observeChat("SLAYER QUEST STARTED!", 20_000, notices::add);
+        recap.observeChat("SLAYER BOSS! The ☠ Sven Packmaster IV spawned!", 30_000, notices::add);
+        recap.observeChat("SLAYER QUEST FAILED!", 34_000, notices::add);
+        recap.observeChat("SLAYER QUEST COMPLETE!", 35_000, notices::add);
+        assertEquals(1, notices.size());
+
+        recap.observeChat("SLAYER QUEST STARTED!", 40_000, notices::add);
+        recap.observeChat("SLAYER BOSS! The ☠ Sven Packmaster IV spawned!", 50_000, notices::add);
+        assertFalse(recap.observeChat("SLAYER QUEST COMPLETE!", 56_000, notices::add));
+        assertEquals(List.of(new SlayerRecap.KillTime("Packmaster Soul", 6_200),
+                new SlayerRecap.KillTime("Sven Packmaster IV", 6_000)), notices);
+    }
+
+    @Test
+    void announcesCocoonImmediatelyWhenNoHealingMessageArrives() {
+        var recap = new SlayerRecap(SlayerRecap.Type.WOLF, directory.resolve("wolf.properties"));
+        var notices = new ArrayList<SlayerRecap.KillTime>();
+        recap.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1_000, notices::add);
+        recap.observeChat("YOU COCOONED YOUR SLAYER BOSS", 6_500, notices::add);
+        assertEquals(List.of(new SlayerRecap.KillTime("Packmaster Soul", 5_500)), notices);
+        recap.observeChat("SLAYER QUEST COMPLETE!", 13_500, notices::add);
+        assertEquals(1, notices.size());
     }
 
     @Test

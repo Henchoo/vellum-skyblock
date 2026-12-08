@@ -8,6 +8,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     CTRL_CLICK_COPY, // Retain the persisted setting key for chat copying.
     COPY_SINGLE_LINE,
     CLOCK_TIME,
+    SLAYER_KILL_TIME,
     SEARCH,
     PLAYER_SIZING,
     ITEM_ROTATION,
@@ -52,7 +53,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
 
     public boolean enabled() {
         return value() == 1 && switch (this) {
-            case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, TABS -> CHAT.value() == 1;
+            case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, TABS, SLAYER_KILL_TIME -> CHAT.value() == 1;
             case COPY_SINGLE_LINE -> CTRL_CLICK_COPY.enabled();
             case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
             case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.enabled() || ENCHANTMENT_UPGRADES.enabled();

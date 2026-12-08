@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.slayer.SlayerRecap;
 import dev.vellum.chattabs.ChatChannel;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -24,6 +25,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -94,8 +96,19 @@ public final class SlayerClient {
         updateSession(client);
         long timestamp = now();
         for (var recap : recaps.values()) {
-            if (recap.observeChat(message, timestamp)) save(recap);
+            if (recap.observeChat(message, timestamp, kill -> {
+                if (ChatCopyOption.SLAYER_KILL_TIME.enabled()) {
+                    client.gui.hud.getChat().addClientSystemMessage(killTimeMessage(kill));
+                }
+            })) save(recap);
         }
+    }
+
+    static Component killTimeMessage(SlayerRecap.KillTime kill) {
+        String seconds = String.format(Locale.ROOT, "%.1f", kill.millis() / 1000.0);
+        return Component.literal("[Vellum]").withStyle(ChatFormatting.GOLD)
+                .append(Component.translatable("chat.vellum.slayer.kill_time", seconds, kill.boss())
+                        .withStyle(ChatFormatting.GRAY));
     }
 
     static void show(FabricClientCommandSource source, SlayerRecap.Type type) {

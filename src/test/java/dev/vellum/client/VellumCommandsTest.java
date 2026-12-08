@@ -21,7 +21,7 @@ class VellumCommandsTest {
         VellumClient.registerCommands(dispatcher);
         var source = mock(FabricClientCommandSource.class);
         for (String root : List.of("vel", "vellum")) {
-            assertEquals(List.of("burrow", "fiesta", "reloadrei", "slayer"), suggestions(dispatcher, source, root + " "));
+            assertEquals(List.of("burrow", "fiesta", "mobs", "reloadrei", "slayer"), suggestions(dispatcher, source, root + " "));
             assertEquals(List.of("blaze", "enderman", "spider", "vampire", "wolf", "zombie"),
                     suggestions(dispatcher, source, root + " slayer "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));

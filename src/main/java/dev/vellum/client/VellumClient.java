@@ -68,6 +68,7 @@ public final class VellumClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(DungeonsClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockChatTabs::update);
         ClientTickEvents.END_CLIENT_TICK.register(MiningFiestaClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(MobTrackerClient::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ((ChatHistory) client.gui.hud.getChat()).vellum$load());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> registerCommands(dispatcher));
@@ -90,6 +91,10 @@ public final class VellumClient implements ClientModInitializer {
             return Command.SINGLE_SUCCESS;
         }));
         root.then(ClientCommands.literal("reloadrei").executes(context -> ReiReloadClient.reload(context.getSource())));
+        root.then(ClientCommands.literal("mobs").executes(context -> {
+            MobTrackerClient.open(context.getSource().getClient());
+            return Command.SINGLE_SUCCESS;
+        }));
         SlayerClient.registerCommands(root);
         var vellum = dispatcher.register(root);
         dispatcher.register(ClientCommands.literal("vel").executes(vellum.getCommand()).redirect(vellum));

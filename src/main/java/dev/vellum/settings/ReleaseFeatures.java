@@ -15,7 +15,8 @@ final class ReleaseFeatures {
             "screen.vellum.release.keybinds", "screen.vellum.release.slayer",
             "screen.vellum.release.fiesta", "screen.vellum.release.burrow", "screen.vellum.release.slot_unbind",
             "screen.vellum.release.skyblock_level", "screen.vellum.release.reloadrei",
-            "screen.vellum.release.mob_previews", "screen.vellum.release.forge_layout");
+            "screen.vellum.release.mob_previews", "screen.vellum.release.forge_layout",
+            "screen.vellum.release.mob_tracker");
 
     private ReleaseFeatures() {}
 

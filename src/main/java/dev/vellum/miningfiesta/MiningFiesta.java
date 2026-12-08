@@ -50,27 +50,32 @@ public final class MiningFiesta {
     }
 
     public String reply(String command, long timestamp) {
+        return reply(command, timestamp, true);
+    }
+
+    public String reply(String command, long timestamp, boolean scoreboardAvailable) {
         Counter counter = switch (command.strip().toLowerCase(Locale.ROOT)) {
             case "!glossy" -> Counter.GLOSSY;
             case "!minerals", "!mineral" -> Counter.MINERALS;
             default -> null;
         };
         if (counter == null) return "";
-        updateTerm(timestamp);
-        return format(counter);
+        String label = "[vellum] " + counter.name().toLowerCase(Locale.ROOT) + ": ";
+        if (totals.get(Counter.TERM) == termAt(timestamp)) return label + totals.get(counter);
+        return label + (scoreboardAvailable ? "0" : "no saved total for this term");
     }
 
     public Summary summary(long timestamp) {
-        updateTerm(timestamp);
+        if (totals.get(Counter.TERM) != termAt(timestamp)) return new Summary(0, 0);
         return new Summary(totals.get(Counter.GLOSSY), totals.get(Counter.MINERALS));
     }
 
-    private String format(Counter counter) {
-        return "[vellum] " + counter.name().toLowerCase(Locale.ROOT) + ": " + totals.get(counter);
+    private static int termAt(long timestamp) {
+        return (int) Math.floorDiv(timestamp - FIRST_TERM_BOUNDARY, YEAR_SECONDS) + 1;
     }
 
     private void updateTerm(long timestamp) {
-        int term = (int) Math.floorDiv(timestamp - FIRST_TERM_BOUNDARY, YEAR_SECONDS) + 1;
+        int term = termAt(timestamp);
         if (totals.get(Counter.TERM) == term) return;
         totals.set(Counter.TERM, term);
         totals.set(Counter.GLOSSY, 0);

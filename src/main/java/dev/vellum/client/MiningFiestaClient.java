@@ -43,15 +43,18 @@ public final class MiningFiestaClient {
         var client = Minecraft.getInstance();
         var connection = client.getConnection();
         var server = connection == null ? null : connection.getServerData();
-        var sidebar = server == null ? null : SkyBlockChatTabs.sidebar(client);
-        if (sidebar == null || !ChatChannel.isSkyBlock(
-                ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString())) return;
+        if (server == null) return;
+        String host = ServerAddress.parseString(server.ip).getHost();
+        if (!ChatChannel.isHypixel(host)) return;
 
         String text = message.getString();
         String command = ChatChannel.partyMessage(text);
         boolean sackMessage = text.startsWith("[Sacks]");
         if (!sackMessage && !command.startsWith("!")) return;
 
+        var sidebar = SkyBlockChatTabs.sidebar(client);
+        boolean skyBlock = sidebar != null && ChatChannel.isSkyBlock(host, sidebar.getDisplayName().getString());
+        if (sackMessage && !skyBlock) return;
         var tracker = tracker(client);
         long timestamp = Instant.now().getEpochSecond();
         if (sackMessage) {
@@ -63,7 +66,7 @@ public final class MiningFiestaClient {
                 LOGGER.warn("Could not save Mining Fiesta totals", exception);
             }
         } else {
-            String reply = tracker.reply(command, timestamp);
+            String reply = tracker.reply(command, timestamp, skyBlock);
             if (!reply.isEmpty()) connection.sendCommand("pchat " + reply);
         }
     }

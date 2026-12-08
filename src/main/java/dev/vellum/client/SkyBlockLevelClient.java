@@ -21,20 +21,25 @@ public final class SkyBlockLevelClient {
 
         var connection = client.getConnection();
         var server = connection == null ? null : connection.getServerData();
-        var sidebar = server == null ? null : SkyBlockChatTabs.sidebar(client);
-        if (sidebar == null || !ChatChannel.isSkyBlock(
-                ServerAddress.parseString(server.ip).getHost(), sidebar.getDisplayName().getString())) return;
+        if (server == null) return;
+        String host = ServerAddress.parseString(server.ip).getHost();
+        if (!ChatChannel.isHypixel(host)) return;
 
-        var level = connection.getListedOnlinePlayers().stream()
+        var sidebar = SkyBlockChatTabs.sidebar(client);
+        boolean skyBlock = sidebar != null && ChatChannel.isSkyBlock(host, sidebar.getDisplayName().getString());
+        Optional<SkyBlockLevel> level = skyBlock ? connection.getListedOnlinePlayers().stream()
                 .map(PlayerInfo::getTabListDisplayName)
                 .filter(Objects::nonNull)
                 .map(Component::getString)
                 .map(SkyBlockLevel::fromTabLine)
                 .flatMap(Optional::stream)
-                .findFirst();
+                .findFirst() : Optional.empty();
         if (level.isPresent()) {
             connection.sendCommand("pchat " + level.get().partyReply());
-        } else {
+            return;
+        }
+        connection.sendCommand("pchat [Vellum] SkyBlock level unavailable");
+        if (skyBlock) {
             SystemToast.addOrUpdate(client.gui.toastManager(), UNAVAILABLE,
                     Component.translatable("toast.vellum.skyblock_level.unavailable"),
                     Component.translatable("toast.vellum.skyblock_level.enable_widget"));

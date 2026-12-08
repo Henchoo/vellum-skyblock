@@ -39,6 +39,25 @@ class MiningFiestaTest {
     }
 
     @Test
+    void answersAnotherPlayersPartyRequestWithoutTheScoreboard() throws Exception {
+        Path file = directory.resolve("fiesta.properties");
+        var fiesta = new MiningFiesta(file);
+        long time = ELECTION_CLOSE - 120;
+        String glossy = ChatChannel.partyMessage("§9Party §8> §b[MVP§4++§b] XxColdMoonxX§f: !glossy");
+        String minerals = ChatChannel.partyMessage("Party > [MVP+] Henchoo: !minerals");
+        assertEquals("[vellum] glossy: no saved total for this term", fiesta.reply(glossy, time, false));
+        fiesta.observeSackAdditions("Added items:\n +3 Glossy Gemstone", time, time);
+
+        var reloaded = new MiningFiesta(file);
+        assertEquals("[vellum] glossy: 3", reloaded.reply(glossy, time, false));
+        assertEquals("[vellum] minerals: 0", reloaded.reply(minerals, time, false));
+        assertEquals(new MiningFiesta.Summary(0, 0), reloaded.summary(ELECTION_CLOSE));
+        assertEquals("[vellum] glossy: no saved total for this term",
+                reloaded.reply(glossy, ELECTION_CLOSE, false));
+        assertEquals("", reloaded.reply(ChatChannel.partyMessage("Guild > Miner: !glossy"), time, false));
+    }
+
+    @Test
     void resetsBothCountersAtTheNextElection() throws Exception {
         Path file = directory.resolve("fiesta.properties");
         var fiesta = new MiningFiesta(file);

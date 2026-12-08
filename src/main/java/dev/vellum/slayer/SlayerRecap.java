@@ -29,7 +29,7 @@ public final class SlayerRecap {
 
         Type(String label, String boss) {
             this.label = label;
-            spawn = Pattern.compile("SLAYER BOSS! The " + boss + " (IV|III|II|I|V) spawned!");
+            spawn = Pattern.compile("SLAYER BOSS! The (?:☠ )?" + boss + " (IV|III|II|I|V) spawned!");
             xp = Pattern.compile(label + " Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
         }
 

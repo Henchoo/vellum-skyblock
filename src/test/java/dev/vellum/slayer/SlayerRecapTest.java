@@ -80,6 +80,17 @@ class SlayerRecapTest {
     }
 
     @Test
+    void replaysNumberedSvenSpawnWithSkullFromChat() {
+        var recap = new SlayerRecap(SlayerRecap.Type.WOLF, directory.resolve("wolf.properties"));
+        recap.observeChat("  SLAYER QUEST STARTED!", 0);
+        recap.observeChat("SLAYER BOSS! The ☠ Sven Packmaster IV spawned!", 13_000);
+        assertTrue(recap.observeChat("  SLAYER QUEST COMPLETE!", 19_000));
+        recap.observeChat("   Wolf Slayer LVL 8 - Next LVL in 289,970 XP!", 19_000);
+        assertEquals(" IV", recap.tierLabel());
+        assertEquals("Session  13.0s / 6.0s  ·  1 kill  ·  —/h", recap.summary().getFirst());
+    }
+
+    @Test
     void replaysPackmasterSoulCompletionAndExcludesFailedTierFiveQuests() throws IOException {
         var file = directory.resolve("wolf.properties");
         var recap = new SlayerRecap(SlayerRecap.Type.WOLF, file);

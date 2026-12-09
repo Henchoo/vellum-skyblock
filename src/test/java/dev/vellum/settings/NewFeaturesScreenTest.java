@@ -34,6 +34,7 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
         assertTrue(labels.contains("screen.vellum.release.slayer_drop_rates"));
+        assertTrue(labels.contains("screen.vellum.release.slayer_maxed_completion"));
         assertFalse(labels.contains("screen.vellum.release.slayer_since"));
         assertFalse(labels.contains("screen.vellum.release.forge_background"));
         assertFalse(labels.contains("screen.vellum.release.kat_upgrades"));

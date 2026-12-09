@@ -4,6 +4,7 @@
   "screen.vellum.release.packmaster_soul": "The Sven Slayer recap now tracks Tier V Packmaster Soul fights.",
   "screen.vellum.release.party_help": "Type !vhelp in party chat for a short list of Vellum commands with one example per featured Slayer drop.",
   "screen.vellum.release.party_version": "Type !vellum in party chat to show the installed Vellum version.",
+  "screen.vellum.release.cocoon_drops": "Slayer drops announced while your boss is cocooned now count when the quest completes.",
   "command.vellum.slayer.pick": "Choose a Slayer recap",
   "command.vellum.slayer.unknown": "Unknown Slayer type: %s. Run /vel slayer to choose one.",
   "key.category.vellum.vellum": "Vellum",

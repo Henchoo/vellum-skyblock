@@ -34,6 +34,7 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
         assertTrue(labels.contains("screen.vellum.release.party_version"));
+        assertTrue(labels.contains("screen.vellum.release.cocoon_drops"));
         assertFalse(labels.contains("screen.vellum.release.party_help"));
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)

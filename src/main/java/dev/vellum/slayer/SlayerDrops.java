@@ -142,6 +142,7 @@ public final class SlayerDrops {
             "(?:Enchanted Book(?: Bundle)?\\s*\\((.+)\\)|Enchanted Book(?: Bundle)?: (.+))");
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,5})x\\s+(.+)");
     private static final Pattern SACK_ADDITION = Pattern.compile("\\+([0-9][0-9,]{0,9}) (.+?)(?: \\([^()]*\\))?");
+    private static final Pattern SINCE_REQUEST = Pattern.compile("!since\\s+(.+)", Pattern.CASE_INSENSITIVE);
     private static final Map<String, String> NAMES = new HashMap<>();
     private static final Map<String, String> COMMON_NAMES = new HashMap<>();
     private static final Map<String, String> REQUEST_ALIASES;
@@ -204,6 +205,8 @@ public final class SlayerDrops {
     private Map<String, Integer> inventory;
     private SlayerRecap.Type boss;
     private Long completion;
+    private boolean awaitingSpawn;
+    private Long pendingCompletion;
     private boolean cocooned;
 
     private record PendingDrop(String name, long amount, long time, boolean announcedDuringCocoon) {}
@@ -212,6 +215,7 @@ public final class SlayerDrops {
         long inventoryRemoved;
         long removalTime;
         long sackAmount;
+        long previousDropKill;
         long sackTime;
     }
 
@@ -231,33 +235,65 @@ public final class SlayerDrops {
     public String partyReply(String message) {
         String request = ChatChannel.partyMessage(message).strip();
         if (!request.startsWith("!")) return null;
+        var since = SINCE_REQUEST.matcher(request);
+        if (since.matches()) {
+            String name = REQUEST_ALIASES.get(key(since.group(1)));
+            return name == null ? null : sinceReply(name);
+        }
         String name = REQUEST_ALIASES.get(key(request.substring(1)));
         return name == null ? null : "[Vellum] " + name + ": " + count(name);
     }
 
+    private String sinceReply(String name) {
+        long dropKill = readCount(dropKillKey(name));
+        String source = totals.getProperty("dropBoss." + key(name));
+        for (var type : SlayerRecap.Type.values()) {
+            if (!type.command().equals(source)) continue;
+            long kills = readCount(killKey(type));
+            if (dropKill > 0 && dropKill <= kills) {
+                return "[Vellum] " + type.bossName + " since " + name + ": "
+                        + (kills - dropKill);
+            }
+            break;
+        }
+        return "[Vellum] No tracked " + name + " drop yet.";
+    }
+
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
-        if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
+        if (line.equals("SLAYER QUEST STARTED!")) {
+            if (completion == null) clearFight();
+            awaitingSpawn = true;
+            pendingCompletion = null;
+        } else if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
             clearFight();
+            pendingCompletion = null;
             for (var type : SlayerRecap.Type.values()) {
                 if (type.spawnTier(line) >= 0) {
                     boss = type;
+                    awaitingSpawn = false;
                     break;
                 }
             }
         } else if (line.equals("SLAYER QUEST FAILED!")) {
             clearFight();
+            awaitingSpawn = false;
+            pendingCompletion = null;
         } else if (line.equals("YOU COCOONED YOUR SLAYER BOSS") && boss != null && completion == null) {
             cocooned = true;
         } else if (line.equals("SLAYER QUEST COMPLETE!") && boss != null && completion == null) {
             completion = now;
-            lastCompletion.put(boss, now);
+            recordCompletion(boss, now);
             discardStalePendingDrops(now);
-            boolean recorded = !pending.isEmpty();
-            pending.forEach(drop -> add(drop.name(), drop.amount()));
+            pending.forEach(this::addFightDrop);
             pending.clear();
-            return recorded;
+            return true;
+        } else if (line.equals("SLAYER QUEST COMPLETE!") && awaitingSpawn) {
+            clearFight();
+            awaitingSpawn = false;
+            pendingCompletion = now;
         }
+        if (confirmCompletion(line, now)) return true;
         if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
         if (boss == null) return false;
 
@@ -278,6 +314,29 @@ public final class SlayerDrops {
         String name = NAMES.get(key(item));
         if (name == null || !DROPS.get(boss).contains(name)) return false;
         return recordDrop(new PendingDrop(name, amount, now, cocooned));
+    }
+
+    private void recordCompletion(SlayerRecap.Type type, long now) {
+        lastCompletion.put(type, now);
+        long kills = readCount(killKey(type));
+        if (kills < Long.MAX_VALUE) totals.setProperty(killKey(type), Long.toString(kills + 1));
+    }
+
+    private boolean confirmCompletion(String line, long now) {
+        if (pendingCompletion == null) return false;
+        if (now - pendingCompletion > SlayerRecap.COMPLETION_CONFIRMATION_MILLIS) {
+            pendingCompletion = null;
+            return false;
+        }
+        for (var type : SlayerRecap.Type.values()) {
+            if (!type.matchesXp(line)) continue;
+            boss = type;
+            completion = pendingCompletion;
+            recordCompletion(boss, completion);
+            pendingCompletion = null;
+            return true;
+        }
+        return false;
     }
 
     public boolean watchingInventory(long now) {
@@ -315,6 +374,9 @@ public final class SlayerDrops {
                 transfer.sackAmount -= duplicate;
                 if (duplicate > 0) {
                     totals.setProperty(key(name), Long.toString(Math.max(0, count(name) - duplicate)));
+                    if (transfer.sackAmount == 0) {
+                        totals.setProperty(dropKillKey(name), Long.toString(transfer.previousDropKill));
+                    }
                     changed = true;
                 }
                 decrease -= duplicate;
@@ -344,7 +406,9 @@ public final class SlayerDrops {
             var addition = SACK_ADDITION.matcher(line.strip());
             if (!addition.matches()) continue;
             String name = commonDropName(addition.group(2));
-            if (name == null || !hasRecentCompletion(name, now)) continue;
+            if (name == null) continue;
+            var source = recentCompletion(name, now);
+            if (source == null) continue;
             long amount = Long.parseLong(addition.group(1).replace(",", ""));
             var transfer = sackTransfers.computeIfAbsent(name, ignored -> new SackTransfers());
             if (now - transfer.removalTime > SACK_WINDOW_MILLIS) transfer.inventoryRemoved = 0;
@@ -354,7 +418,8 @@ public final class SlayerDrops {
             transfer.sackAmount = amount;
             transfer.sackTime = now;
             if (amount > 0) {
-                add(name, amount);
+                transfer.previousDropKill = readCount(dropKillKey(name));
+                add(name, amount, source);
                 changed = true;
             }
         }
@@ -362,8 +427,16 @@ public final class SlayerDrops {
     }
 
     private boolean hasRecentCompletion(String name, long now) {
-        return lastCompletion.entrySet().stream().anyMatch(entry ->
-                now - entry.getValue() <= SACK_WINDOW_MILLIS && COMMON_DROPS.get(entry.getKey()).contains(name));
+        return recentCompletion(name, now) != null;
+    }
+
+    private SlayerRecap.Type recentCompletion(String name, long now) {
+        for (var entry : lastCompletion.entrySet()) {
+            if (now - entry.getValue() <= SACK_WINDOW_MILLIS && COMMON_DROPS.get(entry.getKey()).contains(name)) {
+                return entry.getKey();
+            }
+        }
+        return null;
     }
 
     private boolean recordDrop(PendingDrop drop) {
@@ -372,7 +445,7 @@ public final class SlayerDrops {
             pending.add(drop);
             return false;
         }
-        add(drop.name(), drop.amount());
+        addFightDrop(drop);
         return true;
     }
 
@@ -381,13 +454,23 @@ public final class SlayerDrops {
                 && !drop.announcedDuringCocoon());
     }
 
-    private void add(String name, long amount) {
+    private void addFightDrop(PendingDrop drop) {
+        add(drop.name(), drop.amount(), boss);
+        var transfer = sackTransfers.get(drop.name());
+        if (transfer != null) transfer.previousDropKill = readCount(dropKillKey(drop.name()));
+    }
+
+    private void add(String name, long amount, SlayerRecap.Type type) {
         long total = count(name);
         totals.setProperty(key(name), Long.toString(total + Math.min(amount, Long.MAX_VALUE - total)));
+        totals.setProperty(dropKillKey(name), Long.toString(readCount(killKey(type))));
+        totals.setProperty("dropBoss." + key(name), type.command());
     }
 
     public void resetQuest() {
         clearFight();
+        awaitingSpawn = false;
+        pendingCompletion = null;
         lastCompletion.clear();
         sackTransfers.clear();
         forgetInventory();
@@ -401,11 +484,23 @@ public final class SlayerDrops {
     }
 
     private long count(String name) {
+        return readCount(key(name));
+    }
+
+    private long readCount(String property) {
         try {
-            return Math.max(0, Long.parseLong(totals.getProperty(key(name), "0")));
+            return Math.max(0, Long.parseLong(totals.getProperty(property, "0")));
         } catch (NumberFormatException exception) {
             return 0;
         }
+    }
+
+    private static String killKey(SlayerRecap.Type type) {
+        return "bossKills." + type.command();
+    }
+
+    private static String dropKillKey(String name) {
+        return "dropKill." + key(name);
     }
 
     private static String key(String name) {

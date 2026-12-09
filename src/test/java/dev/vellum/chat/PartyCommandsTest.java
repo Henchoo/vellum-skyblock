@@ -9,7 +9,7 @@ class PartyCommandsTest {
     void repliesOnlyToAnExactPartyRequest() {
         String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VHELP ", "0.3.2");
         assertEquals("[Vellum] !vhelp, !vellum, !level, !glossy, !minerals, "
-                + "!<Slayer drop> (!warden, !judge, !overflux).", reply);
+                + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.", reply);
         assertEquals("", PartyCommands.reply("Guild > Alex: !vhelp", "0.3.2"));
         assertEquals("", PartyCommands.reply("Party > Alex: !vhelp please", "0.3.2"));
         assertEquals("", PartyCommands.reply("Party > Alex: " + reply, "0.3.2"));

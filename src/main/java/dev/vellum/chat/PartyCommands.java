@@ -11,7 +11,7 @@ public final class PartyCommands {
         return switch (ChatChannel.partyMessage(message).strip().toLowerCase(Locale.ROOT)) {
             case "!vellum" -> "[Vellum] Version " + version;
             case "!vhelp" -> "[Vellum] !vhelp, !vellum, !level, !glossy, !minerals, "
-                    + "!<Slayer drop> (!warden, !judge, !overflux).";
+                    + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.";
             default -> "";
         };
     }

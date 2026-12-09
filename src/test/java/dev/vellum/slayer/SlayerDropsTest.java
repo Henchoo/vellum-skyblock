@@ -3,6 +3,7 @@ package dev.vellum.slayer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -13,6 +14,85 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SlayerDropsTest {
     @TempDir Path directory;
+
+    @Test
+    void countsOnlyCompletedBossesOfTheDropTypeSinceTheLastDropAcrossReloads() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        Files.writeString(file, "judgementcore=3\n");
+        var drops = new SlayerDrops(file);
+        drops.load();
+        String spawn = "SLAYER BOSS! The Voidgloom Seraph IV spawned!";
+        String complete = "SLAYER QUEST COMPLETE!";
+        String request = "Party > Player: !SiNcE Judgement Core";
+        assertEquals("[Vellum] No tracked Judgement Core drop yet.", drops.partyReply(request));
+        assertEquals("[Vellum] Judgement Core: 3", drops.partyReply("Party > Player: !judge"));
+        assertNull(drops.partyReply("Guild > Player: !since judge"));
+        assertNull(drops.partyReply("Party > Player: !since unknown item"));
+
+        drops.observeChat(spawn, 1);
+        drops.observeChat("CRAZY RARE DROP! (Judgement Core)", 2);
+        assertTrue(drops.observeChat(complete, 3));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 0", drops.partyReply(request));
+        drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 4);
+        drops.observeChat(complete, 5);
+        drops.observeChat(spawn, 6);
+        drops.observeChat("SLAYER QUEST FAILED!", 7);
+        drops.observeChat(spawn, 8);
+        assertTrue(drops.observeChat(complete, 9));
+        assertFalse(drops.observeChat(complete, 10));
+        drops.save();
+
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 1",
+                reloaded.partyReply("Party > Player: !since judge"));
+        reloaded.observeChat(spawn, 11);
+        reloaded.observeChat(complete, 12);
+        reloaded.observeChat("CRAZY RARE DROP! (Judgement Core)", 13);
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 0", reloaded.partyReply(request));
+    }
+
+    @Test
+    void confirmsACompletionWithoutASpawnUsingTheSlayerXpLine() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String xp = "   Blaze Slayer LVL 8 - Next LVL in 447,317 XP!";
+        String request = "Party > Player: !since duplex";
+        drops.observeChat("SLAYER BOSS! The Inferno Demonlord IV spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("CRAZY RARE DROP! (Enchanted Book (Duplex I))", 3);
+        assertFalse(drops.observeChat(xp, 4));
+        drops.observeChat("SLAYER QUEST STARTED!", 5);
+        assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 6));
+        assertTrue(drops.observeChat(xp, 7));
+        assertFalse(drops.observeChat(xp, 8));
+        drops.observeChat("SLAYER QUEST STARTED!", 9);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 10);
+        assertFalse(drops.observeChat(xp, 5_011));
+        assertEquals("[Vellum] Inferno Demonlord since Duplex I: 1", drops.partyReply(request));
+        drops.observeChat("SLAYER QUEST STARTED!", 5_012);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 5_013);
+        assertTrue(drops.observeChat(xp, 5_014));
+        assertTrue(drops.observeChat("CRAZY RARE DROP! (Enchanted Book (Duplex I))", 5_015));
+        assertEquals("[Vellum] Inferno Demonlord since Duplex I: 0", drops.partyReply(request));
+    }
+
+    @Test
+    void restoresTheLastDropWhenAnApparentSackDropWasAnInventoryTransfer() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String spawn = "SLAYER BOSS! The Revenant Horror V spawned!";
+        String complete = "SLAYER QUEST COMPLETE!";
+        String request = "Party > Player: !since revflesh";
+        drops.observeChat(spawn, 1);
+        drops.observeInventory(Map.of(), 2, true);
+        drops.observeChat(complete, 3);
+        drops.observeInventory(Map.of("Revenant Flesh", 10), 4, true);
+        drops.observeChat(spawn, 5);
+        drops.observeChat(complete, 6);
+        assertEquals("[Vellum] Revenant Horror since Revenant Flesh: 1", drops.partyReply(request));
+        assertTrue(drops.observeSackAdditions("Added items:\n+10 Revenant Flesh", 7));
+        assertTrue(drops.observeInventory(Map.of(), 8, true));
+        assertEquals("[Vellum] Revenant Horror since Revenant Flesh: 1", drops.partyReply(request));
+    }
 
     @Test
     void repliesToPartyRequestsWithSavedCounts() throws Exception {
@@ -78,7 +158,7 @@ class SlayerDropsTest {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);
         assertFalse(drops.observeChat("RARE DROP! (Summoning Eye)", 2));
-        assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 2_000));
+        assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 2_000));
         assertTrue(drops.observeChat("RARE DROP! (Summoning Eye)", 2_001));
         drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 3_000);
         assertFalse(drops.observeChat("RARE DROP! (Summoning Eye)", 3_001));
@@ -121,7 +201,7 @@ class SlayerDropsTest {
         assertFalse(drops.observeInventory(Map.of("Coven Seal", 100), 2, true));
         drops.forgetInventory();
         assertFalse(drops.observeInventory(Map.of("Coven Seal", 200), 3, false));
-        assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 4));
+        assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 4));
         assertTrue(drops.observeInventory(Map.of("Coven Seal", 250), 5, true));
         drops.resetQuest();
         assertFalse(drops.observeSackAdditions("Added items:\n+100 Coven Seal", 6));

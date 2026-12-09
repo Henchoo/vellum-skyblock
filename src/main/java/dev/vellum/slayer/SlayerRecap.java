@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 public final class SlayerRecap {
     private static final long BREAK_MILLIS = 120_000;
-    private static final long COMPLETION_CONFIRMATION_MILLIS = 5_000;
+    static final long COMPLETION_CONFIRMATION_MILLIS = 5_000;
     private static final List<String> TIERS = List.of("I", "II", "III", "IV", "V");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     public enum Type {
@@ -24,17 +24,23 @@ public final class SlayerRecap {
         VAMPIRE("Vampire", "Riftstalker Bloodfiend");
 
         public final String label;
+        final String bossName;
         private final Pattern spawn;
         private final Pattern xp;
 
         Type(String label, String boss) {
             this.label = label;
+            bossName = boss;
             spawn = Pattern.compile("SLAYER BOSS! The (?:☠ )?" + boss + " (IV|III|II|I|V) spawned!");
             xp = Pattern.compile(label + " Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
         }
 
         public String command() {
             return label.toLowerCase(Locale.ROOT);
+        }
+
+        boolean matchesXp(String line) {
+            return xp.matcher(line).matches();
         }
 
         int spawnTier(String line) {
@@ -89,7 +95,7 @@ public final class SlayerRecap {
         if (pendingCompletion != null && now - pendingCompletion > COMPLETION_CONFIRMATION_MILLIS) {
             pendingCompletion = null;
         }
-        if (pendingCompletion != null && type.xp.matcher(line).matches()) {
+        if (pendingCompletion != null && type.matchesXp(line)) {
             resetQuest();
             breakChain();
             return false;

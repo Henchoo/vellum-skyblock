@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "id": "celestia",
+  "id": "vellum",
   "version": "${version}",
-  "name": "Celestia",
-  "icon": "assets/celestia/icon.png",
+  "name": "Vellum",
+  "icon": "assets/vellum/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.celestia.client.CelestiaClient"],
-    "modmenu": ["dev.celestia.client.ModMenuIntegration"],
-    "rei_common": ["dev.celestia.skyblockitems.SkyBlockReiEntries"],
-    "rei_client": ["dev.celestia.skyblockitems.SkyBlockReiPlugin"]
+    "client": ["dev.vellum.client.VellumClient"],
+    "modmenu": ["dev.vellum.client.ModMenuIntegration"],
+    "rei_common": ["dev.vellum.skyblockitems.SkyBlockReiEntries"],
+    "rei_client": ["dev.vellum.skyblockitems.SkyBlockReiPlugin"]
   },
-  "mixins": ["celestia.mixins.json"],
+  "mixins": ["vellum.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-command-api-v2": "*",

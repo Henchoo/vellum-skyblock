@@ -1,0 +1,432 @@
+package dev.vellum.slayer;
+
+import dev.vellum.chattabs.ChatChannel;
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+public final class SlayerDrops {
+    // Live boss loot tables: https://hypixelskyblock.minecraft.wiki/w/Slayer
+    // Hypixel announces drops with a base chance of 5% or less.
+    private static final Map<SlayerRecap.Type, Set<String>> DROPS = Map.of(
+            SlayerRecap.Type.ZOMBIE, Set.of(
+                    "Matcha Dye",
+                    "Undead Catalyst",
+                    "Revenant Catalyst",
+                    "Pestilence Rune",
+                    "Revenant Shard",
+                    "Smite VI",
+                    "Beheaded Horror",
+                    "Paragon Shard",
+                    "Snake Rune",
+                    "Festering Maggot",
+                    "Scythe Blade",
+                    "Shredded Sinew",
+                    "Severed Hand",
+                    "Warden Heart"),
+            SlayerRecap.Type.SPIDER, Set.of(
+                    "Toxic Arrow Poison",
+                    "Tarantula Silk",
+                    "Brick Red Dye",
+                    "Spider Catalyst",
+                    "Bite Rune",
+                    "Tarantula Catalyst",
+                    "Bane of Arthropods VI",
+                    "Fly Swatter",
+                    "Tarantula Talisman",
+                    "Paragon Shard",
+                    "Darkness Within Rune",
+                    "Vial of Venom",
+                    "Digested Mosquito",
+                    "Primordial Shard",
+                    "Shriveled Wasp",
+                    "Ensnared Snail",
+                    "Primordial Eye"),
+            SlayerRecap.Type.WOLF, Set.of(
+                    "Hamster Wheel",
+                    "Celeste Dye",
+                    "Spirit Rune",
+                    "Furball",
+                    "Critical VI",
+                    "Red Claw Egg",
+                    "Paragon Shard",
+                    "Couture Rune",
+                    "Grizzly Salmon",
+                    "Overflux Capacitor",
+                    "Butcher VI",
+                    "Slayen't Ring",
+                    "Bowl of Fresh Air",
+                    "Packmaster Shard",
+                    "Ever Regenerating Heart",
+                    "Nature Spirit",
+                    "Pointy Eye",
+                    "Soul of the Omega",
+                    "Plasma Nucleus"),
+            SlayerRecap.Type.ENDERMAN, Set.of(
+                    "Twilight Arrow Poison",
+                    "Null Atom",
+                    "Byzantium Dye",
+                    "Summoning Eye",
+                    "Endersnake Rune",
+                    "Mana Steal I",
+                    "Transmission Tuner",
+                    "Hazmat Enderman",
+                    "Big Brain III",
+                    "Pocket Espresso Machine",
+                    "Smarty Pants I",
+                    "End Rune",
+                    "Handy Blood Chalice",
+                    "Paragon Shard",
+                    "Sinful Dice",
+                    "Exceedingly Rare Ender Artifact Upgrade",
+                    "Etherwarp Merger",
+                    "Void Conqueror Enderman Skin",
+                    "Enchant Rune",
+                    "End Stone Idol",
+                    "Judgement Core"),
+            SlayerRecap.Type.BLAZE, Set.of(
+                    "Enchanted Blaze Powder",
+                    "Bundle of Magma Arrows",
+                    "Gabagool Distillate",
+                    "Flame Dye",
+                    "Wisp's Ice-Flavored Water I Splash Potion",
+                    "Lavatears Rune",
+                    "Mana Disintegrator",
+                    "Scorched Books",
+                    "Kelvin Inverter",
+                    "Inferno Demonlord Shard",
+                    "Scorched Power Crystal",
+                    "Archfiend Dice",
+                    "Smoldering VI",
+                    "Fine Opal Gemstone",
+                    "Paragon Shard",
+                    "Duplex I",
+                    "Fiery Burst Rune",
+                    "High Class Archfiend Dice",
+                    "Subzero Inverter",
+                    "Wilson's Engineering Plans",
+                    "Sharpness VII"),
+            SlayerRecap.Type.VAMPIRE, Set.of(
+                    "Guardian Lucky Block",
+                    "Sangria Dye",
+                    "McGrubber's Burger",
+                    "Unfanged Vampire Part",
+                    "The One"));
+    private static final Map<SlayerRecap.Type, Set<String>> COMMON_DROPS = Map.of(
+            SlayerRecap.Type.ZOMBIE, Set.of("Revenant Flesh", "Foul Flesh", "Revenant Viscera"),
+            SlayerRecap.Type.SPIDER, Set.of("Tarantula Web"),
+            SlayerRecap.Type.WOLF, Set.of("Wolf Tooth", "Golden Tooth"),
+            SlayerRecap.Type.ENDERMAN, Set.of("Null Sphere"),
+            SlayerRecap.Type.BLAZE, Set.of("Derelict Ashe"),
+            SlayerRecap.Type.VAMPIRE, Set.of("Coven Seal", "Quantum III", "Soultwist Rune",
+                    "Bubba Blister", "Fang-tastic Chocolate Chip"));
+    private static final long DROP_WINDOW_MILLIS = 5_000;
+    private static final long BEFORE_COMPLETION_MILLIS = 1_000;
+    private static final long SACK_WINDOW_MILLIS = 60_000;
+    private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
+    private static final Pattern KEY_SEPARATORS = Pattern.compile("[^a-z0-9]+");
+    private static final Pattern ANNOUNCEMENT = Pattern.compile(
+            "(?:(?:VERY|CRAZY|INSANE) )?RARE DROP!\\s+(.+?)(?:\\s+\\([+\\d][^()]*Magic Find\\))?");
+    private static final Pattern BOOK = Pattern.compile(
+            "(?:Enchanted Book(?: Bundle)?\\s*\\((.+)\\)|Enchanted Book(?: Bundle)?: (.+))");
+    private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,5})x\\s+(.+)");
+    private static final Pattern SACK_ADDITION = Pattern.compile("\\+([0-9][0-9,]{0,9}) (.+?)(?: \\([^()]*\\))?");
+    private static final Map<String, String> NAMES = new HashMap<>();
+    private static final Map<String, String> COMMON_NAMES = new HashMap<>();
+    private static final Map<String, String> REQUEST_ALIASES;
+
+    static {
+        DROPS.values().forEach(names -> names.forEach(name -> {
+            NAMES.put(key(name), name);
+            if (name.endsWith(" Rune")) NAMES.put(key(name + " I"), name);
+        }));
+        COMMON_DROPS.values().forEach(names -> names.forEach(name -> COMMON_NAMES.put(key(name), name)));
+        COMMON_NAMES.put("soultwistrunei", "Soultwist Rune");
+        COMMON_NAMES.put("enchantedbookbundlequantum", "Quantum III");
+        COMMON_NAMES.put("enchantedbookbundlequantumiii", "Quantum III");
+        NAMES.putAll(COMMON_NAMES);
+        NAMES.put("core", "Judgement Core");
+        NAMES.put("judgmentcore", "Judgement Core");
+        NAMES.put("warden", "Warden Heart");
+        NAMES.put("overflux", "Overflux Capacitor");
+        NAMES.put("duplex", "Duplex I");
+        NAMES.put("theoneiv", "The One");
+        NAMES.put("grizzlybait", "Grizzly Salmon");
+        NAMES.put("shardoftheshredded", "Shredded Sinew");
+        NAMES.put("enderartifactupgrader", "Exceedingly Rare Ender Artifact Upgrade");
+        NAMES.put("quantum", "Quantum III");
+        NAMES.put("revflesh", "Revenant Flesh");
+        REQUEST_ALIASES = buildRequestAliases();
+    }
+
+    private static Map<String, String> buildRequestAliases() {
+        var aliases = new HashMap<String, String>();
+        var ambiguous = new HashSet<String>();
+        for (String name : new HashSet<>(NAMES.values())) {
+            var initials = new StringBuilder();
+            for (String word : name.split("[ -]+")) {
+                String normalized = key(word);
+                initials.append(normalized.charAt(0));
+                for (int length = 4; length <= normalized.length(); length++) {
+                    addAlias(aliases, ambiguous, normalized.substring(0, length), name);
+                }
+            }
+            if (initials.length() > 1) addAlias(aliases, ambiguous, initials.toString(), name);
+        }
+        ambiguous.forEach(aliases::remove);
+        aliases.putAll(NAMES);
+        aliases.remove("core"); // Leave this shorthand to SBO in party chat.
+        aliases.put("heart", "Warden Heart");
+        return Map.copyOf(aliases);
+    }
+
+    private static void addAlias(Map<String, String> aliases, Set<String> ambiguous, String alias, String name) {
+        String previous = aliases.putIfAbsent(alias, name);
+        if (previous != null && !previous.equals(name)) ambiguous.add(alias);
+    }
+
+    private final Path file;
+    private final Properties totals = new Properties();
+    private final ArrayList<PendingDrop> pending = new ArrayList<>();
+    private final Map<SlayerRecap.Type, Long> lastCompletion = new EnumMap<>(SlayerRecap.Type.class);
+    private final Map<String, SackTransfers> sackTransfers = new HashMap<>();
+    private Map<String, Integer> inventory;
+    private SlayerRecap.Type boss;
+    private Long completion;
+    private boolean cocooned;
+
+    private record PendingDrop(String name, long amount, long time, boolean announcedDuringCocoon) {}
+
+    private static final class SackTransfers {
+        long inventoryRemoved;
+        long removalTime;
+        long sackAmount;
+        long sackTime;
+    }
+
+    public SlayerDrops(Path file) {
+        this.file = file;
+    }
+
+    public void load() throws IOException {
+        if (Files.notExists(file)) return;
+        var saved = new Properties();
+        try (var reader = Files.newBufferedReader(file)) {
+            saved.load(reader);
+        }
+        totals.putAll(saved);
+    }
+
+    public String partyReply(String message) {
+        String request = ChatChannel.partyMessage(message).strip();
+        if (!request.startsWith("!")) return null;
+        String name = REQUEST_ALIASES.get(key(request.substring(1)));
+        return name == null ? null : "[Vellum] " + name + ": " + count(name);
+    }
+
+    public boolean observeChat(String message, long now) {
+        String line = FORMATTING.matcher(message).replaceAll("").strip();
+        if (line.startsWith("SLAYER BOSS! The ") && line.endsWith(" spawned!")) {
+            clearFight();
+            for (var type : SlayerRecap.Type.values()) {
+                if (type.spawnTier(line) >= 0) {
+                    boss = type;
+                    break;
+                }
+            }
+        } else if (line.equals("SLAYER QUEST FAILED!")) {
+            clearFight();
+        } else if (line.equals("YOU COCOONED YOUR SLAYER BOSS") && boss != null && completion == null) {
+            cocooned = true;
+        } else if (line.equals("SLAYER QUEST COMPLETE!") && boss != null && completion == null) {
+            completion = now;
+            lastCompletion.put(boss, now);
+            discardStalePendingDrops(now);
+            boolean recorded = !pending.isEmpty();
+            pending.forEach(drop -> add(drop.name(), drop.amount()));
+            pending.clear();
+            return recorded;
+        }
+        if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
+        if (boss == null) return false;
+
+        var announcement = ANNOUNCEMENT.matcher(line);
+        if (!announcement.matches()) return false;
+        String item = announcement.group(1).strip();
+        if (item.startsWith("(") && item.endsWith(")")) {
+            item = item.substring(1, item.length() - 1).strip();
+        }
+        long amount = 1;
+        var quantity = QUANTITY.matcher(item);
+        if (quantity.matches()) {
+            amount = Long.parseLong(quantity.group(1));
+            item = quantity.group(2);
+        }
+        var book = BOOK.matcher(item);
+        if (book.matches()) item = book.group(1) == null ? book.group(2) : book.group(1);
+        String name = NAMES.get(key(item));
+        if (name == null || !DROPS.get(boss).contains(name)) return false;
+        return recordDrop(new PendingDrop(name, amount, now, cocooned));
+    }
+
+    public boolean watchingInventory(long now) {
+        if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
+        lastCompletion.entrySet().removeIf(entry -> {
+            if (now - entry.getValue() <= SACK_WINDOW_MILLIS) return false;
+            COMMON_DROPS.get(entry.getKey()).forEach(sackTransfers::remove);
+            return true;
+        });
+        boolean watching = boss != null || !lastCompletion.isEmpty();
+        if (!watching) forgetInventory();
+        return watching;
+    }
+
+    public static String commonDropName(String itemName) {
+        return COMMON_NAMES.get(key(itemName));
+    }
+
+    // Only common drops use inventory and sacks, so chat, inventory and sacks cannot
+    // all count the same announced drop.
+    public boolean observeInventory(Map<String, Integer> snapshot, long now, boolean canCreditLoot) {
+        if (!watchingInventory(now)) return false;
+        var previous = inventory;
+        inventory = Map.copyOf(snapshot);
+        if (previous == null) return false;
+
+        boolean changed = false;
+        for (var entry : previous.entrySet()) {
+            String name = entry.getKey();
+            long decrease = entry.getValue() - snapshot.getOrDefault(name, 0);
+            if (decrease <= 0 || !hasRecentCompletion(name, now)) continue;
+            var transfer = sackTransfers.computeIfAbsent(name, ignored -> new SackTransfers());
+            if (now - transfer.sackTime <= BEFORE_COMPLETION_MILLIS) {
+                long duplicate = Math.min(decrease, transfer.sackAmount);
+                transfer.sackAmount -= duplicate;
+                if (duplicate > 0) {
+                    totals.setProperty(key(name), Long.toString(Math.max(0, count(name) - duplicate)));
+                    changed = true;
+                }
+                decrease -= duplicate;
+            }
+            if (decrease > 0) {
+                if (now - transfer.removalTime > SACK_WINDOW_MILLIS) transfer.inventoryRemoved = 0;
+                transfer.inventoryRemoved += decrease;
+                transfer.removalTime = now;
+            }
+        }
+        if (!canCreditLoot || boss == null) return changed;
+        for (String name : COMMON_DROPS.get(boss)) {
+            int increase = snapshot.getOrDefault(name, 0) - previous.getOrDefault(name, 0);
+            if (increase > 0) changed |= recordDrop(new PendingDrop(name, increase, now, false));
+        }
+        return changed;
+    }
+
+    public void forgetInventory() {
+        inventory = null;
+    }
+
+    public boolean observeSackAdditions(String hover, long now) {
+        if (!hover.startsWith("Added items:\n")) return false;
+        boolean changed = false;
+        for (String line : hover.split("\\R")) {
+            var addition = SACK_ADDITION.matcher(line.strip());
+            if (!addition.matches()) continue;
+            String name = commonDropName(addition.group(2));
+            if (name == null || !hasRecentCompletion(name, now)) continue;
+            long amount = Long.parseLong(addition.group(1).replace(",", ""));
+            var transfer = sackTransfers.computeIfAbsent(name, ignored -> new SackTransfers());
+            if (now - transfer.removalTime > SACK_WINDOW_MILLIS) transfer.inventoryRemoved = 0;
+            long duplicate = Math.min(amount, transfer.inventoryRemoved);
+            amount -= duplicate;
+            transfer.inventoryRemoved -= duplicate;
+            transfer.sackAmount = amount;
+            transfer.sackTime = now;
+            if (amount > 0) {
+                add(name, amount);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private boolean hasRecentCompletion(String name, long now) {
+        return lastCompletion.entrySet().stream().anyMatch(entry ->
+                now - entry.getValue() <= SACK_WINDOW_MILLIS && COMMON_DROPS.get(entry.getKey()).contains(name));
+    }
+
+    private boolean recordDrop(PendingDrop drop) {
+        if (completion == null) {
+            discardStalePendingDrops(drop.time());
+            pending.add(drop);
+            return false;
+        }
+        add(drop.name(), drop.amount());
+        return true;
+    }
+
+    private void discardStalePendingDrops(long now) {
+        pending.removeIf(drop -> now - drop.time() > BEFORE_COMPLETION_MILLIS
+                && !drop.announcedDuringCocoon());
+    }
+
+    private void add(String name, long amount) {
+        long total = count(name);
+        totals.setProperty(key(name), Long.toString(total + Math.min(amount, Long.MAX_VALUE - total)));
+    }
+
+    public void resetQuest() {
+        clearFight();
+        lastCompletion.clear();
+        sackTransfers.clear();
+        forgetInventory();
+    }
+
+    private void clearFight() {
+        boss = null;
+        completion = null;
+        cocooned = false;
+        pending.clear();
+    }
+
+    private long count(String name) {
+        try {
+            return Math.max(0, Long.parseLong(totals.getProperty(key(name), "0")));
+        } catch (NumberFormatException exception) {
+            return 0;
+        }
+    }
+
+    private static String key(String name) {
+        return KEY_SEPARATORS.matcher(name.toLowerCase(Locale.ROOT)).replaceAll("");
+    }
+
+    public void save() throws IOException {
+        var directory = file.toAbsolutePath().getParent();
+        Files.createDirectories(directory);
+        var temporary = Files.createTempFile(directory, "vellum-slayer-drops-", ".tmp");
+        try {
+            try (var writer = Files.newBufferedWriter(temporary)) {
+                totals.store(writer, "Vellum Slayer drops");
+            }
+            try {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+}

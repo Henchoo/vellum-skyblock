@@ -5,4 +5,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'celestia'
+rootProject.name = 'vellum'

@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "dev.celestia.client.mixin",
-  "client": ["AlwaysNightMixin", "DragonOutlineMixin", "DungeonParticlesMixin", "LivingEntityRendererMixin", "FirstPersonHandsAndItemsRendererMixin", "LocalSwingMixin", "ChatComponentAccessor", "ChatComponentMixin", "ComponentRenderUtilsMixin", "ChatScreenMixin", "CommandSuggestionsAccessor", "ChatSearchMixin", "ChatTabsScreenMixin", "ChatListenerMixin", "SystemChatMixin", "ChatHistoryMixin", "ChatDisconnectMixin", "ChatShutdownMixin", "SlotLockingScreenMixin", "SlotLockingGameModeMixin", "SlotLockingKeybindMixin", "InventoryScreenMixin", "CraftingGuideMixin", "ContainerScreenInvoker", "KeyBindEntryMixin", "CelestiaKeybindListMixin", "CelestiaKeybindScreenMixin"],
-  "injectors": {
-    "defaultRequire": 1
-  }
-}

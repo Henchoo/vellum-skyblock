@@ -23,7 +23,7 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
     public record Ingredient(String id, int count) {
         public static final Ingredient EMPTY = new Ingredient("", 0);
     }
-    public enum Kind { CRAFTING, FORGE, SHOP, DROP }
+    public enum Kind { CRAFTING, FORGE, SHOP, DROP, KAT }
 
     public record MobDrop(Ingredient item, String details) {}
 
@@ -117,6 +117,20 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
     }
 
     private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+
+    static java.util.Optional<String> petItemId(String petInfo) {
+        try {
+            var pet = JsonParser.parseString(petInfo);
+            if (pet instanceof JsonObject data) {
+                String type = string(data, "type", "");
+                int rarity = PET_RARITIES.indexOf(string(data, "tier", ""));
+                if (!type.isBlank() && rarity >= 0) return java.util.Optional.of(type + ";" + rarity);
+            }
+        } catch (com.google.gson.JsonParseException ignored) {
+            // Keep the generic item ID for invalid pet data.
+        }
+        return java.util.Optional.empty();
+    }
 
     private static Item petPreview(Item item, JsonObject numbers) {
         if (!item.name().contains("{LVL}")) {
@@ -231,10 +245,33 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
                     case "forge" -> addRecipe(recipe, id, requirement, true, recipes);
                     case "npc_shop" -> addShop(recipe, id, recipes);
                     case "drops" -> addDrops(recipe, id, recipes);
+                    case "katgrade" -> addKatUpgrade(recipe, recipes);
                     default -> { }
                 }
             }
         }
+    }
+
+    private static void addKatUpgrade(JsonObject json, List<Recipe> recipes) {
+        var input = ingredient(string(json, "input", ""));
+        var output = ingredient(string(json, "output", ""));
+        int seconds = number(json, "time", -1);
+        int coins = number(json, "coins", -1);
+        if (input.count() != 1 || output.count() != 1 || input.id().equals(output.id())
+                || seconds < 0 || coins < 0 || !(json.get("items") instanceof com.google.gson.JsonArray materials)) {
+            return;
+        }
+
+        List<Ingredient> inputs = new ArrayList<>();
+        inputs.add(input);
+        for (var material : materials) {
+            if (!material.isJsonPrimitive()) return;
+            var cost = ingredient(material.getAsString());
+            if (cost.count() == 0) return;
+            inputs.add(cost);
+        }
+        if (coins > 0) inputs.add(new Ingredient("SKYBLOCK_COIN", coins));
+        recipes.add(new Recipe(Kind.KAT, List.copyOf(inputs), output, seconds, ""));
     }
 
     private static void addShop(JsonObject json, String merchant, List<Recipe> recipes) {

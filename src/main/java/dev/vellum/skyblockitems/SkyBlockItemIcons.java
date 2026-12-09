@@ -66,7 +66,13 @@ public final class SkyBlockItemIcons {
             return Optional.empty();
         }
         CompoundTag tag = data.copyTag();
-        return tag.getString("id").or(() -> tag.getCompound("ExtraAttributes").flatMap(inner -> inner.getString("id")));
+        var attributes = tag.getCompound("ExtraAttributes");
+        var id = tag.getString("id").or(() -> attributes.flatMap(inner -> inner.getString("id")));
+        if (id.filter("PET"::equals).isPresent()) {
+            return tag.getString("petInfo").or(() -> attributes.flatMap(inner -> inner.getString("petInfo")))
+                    .flatMap(SkyBlockCatalog::petItemId).or(() -> id);
+        }
+        return id;
     }
 
     private static ItemStack create(SkyBlockCatalog catalog, String id) {

@@ -45,6 +45,7 @@ import java.util.List;
 public final class SkyBlockReiPlugin implements REIClientPlugin {
     private static final CategoryIdentifier<RecipeDisplay> CRAFTING = CategoryIdentifier.of("vellum", "crafting");
     static final CategoryIdentifier<RecipeDisplay> FORGE = CategoryIdentifier.of("vellum", "forge");
+    static final CategoryIdentifier<RecipeDisplay> KAT = CategoryIdentifier.of("vellum", "kat_upgrade");
     private static final CategoryIdentifier<RecipeDisplay> SHOP = CategoryIdentifier.of("vellum", "npc_shop");
     private static final CategoryIdentifier<RecipeDisplay> DROP = CategoryIdentifier.of("vellum", "mob_drop");
     static final Identifier RECIPE_ID = Identifier.fromNamespaceAndPath("vellum", "skyblock_recipe");
@@ -143,6 +144,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
     public void registerCategories(CategoryRegistry registry) {
         registry.add(new RecipeCategory());
         registry.add(new SkyBlockForgeCategory());
+        registry.add(new SkyBlockKatCategory());
         registry.add(new ShopCategory());
         registry.add(new MobDropCategory());
     }
@@ -160,7 +162,8 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
         var craftable = SkyBlockEntry.catalog().recipes().stream().filter(recipe -> recipe.kind() == Kind.CRAFTING)
                 .map(recipe -> recipe.output().id()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         registry.register(context -> {
-            if (!(context.getDisplay() instanceof RecipeDisplay display) || display.getOutputEntries().size() > 1) {
+            if (!(context.getDisplay() instanceof RecipeDisplay display) || display.getOutputEntries().size() > 1
+                    || display.recipe.kind() == Kind.KAT) {
                 return TransferHandler.Result.createNotApplicable();
             }
             var output = display.recipe.output().id();
@@ -209,6 +212,7 @@ public final class SkyBlockReiPlugin implements REIClientPlugin {
                 case CRAFTING -> CRAFTING;
                 case SHOP -> SHOP;
                 case DROP -> DROP;
+                case KAT -> KAT;
             };
         }
 

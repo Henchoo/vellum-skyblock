@@ -6,6 +6,7 @@ import dev.vellum.settings.SettingsScreen;
 import me.shedaniel.math.Point;
 import me.shedaniel.rei.RoughlyEnoughItemsCore;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
+import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry;
 import me.shedaniel.rei.api.common.display.DisplaySerializerRegistry;
@@ -15,7 +16,11 @@ import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
 import me.shedaniel.rei.impl.client.registry.display.DisplayRegistryImpl;
 import me.shedaniel.rei.impl.common.plugins.ReloadManagerImpl;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,6 +108,43 @@ class OptionalPluginsTest extends HeadlessScreenTest {
         return FabricLoader.getInstance().getEntrypointContainers(key, type).stream()
                 .filter(container -> container.getProvider().getMetadata().getId().equals("vellum"))
                 .findFirst().orElseThrow().getEntrypoint();
+    }
+
+    @Test
+    void reiRegistersKatAsAUseOfTheHeldPetAndARecipeForTheUpgradedPet() throws Exception {
+        Class.forName(RoughlyEnoughItemsCore.class.getName());
+        plugin("rei_common", REICommonPlugin.class).registerEntryTypes(EntryTypeRegistry.getInstance());
+        var tag = new CompoundTag();
+        tag.putString("id", "PET");
+        tag.putString("petInfo", """
+                {"type":"BLUE_WHALE","tier":"EPIC","exp":1234}
+                """);
+        var pet = mock(ItemStack.class);
+        when(pet.get(DataComponents.CUSTOM_DATA)).thenReturn(CustomData.of(tag));
+        var epic = new SkyBlockCatalog.Ingredient("BLUE_WHALE;3", 1);
+        var legendary = new SkyBlockCatalog.Ingredient("BLUE_WHALE;4", 1);
+        var materials = new SkyBlockCatalog.Ingredient("ENCHANTED_COOKED_FISH", 8);
+        var coins = new SkyBlockCatalog.Ingredient("SKYBLOCK_COIN", 9000000);
+        var recipe = new SkyBlockCatalog.Recipe(SkyBlockCatalog.Kind.KAT,
+                List.of(epic, materials, coins), legendary, 1036800, "");
+        var catalog = new SkyBlockCatalog(Map.of(), Map.of(), List.of(recipe), Map.of());
+        assertEquals(epic.id(), SkyBlockItemIcons.customItemId(pet).orElseThrow());
+        try (var source = mockStatic(SkyBlockCatalogSource.class)) {
+            source.when(SkyBlockCatalogSource::fetch).thenReturn(CompletableFuture.completedFuture(catalog));
+            var client = plugin("rei_client", REIClientPlugin.class);
+            var categories = mock(CategoryRegistry.class);
+            client.registerCategories(categories);
+            verify(categories).add(isA(SkyBlockKatCategory.class));
+            var registry = mock(DisplayRegistry.class);
+            client.registerDisplays(registry);
+            var displays = ArgumentCaptor.forClass(SkyBlockReiPlugin.RecipeDisplay.class);
+            verify(registry).add(displays.capture());
+            var display = displays.getValue();
+            assertEquals(SkyBlockReiPlugin.KAT, display.getCategoryIdentifier());
+            assertEquals(recipe.ingredients(), display.getInputEntries().stream()
+                    .map(entries -> entries.getFirst().getValue()).toList());
+            assertEquals(legendary, display.getOutputEntries().getFirst().getFirst().getValue());
+        }
     }
 
     @Test

@@ -15,6 +15,43 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SkyBlockCatalogTest {
     @Test
+    void loadsKatUpgradesWithRaritySpecificPetsAndOptionalCosts() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            write(zip, "constants/parents.json", "{\"BLUE_WHALE;3\":[\"BLUE_WHALE;4\"]}");
+            write(zip, "items/BLUE_WHALE;4.json", """
+                    {"internalname":"BLUE_WHALE;4","recipes":[
+                        {"type":"katgrade","coins":9000000,"time":1036800,"input":"BLUE_WHALE;3",
+                         "output":"BLUE_WHALE;4","items":["ENCHANTED_COOKED_FISH:8"]},
+                        {"type":"katgrade","coins":0,"time":0,"input":"BLUE_WHALE;2",
+                         "output":"BLUE_WHALE;3","items":[]},
+                        {"type":"katgrade","coins":1,"time":1,"input":"","output":"BLUE_WHALE;4","items":[]}
+                    ]}
+                    """);
+        }
+
+        var recipes = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).recipes();
+        assertEquals(2, recipes.size());
+        var legendary = recipes.getFirst();
+        assertEquals(SkyBlockCatalog.Kind.KAT, legendary.kind());
+        assertEquals(new SkyBlockCatalog.Ingredient("BLUE_WHALE;4", 1), legendary.output());
+        assertEquals(1036800, legendary.durationSeconds());
+        assertEquals(List.of(new SkyBlockCatalog.Ingredient("BLUE_WHALE;3", 1),
+                new SkyBlockCatalog.Ingredient("ENCHANTED_COOKED_FISH", 8),
+                new SkyBlockCatalog.Ingredient("SKYBLOCK_COIN", 9000000)), legendary.ingredients());
+        assertEquals(List.of(new SkyBlockCatalog.Ingredient("BLUE_WHALE;2", 1)), recipes.getLast().ingredients());
+    }
+
+    @Test
+    void matchesHeldPetsToTheCorrectCatalogRarity() {
+        assertEquals("BLUE_WHALE;3", SkyBlockCatalog.petItemId("""
+                {"type":"BLUE_WHALE","tier":"EPIC","exp":1234}
+                """).orElseThrow());
+        assertTrue(SkyBlockCatalog.petItemId("{\"type\":\"BLUE_WHALE\",\"tier\":\"UNKNOWN\"}").isEmpty());
+        assertTrue(SkyBlockCatalog.petItemId("{").isEmpty());
+    }
+
+    @Test
     void preservesCraftingSlotsForgeAmountsAndCompatibleItemOverlays() throws IOException {
         var archive = new ByteArrayOutputStream();
         try (var zip = new ZipOutputStream(archive)) {

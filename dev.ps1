@@ -1,6 +1,8 @@
 param(
     [ValidateSet('check', 'test', 'build', 'client', 'harness', 'replacejar', '/replacejar')]
-    [string]$Task = 'check'
+    [string]$Task = 'check',
+    [ValidatePattern('^[a-z][a-z0-9_-]*$')]
+    [string]$PreviousModId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,35 +36,51 @@ try {
     }
 
     $properties = ConvertFrom-StringData (Get-Content -LiteralPath "$PSScriptRoot/gradle.properties" -Raw)
-    $jarName = "vellum-$($properties.mod_version)-mc$($properties.minecraft_version).jar"
+    $jarName = "celestia-$($properties.mod_version)-mc$($properties.minecraft_version).jar"
     $source = Join-Path $PSScriptRoot "build/libs/$jarName"
     $modsDirectory = Join-Path $env:APPDATA "PrismLauncher/instances/$($properties.minecraft_version)/minecraft/mods"
     $destination = Join-Path $modsDirectory $jarName
     $minecraftVersion = [regex]::Escape($properties.minecraft_version)
+    $installIds = @('celestia', 'skyblock-companion')
+    if ($PreviousModId) { $installIds += [regex]::Escape($PreviousModId) }
+    $installPattern = $installIds -join '|'
     $installed = @(Get-ChildItem -LiteralPath $modsDirectory -File | Where-Object {
-        $_.Name -match "^(?:vellum|skyblock-companion)-\d+\.\d+\.\d+(?:-mc$minecraftVersion)?\.jar$"
+        $_.Name -match "^(?:$installPattern)-\d+\.\d+\.\d+(?:-mc$minecraftVersion)?\.jar$"
     })
     if ($installed.Count -ne 1) {
-        throw "Expected exactly one Vellum JAR in $modsDirectory. Found $($installed.Count)."
+        throw "Expected exactly one Celestia JAR in $modsDirectory. Found $($installed.Count)."
     }
 
     # Carry settings forward when upgrading an existing Prism instance.
-    $configDirectory = Join-Path (Split-Path $modsDirectory) 'config'
+    $gameDirectory = Split-Path $modsDirectory
+    $configDirectory = Join-Path $gameDirectory 'config'
+    if ($PreviousModId -and $PreviousModId -ne 'celestia') {
+        foreach ($directory in @($gameDirectory, $configDirectory)) {
+            if (!(Test-Path -LiteralPath $directory -PathType Container)) { continue }
+            Get-ChildItem -LiteralPath $directory -Filter "$PreviousModId-*" -File | ForEach-Object {
+                $newName = 'celestia' + $_.Name.Substring($PreviousModId.Length)
+                $newPath = Join-Path $directory $newName
+                if (!(Test-Path -LiteralPath $newPath)) {
+                    Copy-Item -LiteralPath $_.FullName -Destination $newPath
+                }
+            }
+        }
+    }
     foreach ($setting in @('model-scales', 'held-item', 'chat')) {
         $oldConfig = Join-Path $configDirectory "skyblock_companion-$setting.properties"
         $newSetting = if ($setting -eq 'chat') { 'chat-options' } else { $setting }
-        $newConfig = Join-Path $configDirectory "vellum-$newSetting.properties"
+        $newConfig = Join-Path $configDirectory "celestia-$newSetting.properties"
         if ((Test-Path -LiteralPath $oldConfig -PathType Leaf) -and !(Test-Path -LiteralPath $newConfig)) {
             Copy-Item -LiteralPath $oldConfig -Destination $newConfig
         }
     }
     $installedJar = $installed[0].FullName
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
-    $stagedJar = Join-Path $modsDirectory "vellum-$([guid]::NewGuid()).tmp"
+    $stagedJar = Join-Path $modsDirectory "celestia-$([guid]::NewGuid()).tmp"
     try {
         Copy-Item -LiteralPath $source -Destination $stagedJar
         if ((Get-FileHash -LiteralPath $stagedJar).Hash -ne $sourceHash) {
-            throw "The staged Vellum JAR differs from $source."
+            throw "The staged Celestia JAR differs from $source."
         }
         # A running JVM may still load classes using offsets from the old JAR.
         # Replace the file instead of overwriting its contents through existing handles.

@@ -1,14 +1,14 @@
 # Development workflow
 
-- When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root to build and replace the installed Vellum JAR in Prism Launcher's 26.3 instance.
+- When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root to build and replace the installed Celestia JAR in Prism Launcher's 26.3 instance.
 - Run `./dev.ps1 harness` from the project root after changes. It runs the Gradle checks and packages the mod without starting Minecraft.
 - Keep the version for local checks. For `/replacejar`, compare the current mod changes to the build installed in Prism. Bump the version before replacing it with new changes unless the current version already covers those changes. Keep the version when reinstalling the same build.
 - Treat a request to put a JAR in Downloads for sharing as a release. Bump the version when it needs to cover changes since the last shared JAR. For either a Prism update or a shared release, use a patch bump for fixes and incremental expansions of existing features, such as adding drops or aliases to the Slayer tracker. Bump the minor version and reset the patch to zero when the update introduces a distinct player-facing feature or workflow. Follow any version the user explicitly requests. Keep the version when resending the same JAR.
-- For a version bump, update `mod_version` in `gradle.properties` and `CURRENT_RELEASE` in `src/main/java/dev/vellum/settings/ReleaseFeatures.java` together. Refresh the New Features entries, then run the harness before installing or sharing the versioned JAR.
+- For a version bump, update `mod_version` in `gradle.properties` and `CURRENT_RELEASE` in `src/main/java/dev/celestia/settings/ReleaseFeatures.java` together. Refresh the New Features entries, then run the harness before installing or sharing the versioned JAR.
 - Use `./dev.ps1 test` for a quick test run. Inspect failures in `build/test-results/test/` and rerun the harness after fixing them.
 - Keep gameplay rules and parsing testable with local inputs. Use representative chat lines, scoreboard snapshots, or event data when the feature needs them.
 - Launch Minecraft or connect to Hypixel only if the user asks for an in-game verification.
-- When adding or materially changing a user-facing feature, update the current release’s New Features entries in `src/main/java/dev/vellum/settings/ReleaseFeatures.java`. Include commands and controls that have no settings toggle.
+- When adding or materially changing a user-facing feature, update the current release’s New Features entries in `src/main/java/dev/celestia/settings/ReleaseFeatures.java`. Include commands and controls that have no settings toggle.
 
 ## Testing player behavior
 
@@ -31,6 +31,6 @@
 
 ## Source layout
 
-- Keep Fabric startup and Minecraft event registration in `dev.vellum.client`. The entrypoint should wire features together.
-- Give each feature a package named for what it does under `dev.vellum`. Keep its rules and parsers independent of Minecraft types where possible, and pass in the inputs the feature needs.
+- Keep Fabric startup and Minecraft event registration in `dev.celestia.client`. The entrypoint should wire features together.
+- Give each feature a package named for what it does under `dev.celestia`. Keep its rules and parsers independent of Minecraft types where possible, and pass in the inputs the feature needs.
 - Mirror production packages in `src/test/java` so tests are easy to find. Put reusable test fixtures in `src/test/resources` when a test needs them.

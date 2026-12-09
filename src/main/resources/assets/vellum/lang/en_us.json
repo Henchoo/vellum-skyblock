@@ -44,6 +44,7 @@
   "screen.vellum.rei.kat_base_cost": "Base upgrade cost",
   "screen.vellum.release.kat_upgrades": "Open a pet’s recipes or uses in REI to see Kat upgrades, materials, base coin costs, and upgrade times.",
   "screen.vellum.release.forge_layout": "Open the SkyBlock Forge tab in REI to see the ingredients, result, and forge time in a dedicated layout.",
+  "screen.vellum.release.forge_background": "SkyBlock Forge recipes now use REI’s standard recipe background.",
   "command.vellum.reloadrei.missing": "Roughly Enough Items is required to use this command.",
   "command.vellum.reloadrei.busy": "REI is already reloading. Try again when it finishes.",
   "command.vellum.reloadrei.downloading": "Downloading the SkyBlock item catalog…",

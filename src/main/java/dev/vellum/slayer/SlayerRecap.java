@@ -32,7 +32,7 @@ public final class SlayerRecap {
             this.label = label;
             bossName = boss;
             spawn = Pattern.compile("SLAYER BOSS! The (?:☠ )?" + boss + " (IV|III|II|I|V) spawned!");
-            xp = Pattern.compile(label + " Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!)");
+            xp = Pattern.compile(label + " Slayer LVL [0-9]+ - (?:Next LVL in [0-9,]+ XP!|MAX LEVEL!|LVL MAXED OUT!)");
         }
 
         public String command() {

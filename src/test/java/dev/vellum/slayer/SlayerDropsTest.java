@@ -134,6 +134,29 @@ class SlayerDropsTest {
     }
 
     @Test
+    void countsMaxedWolfSlayerCompletionsWithAndWithoutASpawn() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String xp = "   Wolf Slayer LVL 9 - LVL MAXED OUT!";
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 0);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 1_000);
+        drops.observeChat("RARE DROP! (4x Hamster Wheel)", 1_001);
+        assertFalse(drops.observeChat(xp, 1_002));
+        drops.observeChat("SLAYER QUEST STARTED!", 1_003);
+        drops.watchingInventory(6_001);
+        assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 25_000));
+        assertTrue(drops.observeChat(xp, 25_001));
+        assertFalse(drops.observeChat(xp, 25_002));
+        drops.observeChat("SLAYER QUEST STARTED!", 25_003);
+        drops.watchingInventory(30_001);
+        assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 50_000));
+        assertTrue(drops.observeChat(xp, 50_001));
+
+        assertEquals("[Vellum] Hamster Wheel: 4 (33.33% - 1/3)", drops.partyReply("Party > Player: !hw"));
+        assertEquals("[Vellum] Sven Packmaster since Hamster Wheel: 2",
+                drops.partyReply("Party > Player: !since hw"));
+    }
+
+    @Test
     void restoresTheLastDropWhenAnApparentSackDropWasAnInventoryTransfer() {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         String spawn = "SLAYER BOSS! The Revenant Horror V spawned!";

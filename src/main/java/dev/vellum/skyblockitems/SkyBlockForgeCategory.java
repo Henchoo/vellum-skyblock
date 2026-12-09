@@ -49,10 +49,6 @@ final class SkyBlockForgeCategory implements DisplayCategory<SkyBlockReiPlugin.R
     public List<Widget> setupDisplay(SkyBlockReiPlugin.RecipeDisplay display, Rectangle bounds) {
         var widgets = new ArrayList<Widget>();
         widgets.add(Widgets.createRecipeBase(bounds));
-        widgets.add(Widgets.createDrawableWidget((graphics, mouseX, mouseY, delta) -> {
-            graphics.fill(bounds.x + 5, bounds.y + 5, bounds.getMaxX() - 5, bounds.y + 90, 0xFF302522);
-            graphics.fill(bounds.x + 5, bounds.y + 89, bounds.getMaxX() - 5, bounds.y + 91, 0xFF91593A);
-        }));
 
         int count = display.getInputEntries().size();
         int centerX = (bounds.width - 62) / 2;

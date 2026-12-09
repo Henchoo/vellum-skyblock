@@ -4,7 +4,9 @@ import com.terraformersmc.modmenu.api.ModMenuApi;
 import dev.vellum.client.HeadlessScreenTest;
 import dev.vellum.settings.SettingsScreen;
 import me.shedaniel.math.Point;
+import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.RoughlyEnoughItemsCore;
+import me.shedaniel.rei.api.client.gui.widgets.Widgets;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
@@ -39,6 +41,30 @@ import static org.mockito.Mockito.*;
 
 class OptionalPluginsTest extends HeadlessScreenTest {
     private ClassLoader previousLoader;
+
+    @Test
+    void forgeUsesTheReiRecipeBackgroundWithoutACustomFill() throws Exception {
+        Class.forName(RoughlyEnoughItemsCore.class.getName());
+        plugin("rei_common", REICommonPlugin.class).registerEntryTypes(EntryTypeRegistry.getInstance());
+        var input = new SkyBlockCatalog.Ingredient("ENCHANTED_MITHRIL", 160);
+        var output = new SkyBlockCatalog.Ingredient("REFINED_MITHRIL", 1);
+        var recipe = new SkyBlockCatalog.Recipe(SkyBlockCatalog.Kind.FORGE, List.of(input), output, 0, "");
+        var catalog = new SkyBlockCatalog(Map.of(), Map.of(), List.of(recipe), Map.of());
+        try (var source = mockStatic(SkyBlockCatalogSource.class);
+             var widgets = mockStatic(Widgets.class, CALLS_REAL_METHODS)) {
+            source.when(SkyBlockCatalogSource::fetch).thenReturn(CompletableFuture.completedFuture(catalog));
+            var registry = mock(DisplayRegistry.class);
+            plugin("rei_client", REIClientPlugin.class).registerDisplays(registry);
+            var display = ArgumentCaptor.forClass(SkyBlockReiPlugin.RecipeDisplay.class);
+            verify(registry).add(display.capture());
+
+            var forge = new SkyBlockForgeCategory();
+            var bounds = new Rectangle(0, 0, forge.getDisplayWidth(display.getValue()), forge.getDisplayHeight());
+            forge.setupDisplay(display.getValue(), bounds);
+            widgets.verify(() -> Widgets.createRecipeBase(bounds));
+            widgets.verify(() -> Widgets.createDrawableWidget(any()), never());
+        }
+    }
 
     @Test
     void forgeCentersOneMaterialAndKeepsLargerRecipesReadable() {

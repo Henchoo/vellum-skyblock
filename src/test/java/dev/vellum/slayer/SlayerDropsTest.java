@@ -24,11 +24,14 @@ class SlayerDropsTest {
         String spawn = "SLAYER BOSS! The Voidgloom Seraph IV spawned!";
         String complete = "SLAYER QUEST COMPLETE!";
         String request = "Party > Player: !SiNcE Judgement Core";
-        assertEquals("[Vellum] No tracked Judgement Core drop yet.", drops.partyReply(request));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 0", drops.partyReply(request));
         assertEquals("[Vellum] Judgement Core: 3", drops.partyReply("Party > Player: !judge"));
         assertNull(drops.partyReply("Guild > Player: !since judge"));
         assertNull(drops.partyReply("Party > Player: !since unknown item"));
 
+        drops.observeChat(spawn, 0);
+        drops.observeChat(complete, 1);
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 1", drops.partyReply(request));
         drops.observeChat(spawn, 1);
         drops.observeChat("CRAZY RARE DROP! (Judgement Core)", 2);
         assertTrue(drops.observeChat(complete, 3));
@@ -50,6 +53,21 @@ class SlayerDropsTest {
         reloaded.observeChat(complete, 12);
         reloaded.observeChat("CRAZY RARE DROP! (Judgement Core)", 13);
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 0", reloaded.partyReply(request));
+    }
+
+    @Test
+    void usesTheMostTrackedEligibleBossForASharedDropUntilItDrops() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String request = "Party > Player: !since paragon shard";
+        drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 3);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 4);
+        drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 5);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 6);
+        assertEquals("[Vellum] Voidgloom Seraph since Paragon Shard: 2", drops.partyReply(request));
+        drops.observeChat("CRAZY RARE DROP! (Paragon Shard)", 7);
+        assertEquals("[Vellum] Revenant Horror since Paragon Shard: 0", drops.partyReply(request));
     }
 
     @Test

@@ -247,16 +247,24 @@ public final class SlayerDrops {
     private String sinceReply(String name) {
         long dropKill = readCount(dropKillKey(name));
         String source = totals.getProperty("dropBoss." + key(name));
+        SlayerRecap.Type startingBoss = null;
+        long startingKills = 0;
         for (var type : SlayerRecap.Type.values()) {
-            if (!type.command().equals(source)) continue;
+            if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
             long kills = readCount(killKey(type));
-            if (dropKill > 0 && dropKill <= kills) {
-                return "[Vellum] " + type.bossName + " since " + name + ": "
-                        + (kills - dropKill);
+            if (type.command().equals(source) && dropKill > 0 && dropKill <= kills) {
+                return formatSince(type, name, kills - dropKill);
             }
-            break;
+            if (startingBoss == null || kills > startingKills) {
+                startingBoss = type;
+                startingKills = kills;
+            }
         }
-        return "[Vellum] No tracked " + name + " drop yet.";
+        return startingBoss == null ? null : formatSince(startingBoss, name, startingKills);
+    }
+
+    private static String formatSince(SlayerRecap.Type boss, String name, long kills) {
+        return "[Vellum] " + boss.bossName + " since " + name + ": " + kills;
     }
 
     public boolean observeChat(String message, long now) {

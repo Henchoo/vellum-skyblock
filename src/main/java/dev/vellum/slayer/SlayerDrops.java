@@ -216,6 +216,8 @@ public final class SlayerDrops {
         long removalTime;
         long sackAmount;
         long previousDropKill;
+        long sackDropKill;
+        boolean sackAddedDropKill;
         long sackTime;
     }
 
@@ -230,6 +232,9 @@ public final class SlayerDrops {
             saved.load(reader);
         }
         totals.putAll(saved);
+        for (var type : SlayerRecap.Type.values()) {
+            totals.putIfAbsent(rateStartKey(type), Long.toString(readCount(killKey(type))));
+        }
     }
 
     public String partyReply(String message) {
@@ -241,7 +246,27 @@ public final class SlayerDrops {
             return name == null ? null : sinceReply(name);
         }
         String name = REQUEST_ALIASES.get(key(request.substring(1)));
-        return name == null ? null : "[Vellum] " + name + ": " + count(name);
+        return name == null ? null : "[Vellum] " + name + ": " + count(name) + dropRate(name);
+    }
+
+    private String dropRate(String name) {
+        double kills = 0;
+        double dropKills = 0;
+        for (var type : SlayerRecap.Type.values()) {
+            if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
+            kills += readCount(killKey(type)) - readCount(rateStartKey(type));
+            dropKills += readCount(rateDropKillsKey(type, name));
+        }
+        if (kills <= 0) return "";
+        if (dropKills == 0) return " (0%)";
+
+        double percentage = 100 * dropKills / kills;
+        String percent = percentage < 0.01 ? "<0.01" : formatRateNumber(percentage);
+        return " (" + percent + "% - 1/" + formatRateNumber(kills / dropKills) + ")";
+    }
+
+    private static String formatRateNumber(double value) {
+        return String.format(Locale.ROOT, "%.2f", value).replaceFirst("\\.?0+$", "");
     }
 
     private String sinceReply(String name) {
@@ -375,7 +400,9 @@ public final class SlayerDrops {
         for (var entry : previous.entrySet()) {
             String name = entry.getKey();
             long decrease = entry.getValue() - snapshot.getOrDefault(name, 0);
-            if (decrease <= 0 || !hasRecentCompletion(name, now)) continue;
+            if (decrease <= 0) continue;
+            var source = recentCompletion(name, now);
+            if (source == null) continue;
             var transfer = sackTransfers.computeIfAbsent(name, ignored -> new SackTransfers());
             if (now - transfer.sackTime <= BEFORE_COMPLETION_MILLIS) {
                 long duplicate = Math.min(decrease, transfer.sackAmount);
@@ -383,7 +410,13 @@ public final class SlayerDrops {
                 if (duplicate > 0) {
                     totals.setProperty(key(name), Long.toString(Math.max(0, count(name) - duplicate)));
                     if (transfer.sackAmount == 0) {
-                        totals.setProperty(dropKillKey(name), Long.toString(transfer.previousDropKill));
+                        if (transfer.sackAddedDropKill) {
+                            String property = rateDropKillsKey(source, name);
+                            totals.setProperty(property, Long.toString(readCount(property) - 1));
+                        }
+                        if (readCount(dropKillKey(name)) == transfer.sackDropKill) {
+                            totals.setProperty(dropKillKey(name), Long.toString(transfer.previousDropKill));
+                        }
                     }
                     changed = true;
                 }
@@ -423,19 +456,21 @@ public final class SlayerDrops {
             long duplicate = Math.min(amount, transfer.inventoryRemoved);
             amount -= duplicate;
             transfer.inventoryRemoved -= duplicate;
-            transfer.sackAmount = amount;
-            transfer.sackTime = now;
-            if (amount > 0) {
+            if (amount == 0) continue;
+            long kill = readCount(killKey(source));
+            if (transfer.sackAmount == 0 || transfer.sackDropKill != kill
+                    || now - transfer.sackTime > BEFORE_COMPLETION_MILLIS) {
+                transfer.sackAmount = 0;
                 transfer.previousDropKill = readCount(dropKillKey(name));
-                add(name, amount, source);
-                changed = true;
+                transfer.sackDropKill = kill;
+                transfer.sackAddedDropKill = false;
             }
+            transfer.sackAmount += amount;
+            transfer.sackTime = now;
+            transfer.sackAddedDropKill |= add(name, amount, source);
+            changed = true;
         }
         return changed;
-    }
-
-    private boolean hasRecentCompletion(String name, long now) {
-        return recentCompletion(name, now) != null;
     }
 
     private SlayerRecap.Type recentCompletion(String name, long now) {
@@ -465,14 +500,26 @@ public final class SlayerDrops {
     private void addFightDrop(PendingDrop drop) {
         add(drop.name(), drop.amount(), boss);
         var transfer = sackTransfers.get(drop.name());
-        if (transfer != null) transfer.previousDropKill = readCount(dropKillKey(drop.name()));
+        if (transfer != null && transfer.sackDropKill == readCount(killKey(boss))) {
+            transfer.previousDropKill = transfer.sackDropKill;
+            transfer.sackAddedDropKill = false;
+        }
     }
 
-    private void add(String name, long amount, SlayerRecap.Type type) {
+    private boolean add(String name, long amount, SlayerRecap.Type type) {
         long total = count(name);
         totals.setProperty(key(name), Long.toString(total + Math.min(amount, Long.MAX_VALUE - total)));
-        totals.setProperty(dropKillKey(name), Long.toString(readCount(killKey(type))));
-        totals.setProperty("dropBoss." + key(name), type.command());
+        long kill = readCount(killKey(type));
+        String bossProperty = "dropBoss." + key(name);
+        boolean firstDropOnKill = kill > readCount(rateStartKey(type))
+                && (kill != readCount(dropKillKey(name)) || !type.command().equals(totals.getProperty(bossProperty)));
+        if (firstDropOnKill) {
+            String property = rateDropKillsKey(type, name);
+            totals.setProperty(property, Long.toString(readCount(property) + 1));
+        }
+        totals.setProperty(dropKillKey(name), Long.toString(kill));
+        totals.setProperty(bossProperty, type.command());
+        return firstDropOnKill;
     }
 
     public void resetQuest() {
@@ -511,11 +558,22 @@ public final class SlayerDrops {
         return "dropKill." + key(name);
     }
 
+    private static String rateStartKey(SlayerRecap.Type type) {
+        return "rateStart." + type.command();
+    }
+
+    private static String rateDropKillsKey(SlayerRecap.Type type, String name) {
+        return "rateDropKills." + type.command() + "." + key(name);
+    }
+
     private static String key(String name) {
         return KEY_SEPARATORS.matcher(name.toLowerCase(Locale.ROOT)).replaceAll("");
     }
 
     public void save() throws IOException {
+        for (var type : SlayerRecap.Type.values()) {
+            totals.putIfAbsent(rateStartKey(type), "0");
+        }
         var directory = file.toAbsolutePath().getParent();
         Files.createDirectories(directory);
         var temporary = Files.createTempFile(directory, "vellum-slayer-drops-", ".tmp");

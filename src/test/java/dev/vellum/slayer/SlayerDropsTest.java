@@ -16,6 +16,45 @@ class SlayerDropsTest {
     @TempDir Path directory;
 
     @Test
+    void showsPersonalDropRateFromBossesTrackedAfterUpgrading() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        Files.writeString(file, "judgementcore=3\nbossKills.enderman=1000\n");
+        var drops = new SlayerDrops(file);
+        drops.load();
+        String request = "Party > Player: !jc";
+        assertEquals("[Vellum] Judgement Core: 3", drops.partyReply(request));
+
+        for (int i = 0; i < 700; i++) {
+            drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 2L * i);
+            drops.observeChat("SLAYER QUEST COMPLETE!", 2L * i + 1);
+        }
+        assertEquals("[Vellum] Judgement Core: 3 (0%)", drops.partyReply(request));
+        drops.observeChat("CRAZY RARE DROP! (Judgement Core)", 1_400);
+        drops.save();
+
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        assertEquals("[Vellum] Judgement Core: 4 (0.14% - 1/700)", reloaded.partyReply(request));
+    }
+
+    @Test
+    void countsOneBossWithHamsterWheelsEvenWhenItDropsSeveralItems() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String spawn = "SLAYER BOSS! The Sven Packmaster IV spawned!";
+        String complete = "SLAYER QUEST COMPLETE!";
+        drops.observeChat(spawn, 1);
+        drops.observeChat(complete, 2);
+        drops.observeChat("RARE DROP! (4x Hamster Wheel)", 3);
+        drops.observeChat("RARE DROP! (2x Hamster Wheel)", 4);
+        drops.observeChat(spawn, 5);
+        drops.observeChat(complete, 6);
+        drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 7);
+        drops.observeChat(complete, 8);
+
+        assertEquals("[Vellum] Hamster Wheel: 6 (50% - 1/2)", drops.partyReply("Party > Player: !hw"));
+    }
+
+    @Test
     void countsOnlyCompletedBossesOfTheDropTypeSinceTheLastDropAcrossReloads() throws Exception {
         var file = directory.resolve("slayer-drops.properties");
         Files.writeString(file, "judgementcore=3\n");
@@ -108,8 +147,22 @@ class SlayerDropsTest {
         drops.observeChat(complete, 6);
         assertEquals("[Vellum] Revenant Horror since Revenant Flesh: 1", drops.partyReply(request));
         assertTrue(drops.observeSackAdditions("Added items:\n+10 Revenant Flesh", 7));
+        assertEquals("[Vellum] Revenant Flesh: 20 (100% - 1/1)", drops.partyReply("Party > Player: !revflesh"));
         assertTrue(drops.observeInventory(Map.of(), 8, true));
         assertEquals("[Vellum] Revenant Horror since Revenant Flesh: 1", drops.partyReply(request));
+        assertEquals("[Vellum] Revenant Flesh: 10 (50% - 1/2)", drops.partyReply("Party > Player: !revflesh"));
+    }
+
+    @Test
+    void rollsBackSplitSackTransfersBeforeTheNextInventoryTick() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 1);
+        drops.observeInventory(Map.of("Revenant Flesh", 10), 2, true);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 3);
+        assertTrue(drops.observeSackAdditions("Added items:\n+5 Revenant Flesh", 4));
+        assertTrue(drops.observeSackAdditions("Added items:\n+5 Revenant Flesh", 5));
+        assertTrue(drops.observeInventory(Map.of(), 6, true));
+        assertEquals("[Vellum] Revenant Flesh: 0 (0%)", drops.partyReply("Party > Player: !revflesh"));
     }
 
     @Test
@@ -124,7 +177,7 @@ class SlayerDropsTest {
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();
-        assertEquals("[Vellum] Judgement Core: 1", reloaded.partyReply("Party > Player: !Judgement Core"));
+        assertEquals("[Vellum] Judgement Core: 1 (100% - 1/1)", reloaded.partyReply("Party > Player: !Judgement Core"));
         assertNull(reloaded.partyReply("Guild > Player: !judge"));
         assertNull(reloaded.partyReply("Party > Player: [Vellum] Judgement Core: 1"));
     }
@@ -144,9 +197,9 @@ class SlayerDropsTest {
         drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 1);
         drops.observeChat("SLAYER QUEST COMPLETE!", 2);
         assertTrue(drops.observeChat("CRAZY RARE DROP! (Warden Heart)", 3));
-        assertEquals("[Vellum] Warden Heart: 1", drops.partyReply("Party > Player: !heart"));
-        assertEquals("[Vellum] Warden Heart: 1", drops.partyReply("Party > Player: !WARDEN"));
-        assertEquals("[Vellum] Warden Heart: 1", drops.partyReply("Party > Player: !wh"));
+        assertEquals("[Vellum] Warden Heart: 1 (100% - 1/1)", drops.partyReply("Party > Player: !heart"));
+        assertEquals("[Vellum] Warden Heart: 1 (100% - 1/1)", drops.partyReply("Party > Player: !WARDEN"));
+        assertEquals("[Vellum] Warden Heart: 1 (100% - 1/1)", drops.partyReply("Party > Player: !wh"));
         assertEquals("[Vellum] Plasma Nucleus: 0", drops.partyReply("Party > Player: !plasma"));
         assertEquals("[Vellum] Judgement Core: 0", drops.partyReply("Party > Player: !judge"));
         assertNull(drops.partyReply("Party > Player: !shard"));
@@ -165,9 +218,9 @@ class SlayerDropsTest {
         assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 5));
         assertTrue(drops.observeChat("RARE DROP! (2x Fine Opal Gemstone)", 6));
         assertFalse(drops.observeChat("RARE DROP! (Fine Opal Gemstone)", 5_006));
-        assertEquals("[Vellum] Fine Opal Gemstone: 2", drops.partyReply("Party > Player: !fineopalgemstone"));
-        assertEquals("[Vellum] Duplex I: 1", drops.partyReply("Party > Player: !duplex"));
-        assertEquals("[Vellum] Enchanted Blaze Powder: 1",
+        assertEquals("[Vellum] Fine Opal Gemstone: 2 (100% - 1/1)", drops.partyReply("Party > Player: !fineopalgemstone"));
+        assertEquals("[Vellum] Duplex I: 1 (100% - 1/1)", drops.partyReply("Party > Player: !duplex"));
+        assertEquals("[Vellum] Enchanted Blaze Powder: 1 (100% - 1/1)",
                 drops.partyReply("Party > Player: !enchantedblazepowder"));
     }
 
@@ -181,7 +234,7 @@ class SlayerDropsTest {
         drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 3_000);
         assertFalse(drops.observeChat("RARE DROP! (Summoning Eye)", 3_001));
         drops.observeChat("SLAYER QUEST FAILED!", 3_002);
-        assertEquals("[Vellum] Summoning Eye: 1", drops.partyReply("Party > Player: !summoningeye"));
+        assertEquals("[Vellum] Summoning Eye: 1 (100% - 1/1)", drops.partyReply("Party > Player: !summoningeye"));
     }
 
     @Test
@@ -207,8 +260,8 @@ class SlayerDropsTest {
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();
-        assertEquals("[Vellum] Revenant Flesh: 1260", reloaded.partyReply("Party > Player: !revflesh"));
-        assertEquals("[Vellum] Foul Flesh: 4", reloaded.partyReply("Party > Player: !foulflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 1260 (100% - 1/1)", reloaded.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Foul Flesh: 4 (100% - 1/1)", reloaded.partyReply("Party > Player: !foulflesh"));
         assertEquals("[Vellum] Wolf Tooth: 0", reloaded.partyReply("Party > Player: !wolftooth"));
     }
 
@@ -223,7 +276,7 @@ class SlayerDropsTest {
         assertTrue(drops.observeInventory(Map.of("Coven Seal", 250), 5, true));
         drops.resetQuest();
         assertFalse(drops.observeSackAdditions("Added items:\n+100 Coven Seal", 6));
-        assertEquals("[Vellum] Coven Seal: 50", drops.partyReply("Party > Player: !covenseal"));
+        assertEquals("[Vellum] Coven Seal: 50 (100% - 1/1)", drops.partyReply("Party > Player: !covenseal"));
     }
 
     @Test
@@ -239,7 +292,7 @@ class SlayerDropsTest {
 
         assertTrue(drops.observeSackAdditions("Added items:\n+35 Revenant Flesh", 20_000));
         assertTrue(drops.observeInventory(Map.of(), 20_001, false));
-        assertEquals("[Vellum] Revenant Flesh: 65", drops.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 65 (100% - 1/1)", drops.partyReply("Party > Player: !revflesh"));
     }
 
     @Test
@@ -254,9 +307,9 @@ class SlayerDropsTest {
         assertEquals("[Vellum] Pointy Eye: 0", drops.partyReply("Party > Player: !pointy"));
         assertTrue(drops.observeChat("  SLAYER QUEST COMPLETE!", 36_000));
         assertFalse(drops.observeChat("  SLAYER QUEST COMPLETE!", 36_100));
-        assertEquals("[Vellum] Pointy Eye: 1", drops.partyReply("Party > Player: !pointy"));
-        assertEquals("[Vellum] Spirit Rune: 0", drops.partyReply("Party > Player: !spiritrune"));
-        assertEquals("[Vellum] Wolf Tooth: 0", drops.partyReply("Party > Player: !wolftooth"));
+        assertEquals("[Vellum] Pointy Eye: 1 (100% - 1/1)", drops.partyReply("Party > Player: !pointy"));
+        assertEquals("[Vellum] Spirit Rune: 0 (0%)", drops.partyReply("Party > Player: !spiritrune"));
+        assertEquals("[Vellum] Wolf Tooth: 0 (0%)", drops.partyReply("Party > Player: !wolftooth"));
     }
 
     @Test
@@ -265,6 +318,6 @@ class SlayerDropsTest {
         drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);
         drops.observeChat("SLAYER QUEST COMPLETE!", 2);
         assertTrue(drops.observeChat("CRAZY RARE DROP! (◆ Enchant Rune I) (+156% ✯ Magic Find)", 3));
-        assertEquals("[Vellum] Enchant Rune: 1", drops.partyReply("Party > Player: !enchantrune"));
+        assertEquals("[Vellum] Enchant Rune: 1 (100% - 1/1)", drops.partyReply("Party > Player: !enchantrune"));
     }
 }

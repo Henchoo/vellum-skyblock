@@ -84,8 +84,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private Button favoritesLink;
     private Button newFeaturesLink;
     private boolean newFeaturesOnly;
-    private final String version = FabricLoader.getInstance().getModContainer("vellum").orElseThrow()
-            .getMetadata().getVersion().getFriendlyString();
+    private final String version = VellumClient.version();
     private LinearLayout favoriteRows;
     private LinearLayout favoriteGroup;
     private AbstractScrollArea pane;

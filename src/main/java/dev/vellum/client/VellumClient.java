@@ -3,7 +3,7 @@ package dev.vellum.client;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.vellum.chat.ChatHistory;
-import dev.vellum.chat.PartyHelp;
+import dev.vellum.chat.PartyCommands;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.helditem.HeldItemOption;
@@ -79,8 +79,17 @@ public final class VellumClient implements ClientModInitializer {
         LOGGER.info("Vellum initialized");
     }
 
-    public static void observePartyHelp(String message) {
-        String reply = PartyHelp.reply(message);
+    public static String version() {
+        return ModVersion.VALUE;
+    }
+
+    private static final class ModVersion {
+        private static final String VALUE = FabricLoader.getInstance().getModContainer("vellum").orElseThrow()
+                .getMetadata().getVersion().getFriendlyString();
+    }
+
+    public static void observePartyCommands(String message) {
+        String reply = PartyCommands.reply(message, version());
         if (reply.isEmpty()) return;
         var connection = Minecraft.getInstance().getConnection();
         var server = connection == null ? null : connection.getServerData();

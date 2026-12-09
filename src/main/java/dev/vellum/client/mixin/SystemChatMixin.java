@@ -24,7 +24,7 @@ abstract class SystemChatMixin {
             MiningFiestaClient.observeChat(packet.content());
             SkyBlockLevelClient.observeChat(text);
             SlayerClient.observeDropChat(packet.content());
-            VellumClient.observePartyHelp(text);
+            VellumClient.observePartyCommands(text);
         }
     }
 }

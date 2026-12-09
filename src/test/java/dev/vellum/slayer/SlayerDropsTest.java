@@ -145,6 +145,23 @@ class SlayerDropsTest {
     }
 
     @Test
+    void countsPointyEyeAnnouncedBeforeCocoonedQuestCompletes() {
+        var drops = new SlayerDrops(directory.resolve("all-drops.properties"));
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1_000);
+        drops.observeInventory(Map.of("Wolf Tooth", 10), 2_000, true);
+        assertFalse(drops.observeChat("CRAZY RARE DROP! (◆ Spirit Rune I)", 20_000));
+        drops.observeChat("  YOU COCOONED YOUR SLAYER BOSS", 30_000);
+        assertFalse(drops.observeChat("CRAZY RARE DROP! (Pointy Eye) (+121\uE01A Magic Find)", 31_000));
+        assertFalse(drops.observeInventory(Map.of("Wolf Tooth", 11), 32_000, true));
+        assertEquals("[Vellum] Pointy Eye: 0", drops.partyReply("Party > Player: !pointy"));
+        assertTrue(drops.observeChat("  SLAYER QUEST COMPLETE!", 36_000));
+        assertFalse(drops.observeChat("  SLAYER QUEST COMPLETE!", 36_100));
+        assertEquals("[Vellum] Pointy Eye: 1", drops.partyReply("Party > Player: !pointy"));
+        assertEquals("[Vellum] Spirit Rune: 0", drops.partyReply("Party > Player: !spiritrune"));
+        assertEquals("[Vellum] Wolf Tooth: 0", drops.partyReply("Party > Player: !wolftooth"));
+    }
+
+    @Test
     void countsAnnouncedRunesWithTheirDisplayedLevel() {
         var drops = new SlayerDrops(directory.resolve("all-drops.properties"));
         drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);

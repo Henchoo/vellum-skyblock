@@ -204,8 +204,9 @@ public final class SlayerDrops {
     private Map<String, Integer> inventory;
     private SlayerRecap.Type boss;
     private Long completion;
+    private boolean cocooned;
 
-    private record PendingDrop(String name, long amount, long time) {}
+    private record PendingDrop(String name, long amount, long time, boolean announcedDuringCocoon) {}
 
     private static final class SackTransfers {
         long inventoryRemoved;
@@ -246,10 +247,12 @@ public final class SlayerDrops {
             }
         } else if (line.equals("SLAYER QUEST FAILED!")) {
             clearFight();
+        } else if (line.equals("YOU COCOONED YOUR SLAYER BOSS") && boss != null && completion == null) {
+            cocooned = true;
         } else if (line.equals("SLAYER QUEST COMPLETE!") && boss != null && completion == null) {
             completion = now;
             lastCompletion.put(boss, now);
-            pending.removeIf(drop -> now - drop.time() > BEFORE_COMPLETION_MILLIS);
+            discardStalePendingDrops(now);
             boolean recorded = !pending.isEmpty();
             pending.forEach(drop -> add(drop.name(), drop.amount()));
             pending.clear();
@@ -274,7 +277,7 @@ public final class SlayerDrops {
         if (book.matches()) item = book.group(1) == null ? book.group(2) : book.group(1);
         String name = NAMES.get(key(item));
         if (name == null || !DROPS.get(boss).contains(name)) return false;
-        return recordDrop(new PendingDrop(name, amount, now));
+        return recordDrop(new PendingDrop(name, amount, now, cocooned));
     }
 
     public boolean watchingInventory(long now) {
@@ -325,7 +328,7 @@ public final class SlayerDrops {
         if (!canCreditLoot || boss == null) return changed;
         for (String name : COMMON_DROPS.get(boss)) {
             int increase = snapshot.getOrDefault(name, 0) - previous.getOrDefault(name, 0);
-            if (increase > 0) changed |= recordDrop(new PendingDrop(name, increase, now));
+            if (increase > 0) changed |= recordDrop(new PendingDrop(name, increase, now, false));
         }
         return changed;
     }
@@ -365,12 +368,17 @@ public final class SlayerDrops {
 
     private boolean recordDrop(PendingDrop drop) {
         if (completion == null) {
-            pending.removeIf(old -> drop.time() - old.time() > BEFORE_COMPLETION_MILLIS);
+            discardStalePendingDrops(drop.time());
             pending.add(drop);
             return false;
         }
         add(drop.name(), drop.amount());
         return true;
+    }
+
+    private void discardStalePendingDrops(long now) {
+        pending.removeIf(drop -> now - drop.time() > BEFORE_COMPLETION_MILLIS
+                && !drop.announcedDuringCocoon());
     }
 
     private void add(String name, long amount) {
@@ -388,6 +396,7 @@ public final class SlayerDrops {
     private void clearFight() {
         boss = null;
         completion = null;
+        cocooned = false;
         pending.clear();
     }
 

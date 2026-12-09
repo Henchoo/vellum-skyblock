@@ -3,10 +3,9 @@ package dev.vellum.settings;
 import java.util.List;
 
 final class ReleaseFeatures {
-    private static final String CURRENT_RELEASE = "0.3.7";
+    private static final String CURRENT_RELEASE = "0.3.8";
     private static final List<String> HIGHLIGHTS = List.of(
-            "screen.vellum.release.slayer_drop_rates",
-            "screen.vellum.release.slayer_since");
+            "screen.vellum.release.slayer_drop_rates");
 
     private ReleaseFeatures() {}
 

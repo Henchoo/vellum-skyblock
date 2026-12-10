@@ -27,6 +27,7 @@
   "command.vellum.boss.invalid_total": "This would remove more kills than you added or leave more drops than kills.",
   "command.vellum.boss.emblem_total": "This kill total comes from your Slayer Emblems menu. Reopen it to refresh the count.",
   "screen.vellum.release.slayer_emblem_totals": "Open /emblem and choose Slayer to use the menu’s highest-tier kill counts for drop rates and !since before the first drop.",
+  "screen.vellum.release.slayer_party_totals": "Slayer party commands include earlier boss kills in drop rates and recognize INSANE DROP! announcements.",
   "screen.vellum.release.slayer_single_drop_rates": "Party replies show item totals for stack drops, Slayer tokens, and upgraded tokens. Other single-item drops keep their rates.",
   "screen.vellum.release.party_rejoin": "When you lead a Hypixel party, !67 kicks the player who sent it and invites them back after Hypixel confirms the kick.",
   "screen.vellum.release.slayer_manual_drops": "Adjust Slayer history with /vel drop add/remove \"item\" count or /vel boss add/remove wolf count. Drop commands accept party aliases, Slayer types autocomplete, and successful changes show a colored confirmation.",

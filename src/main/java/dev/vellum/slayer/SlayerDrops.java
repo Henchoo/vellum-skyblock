@@ -160,7 +160,7 @@ public final class SlayerDrops {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final Pattern KEY_SEPARATORS = Pattern.compile("[^a-z0-9]+");
     private static final Pattern ANNOUNCEMENT = Pattern.compile(
-            "(?:(?:VERY|CRAZY|INSANE) )?RARE DROP!\\s+(.+?)(?:\\s+\\([+\\d][^()]*Magic Find\\))?");
+            "(?:(?:(?:VERY|CRAZY|INSANE) )?RARE|INSANE) DROP!\\s+(.+?)(?:\\s+\\([+\\d][^()]*Magic Find\\))?");
     private static final Pattern BOOK = Pattern.compile(
             "(?:Enchanted Book(?: Bundle)?\\s*\\((.+)\\)|Enchanted Book(?: Bundle)?: (.+))");
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,5})x\\s+(.+)");
@@ -261,6 +261,10 @@ public final class SlayerDrops {
         totals.putAll(saved);
         for (var type : SlayerRecap.Type.values()) {
             totals.putIfAbsent(rateStartKey(type), Long.toString(readCount(killKey(type))));
+            if (readCount(rateStartKey(type)) > 0) {
+                seedSingleDrops(type, Math.max(emblemKillTotal(type),
+                        (double) readCount(killKey(type)) + readCount(rateRecapExtraKey(type))));
+            }
         }
     }
 
@@ -409,15 +413,19 @@ public final class SlayerDrops {
         long sample = Math.max(recapKills, trackedKills);
         totals.putIfAbsent(rateRecapExtraKey(type), Long.toString(sample - trackedKills));
         double historicalSample = (double) trackedKills + readCount(rateRecapExtraKey(type));
-        for (String name : HISTORICAL_SINGLE_DROPS.getOrDefault(type, Set.of())) {
-            seedHistoricalDrops(type, name, count(name), historicalSample);
-        }
+        seedSingleDrops(type, historicalSample);
         if (type == SlayerRecap.Type.WOLF && tierFiveKills == recapKills) {
             long wheels = count(HAMSTER_WHEEL);
             // Tier V awards four wheels. The recap can omit lower-tier kills, so this is an estimate.
             if (wheels % 4 == 0) {
                 seedHistoricalDrops(type, HAMSTER_WHEEL, wheels / 4, historicalSample);
             }
+        }
+    }
+
+    private void seedSingleDrops(SlayerRecap.Type type, double kills) {
+        for (String name : HISTORICAL_SINGLE_DROPS.getOrDefault(type, Set.of())) {
+            seedHistoricalDrops(type, name, count(name), kills);
         }
     }
 
@@ -428,29 +436,28 @@ public final class SlayerDrops {
         }
     }
 
-    private record RateSample(double kills, double dropKills) {}
+    private record RateSample(double kills, double dropKills, boolean includesLegacyKills) {}
 
     private RateSample rateSample(String name) {
         double kills = 0;
         double dropKills = 0;
+        boolean includesLegacyKills = false;
         for (var type : SlayerRecap.Type.values()) {
             if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
             long trackedKills = readCount(killKey(type));
-            long rateStart = readCount(rateStartKey(type));
+            includesLegacyKills |= readCount(rateStartKey(type)) > 0;
             long recapExtra = readCount(rateRecapExtraKey(type));
-            boolean hasRecap = totals.containsKey(rateRecapExtraKey(type));
-            long sinceRateTracking = trackedKills - rateStart;
             kills += hasEmblemTotal(type) ? emblemKillTotal(type)
-                    : (hasRecap ? (double) trackedKills + recapExtra : sinceRateTracking)
-                            + readCount(manualBossesKey(type));
+                    : (double) trackedKills + recapExtra + readCount(manualBossesKey(type));
             dropKills += readCount(rateDropKillsKey(type, name));
         }
-        return new RateSample(kills, dropKills + readCount(rateHistoricalDropsKey(name)));
+        return new RateSample(kills, dropKills + readCount(rateHistoricalDropsKey(name)), includesLegacyKills);
     }
 
     private String dropRate(String name) {
         var sample = rateSample(name);
         if (sample.kills() <= 0 || sample.dropKills() > sample.kills()) return "";
+        if (sample.includesLegacyKills() && count(name) > sample.dropKills()) return "";
         double manualDrops = Math.min(manualDropEvents(name), Math.max(0, sample.kills() - sample.dropKills()));
         double dropKills = sample.dropKills() + manualDrops;
         if (dropKills == 0) return count(name) > 0 || readCount(manualDropsKey(name)) > 0 ? "" : " (0%)";

@@ -18,6 +18,43 @@ class SlayerDropsTest {
     @TempDir Path directory;
 
     @Test
+    void countsOriginalInsaneDropAndIgnoresPartyCopy() {
+        var drops = new SlayerDrops(directory.resolve("drops.properties"));
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        String announcement = "INSANE DROP! (Plasma Nucleus) (+134 Magic Find)";
+        assertFalse(drops.observeChat("Party > [MVP++] XxColdMoonxX: " + announcement, 3));
+        assertTrue(drops.observeChat(announcement, 4));
+        assertEquals("[Vellum] Plasma Nucleus: 1 (100% - 1/1)", drops.partyReply("Party > Player: !plasma"));
+    }
+
+    @Test
+    void omitsRateWhenOlderItemTotalsCannotBeConvertedToDropEvents() throws Exception {
+        var file = directory.resolve("drops.properties");
+        Files.writeString(file, "summoningeye=3\nbossKills.enderman=1000\n");
+        var drops = new SlayerDrops(file);
+        drops.load();
+        drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("RARE DROP! (Summoning Eye)", 3);
+        assertEquals("[Vellum] Summoning Eye: 4", drops.partyReply("Party > Player: !summoningeye"));
+    }
+
+    @Test
+    void usesAllSavedBossKillsAndSingleDropsWithoutARecap() throws Exception {
+        var file = directory.resolve("drops.properties");
+        Files.writeString(file, """
+                bossKills.wolf=100
+                rateStart.wolf=80
+                plasmanucleus=2
+                rateDropKills.wolf.plasmanucleus=1
+                """);
+        var drops = new SlayerDrops(file);
+        drops.load();
+        assertEquals("[Vellum] Plasma Nucleus: 2 (2% - 1/50)", drops.partyReply("Party > Player: !plasma"));
+    }
+
+    @Test
     void importsEmblemTotalsWithoutCountingManualOrRepeatedKillsTwice() throws Exception {
         var file = directory.resolve("slayer-drops.properties");
         Files.writeString(file, """
@@ -188,25 +225,25 @@ class SlayerDropsTest {
     }
 
     @Test
-    void showsPersonalDropRateFromBossesTrackedAfterUpgrading() throws Exception {
+    void includesBossesAndSingleDropsTrackedBeforeUpgrading() throws Exception {
         var file = directory.resolve("slayer-drops.properties");
         Files.writeString(file, "judgementcore=3\nbossKills.enderman=1000\n");
         var drops = new SlayerDrops(file);
         drops.load();
         String request = "Party > Player: !jc";
-        assertEquals("[Vellum] Judgement Core: 3", drops.partyReply(request));
+        assertEquals("[Vellum] Judgement Core: 3 (0.3% - 1/333.33)", drops.partyReply(request));
 
         for (int i = 0; i < 700; i++) {
             drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 2L * i);
             drops.observeChat("SLAYER QUEST COMPLETE!", 2L * i + 1);
         }
-        assertEquals("[Vellum] Judgement Core: 3", drops.partyReply(request));
+        assertEquals("[Vellum] Judgement Core: 3 (0.18% - 1/566.67)", drops.partyReply(request));
         drops.observeChat("CRAZY RARE DROP! (Judgement Core)", 1_400);
         drops.save();
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();
-        assertEquals("[Vellum] Judgement Core: 4 (0.14% - 1/700)", reloaded.partyReply(request));
+        assertEquals("[Vellum] Judgement Core: 4 (0.24% - 1/425)", reloaded.partyReply(request));
     }
 
     @Test

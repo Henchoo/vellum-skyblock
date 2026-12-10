@@ -90,12 +90,12 @@ public final class SlayerClient {
     private static int adjustManualSlayerCount(FabricClientCommandSource source, String name, int change, boolean boss) {
         updateSession(source.getClient());
         try {
-            String reply = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change);
-            if (reply == null) {
+            var adjustment = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change);
+            if (adjustment == null) {
                 source.sendError(Component.translatable(boss ? "command.vellum.slayer.unknown" : "command.vellum.drop.unknown", name));
                 return 0;
             }
-            source.sendFeedback(Component.literal(reply));
+            source.sendFeedback(manualAdjustmentFeedback(adjustment, change, boss));
             return Command.SINGLE_SUCCESS;
         } catch (IllegalStateException exception) {
             String error = boss ? "command.vellum.boss.invalid_total" : change > 0
@@ -106,6 +106,16 @@ public final class SlayerClient {
             source.sendError(Component.translatable("command.vellum.drop.save_failed"));
         }
         return 0;
+    }
+
+    static Component manualAdjustmentFeedback(SlayerDrops.ManualAdjustment adjustment, int change, boolean boss) {
+        String subject = boss ? "boss" : "drop";
+        String action = change > 0 ? "added" : "removed";
+        var confirmation = Component.translatable("command.vellum." + subject + "." + action,
+                        Math.abs(change), adjustment.name())
+                .withStyle(change > 0 ? ChatFormatting.GREEN : ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
+        return Component.empty().append(confirmation)
+                .append(Component.literal(" " + adjustment.summary()).withStyle(ChatFormatting.GRAY));
     }
 
     private static int showNamed(FabricClientCommandSource source, String name, boolean allowInitial)

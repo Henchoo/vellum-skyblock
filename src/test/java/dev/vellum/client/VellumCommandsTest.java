@@ -3,11 +3,15 @@ package dev.vellum.client;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
+import dev.vellum.slayer.SlayerDrops;
 import dev.vellum.slayer.SlayerRecap;
 import java.util.List;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -15,6 +19,28 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class VellumCommandsTest {
+    @Test
+    void manualSlayerFeedbackUsesDifferentColorsForAdditionsAndRemovals() {
+        var additions = new SlayerDrops.ManualAdjustment("Judgement Core", "Updated drop total");
+        var removals = new SlayerDrops.ManualAdjustment("Voidgloom Seraph", "Updated kill total");
+        var added = SlayerClient.manualAdjustmentFeedback(additions, 2, false).getSiblings();
+        var removed = SlayerClient.manualAdjustmentFeedback(removals, -3, true).getSiblings();
+
+        var addedText = assertInstanceOf(TranslatableContents.class, added.getFirst().getContents());
+        assertEquals("command.vellum.drop.added", addedText.getKey());
+        assertArrayEquals(new Object[] {2, "Judgement Core"}, addedText.getArgs());
+        assertEquals(TextColor.fromLegacyFormat(ChatFormatting.GREEN), added.getFirst().getStyle().getColor());
+        assertTrue(added.getFirst().getStyle().isBold());
+
+        var removedText = assertInstanceOf(TranslatableContents.class, removed.getFirst().getContents());
+        assertEquals("command.vellum.boss.removed", removedText.getKey());
+        assertArrayEquals(new Object[] {3, "Voidgloom Seraph"}, removedText.getArgs());
+        assertEquals(TextColor.fromLegacyFormat(ChatFormatting.LIGHT_PURPLE), removed.getFirst().getStyle().getColor());
+        assertTrue(removed.getFirst().getStyle().isBold());
+        assertEquals(" Updated kill total", removed.getLast().getString());
+        assertEquals(TextColor.fromLegacyFormat(ChatFormatting.GRAY), removed.getLast().getStyle().getColor());
+    }
+
     @Test
     void bothRootsSuggestCommandsAndOfferSlayerBossNames() {
         var dispatcher = new CommandDispatcher<FabricClientCommandSource>();

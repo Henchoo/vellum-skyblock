@@ -255,7 +255,9 @@ public final class SlayerDrops {
         return name == null ? null : dropReply(name);
     }
 
-    public String adjustManualDrops(String item, int change) throws IOException {
+    public record ManualAdjustment(String name, String summary) {}
+
+    public ManualAdjustment adjustManualDrops(String item, int change) throws IOException {
         String name = REQUEST_ALIASES.get(key(item));
         if (name == null) return null;
         String dropProperty = manualDropsKey(name);
@@ -276,10 +278,10 @@ public final class SlayerDrops {
             totals.setProperty(dropProperty, Long.toString(manualDrops));
             throw exception;
         }
-        return dropReply(name);
+        return new ManualAdjustment(name, dropReply(name));
     }
 
-    public String adjustManualBosses(String bossName, int change) throws IOException {
+    public ManualAdjustment adjustManualBosses(String bossName, int change) throws IOException {
         String requested = key(bossName);
         for (var type : SlayerRecap.Type.values()) {
             if (requested.equals(type.command()) || requested.equals(key(type.bossName))
@@ -290,7 +292,7 @@ public final class SlayerDrops {
         return null;
     }
 
-    private String adjustManualBosses(SlayerRecap.Type type, int change) throws IOException {
+    private ManualAdjustment adjustManualBosses(SlayerRecap.Type type, int change) throws IOException {
         String property = manualBossesKey(type);
         long manualBosses = readCount(property);
         if (change > 0 && manualBosses > Long.MAX_VALUE - change || manualBosses < -(long) change) {
@@ -314,8 +316,9 @@ public final class SlayerDrops {
             totals.setProperty(property, Long.toString(manualBosses));
             throw exception;
         }
-        return type.bossName + ": " + formatRateNumber((double) readCount(killKey(type))
-                + readCount(rateRecapExtraKey(type)) + updated) + " tracked kills";
+        String total = formatRateNumber((double) readCount(killKey(type))
+                + readCount(rateRecapExtraKey(type)) + updated);
+        return new ManualAdjustment(type.bossName, type.bossName + ": " + total + " tracked kills");
     }
 
     private String dropReply(String name) {

@@ -25,17 +25,17 @@ class SlayerDropsTest {
         assertNull(drops.adjustManualBosses("unknown", 100));
         assertNull(drops.adjustManualDrops("unknown", 1));
         assertThrows(IllegalStateException.class, () -> drops.adjustManualDrops("jc", 1));
-        assertEquals("Voidgloom Seraph: 100 tracked kills", drops.adjustManualBosses("Voidgloom Seraph", 100));
+        assertEquals("Voidgloom Seraph: 100 tracked kills", drops.adjustManualBosses("Voidgloom Seraph", 100).summary());
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 100", drops.partyReply(since));
-        assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", drops.adjustManualDrops("jc", 1));
+        assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", drops.adjustManualDrops("jc", 1).summary());
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 99", drops.partyReply(since));
-        assertEquals("[Vellum] Judgement Core: 2 (2% - 1/50)", drops.adjustManualDrops("jc", 1));
+        assertEquals("[Vellum] Judgement Core: 2 (2% - 1/50)", drops.adjustManualDrops("jc", 1).summary());
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 98", drops.partyReply(since));
         drops.adjustManualDrops("jc", -1);
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 99", drops.partyReply(since));
         assertThrows(IllegalStateException.class, () -> drops.adjustManualBosses("enderman", -100));
         assertThrows(IllegalStateException.class, () -> drops.adjustManualDrops("jc", -2));
-        assertEquals("Voidgloom Seraph: 99 tracked kills", drops.adjustManualBosses("enderman", -1));
+        assertEquals("Voidgloom Seraph: 99 tracked kills", drops.adjustManualBosses("enderman", -1).summary());
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();
@@ -45,7 +45,7 @@ class SlayerDropsTest {
         reloaded.observeChat("SLAYER QUEST COMPLETE!", 2);
         reloaded.observeChat("CRAZY RARE DROP! (Judgement Core)", 3);
         assertEquals("[Vellum] Judgement Core: 2 (2% - 1/50)", reloaded.partyReply(core));
-        assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", reloaded.adjustManualDrops("Judgement Core", -1));
+        assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", reloaded.adjustManualDrops("Judgement Core", -1).summary());
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 0", reloaded.partyReply(since));
         assertThrows(IllegalStateException.class, () -> reloaded.adjustManualDrops("jc", -1));
         reloaded.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 4);

@@ -4,6 +4,7 @@
   "screen.vellum.release.slayer_rate_history": "Slayer drop rates use saved recap kills when available. !since uses recap kills until the first recorded drop.",
   "screen.vellum.release.slayer_wheel_reply": "When the Wolf recap shows only Tier V, !hw uses four wheels per historical drop and shows the rate and odds.",
   "screen.vellum.release.slayer_stack_units": "Manual drop counts are item quantities. For an unknown stack size, use /vel drop add \"item\" count itemsPerDrop. Nature Spirit rates also use saved historical drops.",
+  "screen.vellum.release.slayer_short_replies": "Party replies show one drop rate and its odds. Boss commands suggest short names, such as wolf in /vel boss add wolf 100.",
   "screen.vellum.release.slayer_maxed_completion": "Slayer drop rates now count max-level quest completions even when the boss spawn message is missing.",
   "screen.vellum.release.mob_tracker_removed": "The SkyBlock Mob Tracker and its tracers have been removed.",
   "screen.vellum.release.packmaster_soul": "The Sven Slayer recap now tracks Tier V Packmaster Soul fights.",

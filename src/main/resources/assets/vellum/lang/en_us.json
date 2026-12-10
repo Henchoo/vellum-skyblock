@@ -19,7 +19,7 @@
   "command.vellum.drop.not_enough_manual": "You can only remove drops you added manually.",
   "command.vellum.drop.save_failed": "Could not save the manual Slayer change.",
   "command.vellum.boss.invalid_total": "This would remove more kills than you added or leave more drops than kills.",
-  "screen.vellum.release.slayer_manual_drops": "Use /vel drop add/remove \"item\" count and /vel boss add/remove \"boss name\" count to adjust historical Slayer totals. Drop commands accept party aliases.",
+  "screen.vellum.release.slayer_manual_drops": "Use /vel drop add/remove \"item\" count and /vel boss add/remove \"boss name\" count to adjust historical Slayer totals. Drop commands accept party aliases, boss names autocomplete, and successful changes show a colored confirmation.",
   "key.category.vellum.vellum": "Vellum",
   "key.vellum.slot_edit": "Slot Edit",
   "key.vellum.slot_swap": "Swap Bound Slots (Hold)",

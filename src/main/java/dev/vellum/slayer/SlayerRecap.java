@@ -98,6 +98,10 @@ public final class SlayerRecap {
         return read("tier-V");
     }
 
+    long trackedKillsAtTier(int tier) {
+        return read("tier-" + TIERS.get(tier - 1));
+    }
+
     public int onlyTrackedTier() {
         long total = trackedKills();
         if (total == 0) return 0;

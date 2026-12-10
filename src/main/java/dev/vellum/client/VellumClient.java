@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.vellum.chat.ChatHistory;
 import dev.vellum.chat.PartyCommands;
+import dev.vellum.chat.PartyRejoin;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.helditem.HeldItemOption;
@@ -19,12 +20,16 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class VellumClient implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("vellum");
+    private static final PartyRejoin PARTY_REJOIN = new PartyRejoin();
+    private static ClientPacketListener partyConnection;
 
     public static ModelScales modelScales() {
         return ModelScaleConfig.INSTANCE;
@@ -89,12 +94,19 @@ public final class VellumClient implements ClientModInitializer {
     }
 
     public static void observePartyCommands(String message) {
-        String reply = PartyCommands.reply(message, version());
-        if (reply.isEmpty()) return;
-        var connection = Minecraft.getInstance().getConnection();
+        var client = Minecraft.getInstance();
+        var connection = client.getConnection();
+        if (connection != partyConnection) {
+            PARTY_REJOIN.reset();
+            partyConnection = connection;
+        }
         var server = connection == null ? null : connection.getServerData();
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
-            connection.sendCommand("pchat " + reply);
+            String reply = PartyCommands.reply(message, version());
+            if (!reply.isEmpty()) connection.sendCommand("pchat " + reply);
+            String command = PARTY_REJOIN.observe(message, client.getUser().getName(),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+            if (command != null) connection.sendCommand(command);
         }
     }
 

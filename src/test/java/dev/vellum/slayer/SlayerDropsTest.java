@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,6 +16,87 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SlayerDropsTest {
     @TempDir Path directory;
+
+    @Test
+    void importsEmblemTotalsWithoutCountingManualOrRepeatedKillsTwice() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        Files.writeString(file, """
+                bossKills.wolf=24
+                rateStart.wolf=8
+                rateRecapExtra.wolf=151
+                manualBosses.wolf=108
+                hamsterwheel=44
+                rateHistoricalDrops.hamsterwheel=10
+                rateDropKills.wolf.hamsterwheel=1
+                manualDrops.hamsterwheel=68
+                manualStackSize.hamsterwheel=4
+                """);
+        var drops = new SlayerDrops(file);
+        drops.load();
+        var tooltip = List.of("Requires Sven Packmaster V Completion",
+                "Sven Packmaster XP: 1,086,530", "§7Total Tier 5 Kills: §5283");
+        assertFalse(drops.observeEmblemTooltip(List.of("Total Tier 5 Kills: 999"), Map.of()));
+        assertTrue(drops.observeEmblemTooltip(tooltip, Map.of()));
+        assertFalse(drops.observeEmblemTooltip(tooltip, Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> drops.adjustManualBosses("wolf", 1));
+        String since = "Party > Player: !since plasma";
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 283", drops.partyReply(since));
+        assertEquals("[Vellum] Hamster Wheel: 112", drops.partyReply("Party > Player: !hw"));
+
+        drops.observeChat("SLAYER BOSS! The Sven Packmaster IV spawned!", 1);
+        assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 2));
+        drops.observeChat("RARE DROP! (3x Hamster Wheel)", 3);
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 284", drops.partyReply(since));
+        assertEquals("[Vellum] Hamster Wheel: 115", drops.partyReply("Party > Player: !hw"));
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 4);
+        assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 5));
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 6);
+        assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 7));
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 286", drops.partyReply(since));
+        assertFalse(drops.observeEmblemTooltip(tooltip, Map.of()));
+        drops.save();
+
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 286", reloaded.partyReply(since));
+        assertTrue(reloaded.observeEmblemTooltip(
+                List.of("Sven Packmaster XP: 1,088,030", "Total Tier 5 Kills: 284"), Map.of()));
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 286", reloaded.partyReply(since));
+        assertTrue(reloaded.observeEmblemTooltip(
+                List.of("Sven Packmaster XP: 1,089,530", "Total Tier 5 Kills: 285"), Map.of()));
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 286", reloaded.partyReply(since));
+    }
+
+    @Test
+    void keepsOtherTierKillsWhenTheEmblemStartsShowingAHigherTier() throws Exception {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        var recapFile = directory.resolve("wolf-recap.properties");
+        Files.writeString(recapFile, "tier-III=5\ntier-IV=10\n");
+        var recap = new SlayerRecap(SlayerRecap.Type.WOLF, recapFile);
+        recap.load();
+        var recaps = Map.of(SlayerRecap.Type.WOLF, recap);
+        assertTrue(drops.observeEmblemTooltip(List.of("Sven Packmaster XP: 10,000", "Total Tier 4 Kills: 10"), recaps));
+        drops.observeChat("SLAYER BOSS! The Sven Packmaster II spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 3);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 4);
+        assertTrue(drops.observeEmblemTooltip(List.of("Sven Packmaster XP: 11,750", "Total Tier 5 Kills: 1"), recaps));
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 17",
+                drops.partyReply("Party > Player: !since plasma"));
+    }
+
+    @Test
+    void remembersWhenAnAnnouncedItemDropsInStacks() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        var drops = new SlayerDrops(file);
+        drops.observeChat("SLAYER BOSS! The Revenant Horror V spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("CRAZY RARE DROP! (2x Paragon Shard)", 3);
+        drops.save();
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        assertEquals("[Vellum] Paragon Shard: 2", reloaded.partyReply("Party > Player: !paragon"));
+    }
 
     @Test
     void adjustsHistoricalDropsAndBossesWithoutMovingTheActualLastDrop() throws Exception {
@@ -68,6 +150,7 @@ class SlayerDropsTest {
                 rateDropKills.wolf.hamsterwheel=1
                 hamsterwheel=44
                 naturespirit=1
+                bowloffreshair=1
                 goldentooth=33
                 rateDropKills.wolf.goldentooth=2
                 manualBosses.wolf=108
@@ -78,17 +161,18 @@ class SlayerDropsTest {
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 174);
         drops.setManualDropTier(SlayerRecap.Type.WOLF, 5);
         String request = "Party > Player: !hw";
-        assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", drops.partyReply(request));
+        assertEquals("[Vellum] Hamster Wheel: 112", drops.partyReply(request));
         assertEquals("[Vellum] Nature Spirit: 1 (0.35% - 1/283)", drops.partyReply("Party > Player: !nature"));
-        assertEquals("[Vellum] Golden Tooth: 33 (0.71% - 1/141.5)", drops.partyReply("Party > Player: !golden"));
+        assertEquals("[Vellum] Bowl of Fresh Air: 1 (0.35% - 1/283)", drops.partyReply("Party > Player: !bofa"));
+        assertEquals("[Vellum] Golden Tooth: 33", drops.partyReply("Party > Player: !golden"));
         drops.save();
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();
         reloaded.setManualDropTier(SlayerRecap.Type.WOLF, 0);
-        assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", reloaded.partyReply(request));
-        assertEquals("[Vellum] Hamster Wheel: 111 (9.54% - 1/10.48)", reloaded.adjustManualDrops("hw", -1).summary());
-        assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", reloaded.adjustManualDrops("hw", 1).summary());
+        assertEquals("[Vellum] Hamster Wheel: 112", reloaded.partyReply(request));
+        assertEquals("[Vellum] Hamster Wheel: 111", reloaded.adjustManualDrops("hw", -1).summary());
+        assertEquals("[Vellum] Hamster Wheel: 112", reloaded.adjustManualDrops("hw", 1).summary());
     }
 
     @Test
@@ -96,11 +180,11 @@ class SlayerDropsTest {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         drops.adjustManualBosses("wolf", 100);
         assertThrows(IllegalArgumentException.class, () -> drops.adjustManualDrops("hw", 4));
-        assertEquals("[Vellum] Hamster Wheel: 8 (2% - 1/50)", drops.adjustManualDrops("hw", 8, 4).summary());
+        assertEquals("[Vellum] Hamster Wheel: 8", drops.adjustManualDrops("hw", 8, 4).summary());
         assertEquals("[Vellum] Sven Packmaster since Hamster Wheel: 98", drops.partyReply("Party > Player: !since hw"));
         assertThrows(IllegalArgumentException.class, () -> drops.adjustManualDrops("hw", 3, 3));
-        assertEquals("[Vellum] Hamster Wheel: 0 (0%)", drops.adjustManualDrops("hw", -8).summary());
-        assertEquals("[Vellum] Hamster Wheel: 3 (1% - 1/100)", drops.adjustManualDrops("hw", 3, 3).summary());
+        assertEquals("[Vellum] Hamster Wheel: 0", drops.adjustManualDrops("hw", -8).summary());
+        assertEquals("[Vellum] Hamster Wheel: 3", drops.adjustManualDrops("hw", 3, 3).summary());
     }
 
     @Test
@@ -116,7 +200,7 @@ class SlayerDropsTest {
             drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 2L * i);
             drops.observeChat("SLAYER QUEST COMPLETE!", 2L * i + 1);
         }
-        assertEquals("[Vellum] Judgement Core: 3 (0%)", drops.partyReply(request));
+        assertEquals("[Vellum] Judgement Core: 3", drops.partyReply(request));
         drops.observeChat("CRAZY RARE DROP! (Judgement Core)", 1_400);
         drops.save();
 
@@ -145,9 +229,9 @@ class SlayerDropsTest {
         String heart = "Party > Player: !erh";
         String wheels = "Party > Player: !hw";
         assertEquals("[Vellum] Ever Regenerating Heart: 2 (1.16% - 1/86.5)", drops.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 40 (0.58% - 1/173)",
+        assertEquals("[Vellum] Hamster Wheel: 40",
                 drops.partyReply(wheels));
-        assertEquals("[Vellum] Wolf Tooth: 0 (0%)",
+        assertEquals("[Vellum] Wolf Tooth: 0",
                 drops.partyReply("Party > Player: !wolftooth"));
         String since = "Party > Player: !since plasma";
         assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 173", drops.partyReply(since));
@@ -165,7 +249,7 @@ class SlayerDropsTest {
         reloaded.load();
         reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 180, 179);
         assertEquals("[Vellum] Ever Regenerating Heart: 3 (1.72% - 1/58)", reloaded.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 44 (1.15% - 1/87)",
+        assertEquals("[Vellum] Hamster Wheel: 44",
                 reloaded.partyReply(wheels));
         assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", reloaded.partyReply(since));
     }
@@ -183,10 +267,10 @@ class SlayerDropsTest {
         var drops = new SlayerDrops(file);
         drops.load();
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 173);
-        assertEquals("[Vellum] Hamster Wheel: 44 (0.57% - 1/175)",
+        assertEquals("[Vellum] Hamster Wheel: 44",
                 drops.partyReply("Party > Player: !hw"));
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 174);
-        assertEquals("[Vellum] Hamster Wheel: 44 (6.29% - 1/15.91)",
+        assertEquals("[Vellum] Hamster Wheel: 44",
                 drops.partyReply("Party > Player: !hw"));
         drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
         drops.observeChat("SLAYER QUEST COMPLETE!", 2);
@@ -195,7 +279,7 @@ class SlayerDropsTest {
         var reloaded = new SlayerDrops(file);
         reloaded.load();
         reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 175, 175);
-        assertEquals("[Vellum] Hamster Wheel: 48 (6.82% - 1/14.67)",
+        assertEquals("[Vellum] Hamster Wheel: 48",
                 reloaded.partyReply("Party > Player: !hw"));
     }
 
@@ -212,7 +296,7 @@ class SlayerDropsTest {
         drops.load();
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 199, 199);
         assertEquals("[Vellum] Grizzly Salmon: 1 (0.5% - 1/199)", drops.partyReply("Party > Player: !gs"));
-        assertEquals("[Vellum] Wolf Tooth: 0 (0%)", drops.partyReply("Party > Player: !wolftooth"));
+        assertEquals("[Vellum] Wolf Tooth: 0", drops.partyReply("Party > Player: !wolftooth"));
     }
 
     @Test
@@ -229,7 +313,7 @@ class SlayerDropsTest {
         drops.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 7);
         drops.observeChat(complete, 8);
 
-        assertEquals("[Vellum] Hamster Wheel: 6 (50% - 1/2)", drops.partyReply("Party > Player: !hw"));
+        assertEquals("[Vellum] Hamster Wheel: 6", drops.partyReply("Party > Player: !hw"));
     }
 
     @Test
@@ -329,7 +413,7 @@ class SlayerDropsTest {
         assertFalse(drops.observeChat("SLAYER QUEST COMPLETE!", 50_000));
         assertTrue(drops.observeChat(xp, 50_001));
 
-        assertEquals("[Vellum] Hamster Wheel: 4 (33.33% - 1/3)", drops.partyReply("Party > Player: !hw"));
+        assertEquals("[Vellum] Hamster Wheel: 4", drops.partyReply("Party > Player: !hw"));
         assertEquals("[Vellum] Sven Packmaster since Hamster Wheel: 2",
                 drops.partyReply("Party > Player: !since hw"));
     }
@@ -348,10 +432,10 @@ class SlayerDropsTest {
         drops.observeChat(complete, 6);
         assertEquals("[Vellum] Revenant Horror since Revenant Flesh: 1", drops.partyReply(request));
         assertTrue(drops.observeSackAdditions("Added items:\n+10 Revenant Flesh", 7));
-        assertEquals("[Vellum] Revenant Flesh: 20 (100% - 1/1)", drops.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 20", drops.partyReply("Party > Player: !revflesh"));
         assertTrue(drops.observeInventory(Map.of(), 8, true));
         assertEquals("[Vellum] Revenant Horror since Revenant Flesh: 1", drops.partyReply(request));
-        assertEquals("[Vellum] Revenant Flesh: 10 (50% - 1/2)", drops.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 10", drops.partyReply("Party > Player: !revflesh"));
     }
 
     @Test
@@ -363,7 +447,7 @@ class SlayerDropsTest {
         assertTrue(drops.observeSackAdditions("Added items:\n+5 Revenant Flesh", 4));
         assertTrue(drops.observeSackAdditions("Added items:\n+5 Revenant Flesh", 5));
         assertTrue(drops.observeInventory(Map.of(), 6, true));
-        assertEquals("[Vellum] Revenant Flesh: 0 (0%)", drops.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 0", drops.partyReply("Party > Player: !revflesh"));
     }
 
     @Test
@@ -419,9 +503,9 @@ class SlayerDropsTest {
         assertTrue(drops.observeChat("SLAYER QUEST COMPLETE!", 5));
         assertTrue(drops.observeChat("RARE DROP! (2x Fine Opal Gemstone)", 6));
         assertFalse(drops.observeChat("RARE DROP! (Fine Opal Gemstone)", 5_006));
-        assertEquals("[Vellum] Fine Opal Gemstone: 2 (100% - 1/1)", drops.partyReply("Party > Player: !fineopalgemstone"));
+        assertEquals("[Vellum] Fine Opal Gemstone: 2", drops.partyReply("Party > Player: !fineopalgemstone"));
         assertEquals("[Vellum] Duplex I: 1 (100% - 1/1)", drops.partyReply("Party > Player: !duplex"));
-        assertEquals("[Vellum] Enchanted Blaze Powder: 1 (100% - 1/1)",
+        assertEquals("[Vellum] Enchanted Blaze Powder: 1",
                 drops.partyReply("Party > Player: !enchantedblazepowder"));
     }
 
@@ -461,8 +545,8 @@ class SlayerDropsTest {
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();
-        assertEquals("[Vellum] Revenant Flesh: 1260 (100% - 1/1)", reloaded.partyReply("Party > Player: !revflesh"));
-        assertEquals("[Vellum] Foul Flesh: 4 (100% - 1/1)", reloaded.partyReply("Party > Player: !foulflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 1260", reloaded.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Foul Flesh: 4", reloaded.partyReply("Party > Player: !foulflesh"));
         assertEquals("[Vellum] Wolf Tooth: 0", reloaded.partyReply("Party > Player: !wolftooth"));
     }
 
@@ -477,7 +561,7 @@ class SlayerDropsTest {
         assertTrue(drops.observeInventory(Map.of("Coven Seal", 250), 5, true));
         drops.resetQuest();
         assertFalse(drops.observeSackAdditions("Added items:\n+100 Coven Seal", 6));
-        assertEquals("[Vellum] Coven Seal: 50 (100% - 1/1)", drops.partyReply("Party > Player: !covenseal"));
+        assertEquals("[Vellum] Coven Seal: 50", drops.partyReply("Party > Player: !covenseal"));
     }
 
     @Test
@@ -493,7 +577,7 @@ class SlayerDropsTest {
 
         assertTrue(drops.observeSackAdditions("Added items:\n+35 Revenant Flesh", 20_000));
         assertTrue(drops.observeInventory(Map.of(), 20_001, false));
-        assertEquals("[Vellum] Revenant Flesh: 65 (100% - 1/1)", drops.partyReply("Party > Player: !revflesh"));
+        assertEquals("[Vellum] Revenant Flesh: 65", drops.partyReply("Party > Player: !revflesh"));
     }
 
     @Test
@@ -510,7 +594,7 @@ class SlayerDropsTest {
         assertFalse(drops.observeChat("  SLAYER QUEST COMPLETE!", 36_100));
         assertEquals("[Vellum] Pointy Eye: 1 (100% - 1/1)", drops.partyReply("Party > Player: !pointy"));
         assertEquals("[Vellum] Spirit Rune: 0 (0%)", drops.partyReply("Party > Player: !spiritrune"));
-        assertEquals("[Vellum] Wolf Tooth: 0 (0%)", drops.partyReply("Party > Player: !wolftooth"));
+        assertEquals("[Vellum] Wolf Tooth: 0", drops.partyReply("Party > Player: !wolftooth"));
     }
 
     @Test

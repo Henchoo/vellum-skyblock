@@ -17,6 +17,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
@@ -104,7 +105,7 @@ public final class SlayerClient {
             source.sendFeedback(manualAdjustmentFeedback(adjustment, change, boss));
             return Command.SINGLE_SUCCESS;
         } catch (IllegalArgumentException exception) {
-            source.sendError(Component.translatable("command.vellum.drop.stack_size"));
+            source.sendError(Component.translatable(boss ? "command.vellum.boss.emblem_total" : "command.vellum.drop.stack_size"));
         } catch (IllegalStateException exception) {
             String error = boss ? "command.vellum.boss.invalid_total" : change > 0
                     ? "command.vellum.drop.not_enough_kills" : "command.vellum.drop.not_enough_manual";
@@ -191,11 +192,14 @@ public final class SlayerClient {
     }
 
     static void tickDrops(Minecraft client) {
+        var screen = client.gui.screen();
+        if (screen instanceof ContainerScreen container && container.getTitle().getString().equals("Emblems")) {
+            observeEmblems(client, container);
+        }
         if (drops == null) return;
         if (connection != client.getConnection() || level != client.level) updateSession(client);
         long timestamp = now();
         if (client.player == null || !drops.watchingInventory(timestamp)) return;
-        var screen = client.gui.screen();
         boolean canCreditLoot = screen == null || screen instanceof ChatScreen;
         var inventory = client.player.getInventory();
         var snapshot = new HashMap<String, Integer>();
@@ -206,6 +210,23 @@ public final class SlayerClient {
             if (name != null) snapshot.merge(name, stack.getCount(), Integer::sum);
         }
         if (drops.observeInventory(snapshot, timestamp, canCreditLoot)) saveDrops();
+    }
+
+    private static void observeEmblems(Minecraft client, ContainerScreen screen) {
+        var server = client.getCurrentServer();
+        var sidebar = SkyBlockChatTabs.sidebar(client);
+        if (server == null || sidebar == null || !ChatChannel.isSkyBlock(ServerAddress.parseString(server.ip).getHost(),
+                sidebar.getDisplayName().getString())) return;
+        updateSession(client);
+        boolean changed = false;
+        var menu = screen.getMenu();
+        for (int slot = 0; slot < menu.getRowCount() * 9; slot++) {
+            var lore = menu.getSlot(slot).getItem().get(DataComponents.LORE);
+            if (lore != null) {
+                changed |= drops.observeEmblemTooltip(lore.lines().stream().map(Component::getString).toList(), recaps);
+            }
+        }
+        if (changed) saveDrops();
     }
 
     private static String commonDropName(ItemStack stack) {

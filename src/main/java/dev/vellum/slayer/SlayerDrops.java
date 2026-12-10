@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
@@ -18,11 +19,13 @@ import java.util.regex.Pattern;
 
 public final class SlayerDrops {
     // Only these drops have a verified one-item-per-boss quantity for historical totals.
-    private static final Map<String, SlayerRecap.Type> HISTORICAL_DROP_SOURCES = Map.of(
-            "Ever Regenerating Heart", SlayerRecap.Type.WOLF,
-            "Grizzly Salmon", SlayerRecap.Type.WOLF,
-            "Nature Spirit", SlayerRecap.Type.WOLF,
-            "Judgement Core", SlayerRecap.Type.ENDERMAN);
+    private static final Map<SlayerRecap.Type, Set<String>> HISTORICAL_SINGLE_DROPS = Map.of(
+            SlayerRecap.Type.WOLF, Set.of("Bowl of Fresh Air", "Butcher VI", "Celeste Dye", "Couture Rune",
+                    "Critical VI", "Ever Regenerating Heart", "Furball", "Golden Tooth", "Grizzly Salmon", "Nature Spirit",
+                    "Overflux Capacitor", "Packmaster Shard", "Plasma Nucleus", "Pointy Eye", "Red Claw Egg",
+                    "Slayen't Ring", "Soul of the Omega", "Spirit Rune"),
+            SlayerRecap.Type.ENDERMAN, Set.of("Judgement Core"),
+            SlayerRecap.Type.ZOMBIE, Set.of("Warden Heart"));
     private static final String HAMSTER_WHEEL = "Hamster Wheel";
     private record StackSizes(SlayerRecap.Type boss, int... byTier) {}
 
@@ -36,6 +39,7 @@ public final class SlayerDrops {
             "Foul Flesh", new StackSizes(SlayerRecap.Type.ZOMBIE, 0, 1, 1, 2, 3));
     private static final Set<String> VARIABLE_STACKS = Set.of("Revenant Flesh", "Tarantula Web", "Wolf Tooth",
             "Null Sphere", "Derelict Ashe", "Coven Seal", "Fine Opal Gemstone");
+    private static final Set<String> UPGRADED_TOKENS = Set.of("Revenant Viscera", "Tarantula Silk", "Golden Tooth");
     // Live boss loot tables: https://hypixelskyblock.minecraft.wiki/w/Slayer
     // Hypixel announces drops with a base chance of 5% or less.
     private static final Map<SlayerRecap.Type, Set<String>> DROPS = Map.of(
@@ -162,6 +166,8 @@ public final class SlayerDrops {
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,5})x\\s+(.+)");
     private static final Pattern SACK_ADDITION = Pattern.compile("\\+([0-9][0-9,]{0,9}) (.+?)(?: \\([^()]*\\))?");
     private static final Pattern SINCE_REQUEST = Pattern.compile("!since\\s+(.+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EMBLEM_XP = Pattern.compile("(.+) XP: [0-9][0-9,]*");
+    private static final Pattern EMBLEM_KILLS = Pattern.compile("Total Tier ([1-5]) Kills: ([0-9][0-9,]*)");
     private static final Map<String, String> NAMES = new HashMap<>();
     private static final Map<String, String> COMMON_NAMES = new HashMap<>();
     private static final Map<String, String> REQUEST_ALIASES;
@@ -224,6 +230,7 @@ public final class SlayerDrops {
     private final Map<String, SackTransfers> sackTransfers = new HashMap<>();
     private Map<String, Integer> inventory;
     private SlayerRecap.Type boss;
+    private int bossTier;
     private Long completion;
     private boolean awaitingSpawn;
     private Long pendingCompletion;
@@ -322,6 +329,9 @@ public final class SlayerDrops {
     }
 
     private ManualAdjustment adjustManualBosses(SlayerRecap.Type type, int change) throws IOException {
+        if (hasEmblemTotal(type)) {
+            throw new IllegalArgumentException("The Emblems menu supplies this kill total");
+        }
         String property = manualBossesKey(type);
         long manualBosses = readCount(property);
         if (change > 0 && manualBosses > Long.MAX_VALUE - change || manualBosses < -(long) change) {
@@ -353,7 +363,10 @@ public final class SlayerDrops {
     private String dropReply(String name) {
         long count = count(name);
         long items = Math.min(readCount(manualDropsKey(name)), Long.MAX_VALUE - count);
-        return "[Vellum] " + name + ": " + (count + items) + dropRate(name);
+        boolean quantityOnly = FIXED_STACK_SIZES.containsKey(name) || VARIABLE_STACKS.contains(name)
+                || UPGRADED_TOKENS.contains(name)
+                || readCount(manualStackSizeKey(name)) > 1 || totals.containsKey(stackDropKey(name));
+        return "[Vellum] " + name + ": " + (count + items) + (quantityOnly ? "" : dropRate(name));
     }
 
     public void setManualDropTier(SlayerRecap.Type type, int onlyTrackedTier) {
@@ -396,9 +409,9 @@ public final class SlayerDrops {
         long sample = Math.max(recapKills, trackedKills);
         totals.putIfAbsent(rateRecapExtraKey(type), Long.toString(sample - trackedKills));
         double historicalSample = (double) trackedKills + readCount(rateRecapExtraKey(type));
-        HISTORICAL_DROP_SOURCES.forEach((name, source) -> {
-            if (source == type) seedHistoricalDrops(type, name, count(name), historicalSample);
-        });
+        for (String name : HISTORICAL_SINGLE_DROPS.getOrDefault(type, Set.of())) {
+            seedHistoricalDrops(type, name, count(name), historicalSample);
+        }
         if (type == SlayerRecap.Type.WOLF && tierFiveKills == recapKills) {
             long wheels = count(HAMSTER_WHEEL);
             // Tier V awards four wheels. The recap can omit lower-tier kills, so this is an estimate.
@@ -427,8 +440,9 @@ public final class SlayerDrops {
             long recapExtra = readCount(rateRecapExtraKey(type));
             boolean hasRecap = totals.containsKey(rateRecapExtraKey(type));
             long sinceRateTracking = trackedKills - rateStart;
-            kills += hasRecap ? (double) trackedKills + recapExtra : sinceRateTracking;
-            kills += readCount(manualBossesKey(type));
+            kills += hasEmblemTotal(type) ? emblemKillTotal(type)
+                    : (hasRecap ? (double) trackedKills + recapExtra : sinceRateTracking)
+                            + readCount(manualBossesKey(type));
             dropKills += readCount(rateDropKillsKey(type, name));
         }
         return new RateSample(kills, dropKills + readCount(rateHistoricalDropsKey(name)));
@@ -436,10 +450,10 @@ public final class SlayerDrops {
 
     private String dropRate(String name) {
         var sample = rateSample(name);
-        if (sample.kills() <= 0) return "";
+        if (sample.kills() <= 0 || sample.dropKills() > sample.kills()) return "";
         double manualDrops = Math.min(manualDropEvents(name), Math.max(0, sample.kills() - sample.dropKills()));
         double dropKills = sample.dropKills() + manualDrops;
-        if (dropKills == 0) return " (0%)";
+        if (dropKills == 0) return count(name) > 0 || readCount(manualDropsKey(name)) > 0 ? "" : " (0%)";
         double percentage = 100 * dropKills / sample.kills();
         String percent = percentage < 0.01 ? "<0.01" : formatRateNumber(percentage);
         return " (" + percent + "% - 1/" + formatRateNumber(sample.kills() / dropKills) + ")";
@@ -462,10 +476,14 @@ public final class SlayerDrops {
                 return formatSince(type, name, kills - dropKill);
             }
             if (neverDropped) {
-                long extra = readCount(rateRecapExtraKey(type));
-                kills += Math.min(extra, Long.MAX_VALUE - kills);
-                long manualBosses = readCount(manualBossesKey(type));
-                kills += Math.min(manualBosses, Long.MAX_VALUE - kills);
+                if (hasEmblemTotal(type)) {
+                    kills = emblemKillTotal(type);
+                } else {
+                    long extra = readCount(rateRecapExtraKey(type));
+                    kills += Math.min(extra, Long.MAX_VALUE - kills);
+                    long manualBosses = readCount(manualBossesKey(type));
+                    kills += Math.min(manualBosses, Long.MAX_VALUE - kills);
+                }
             }
             if (startingBoss == null || kills > startingKills) {
                 startingBoss = type;
@@ -480,6 +498,85 @@ public final class SlayerDrops {
         return "[Vellum] " + boss.bossName + " since " + name + ": " + kills;
     }
 
+    public boolean observeEmblemTooltip(List<String> lore, Map<SlayerRecap.Type, SlayerRecap> recaps) {
+        String bossName = null;
+        int tier = 0;
+        long kills = 0;
+        for (String line : lore) {
+            String plain = FORMATTING.matcher(line).replaceAll("").strip();
+            var xp = EMBLEM_XP.matcher(plain);
+            if (xp.matches()) bossName = xp.group(1);
+            var total = EMBLEM_KILLS.matcher(plain);
+            if (total.matches()) {
+                tier = Integer.parseInt(total.group(1));
+                try {
+                    kills = Long.parseLong(total.group(2).replace(",", ""));
+                } catch (NumberFormatException exception) {
+                    return false;
+                }
+            }
+        }
+        if (bossName == null || tier == 0) return false;
+        for (var type : SlayerRecap.Type.values()) {
+            if (type.bossName.equals(bossName)) {
+                return updateEmblemKills(type, tier, kills, recaps.get(type));
+            }
+        }
+        return false;
+    }
+
+    private boolean updateEmblemKills(SlayerRecap.Type type, int tier, long kills, SlayerRecap recap) {
+        long previousTier = readCount(emblemKey(type, "Tier"));
+        String totalKey = emblemKey(type, "Kills");
+        long previousKills = readCount(totalKey);
+        if (tier < previousTier || (tier == previousTier && kills <= previousKills)) return false;
+        String localKey = emblemKey(type, "LocalKills");
+        if (tier == previousTier) {
+            // Only the increase in the server counter can overlap with kills we saw after the last import.
+            totals.setProperty(localKey, Long.toString(Math.max(0, readCount(localKey) - (kills - previousKills))));
+        } else {
+            if (previousTier == 0 && recap != null) {
+                // Pin each known tier before local observations can increase a lower-tier count.
+                for (int otherTier = 1; otherTier <= 5; otherTier++) {
+                    if (otherTier == tier) continue;
+                    totals.setProperty(emblemKey(type, "Tier" + otherTier + "Kills"),
+                            Long.toString(recap.trackedKillsAtTier(otherTier)));
+                }
+            } else if (previousTier > 0) {
+                long previousTierKills = previousKills + Math.min(readCount(localKey), Long.MAX_VALUE - previousKills);
+                totals.setProperty(emblemKey(type, "Tier" + previousTier + "Kills"), Long.toString(previousTierKills));
+            }
+            String incomingTierKey = emblemKey(type, "Tier" + tier + "Kills");
+            totals.setProperty(localKey, Long.toString(Math.max(0, readCount(incomingTierKey) - kills)));
+            totals.remove(incomingTierKey);
+        }
+        totals.setProperty(emblemKey(type, "Tier"), Integer.toString(tier));
+        totals.setProperty(totalKey, Long.toString(kills));
+        return true;
+    }
+
+    private boolean hasEmblemTotal(SlayerRecap.Type type) {
+        return totals.containsKey(emblemKey(type, "Kills"));
+    }
+
+    private long emblemKillTotal(SlayerRecap.Type type) {
+        long importedKills = readCount(emblemKey(type, "Kills"));
+        long total = importedKills + Math.min(readCount(emblemKey(type, "LocalKills")), Long.MAX_VALUE - importedKills);
+        return total + Math.min(emblemOtherTierKills(type), Long.MAX_VALUE - total);
+    }
+
+    private long emblemOtherTierKills(SlayerRecap.Type type) {
+        long kills = 0;
+        for (int tier = 1; tier <= 5; tier++) {
+            kills += Math.min(readCount(emblemKey(type, "Tier" + tier + "Kills")), Long.MAX_VALUE - kills);
+        }
+        return kills;
+    }
+
+    private static String emblemKey(SlayerRecap.Type type, String field) {
+        return "emblem" + field + "." + type.command();
+    }
+
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
         if (line.equals("SLAYER QUEST STARTED!")) {
@@ -490,8 +587,10 @@ public final class SlayerDrops {
             clearFight();
             pendingCompletion = null;
             for (var type : SlayerRecap.Type.values()) {
-                if (type.spawnTier(line) >= 0) {
+                int tier = type.spawnTier(line);
+                if (tier >= 0) {
                     boss = type;
+                    bossTier = tier + 1;
                     awaitingSpawn = false;
                     break;
                 }
@@ -541,6 +640,13 @@ public final class SlayerDrops {
         lastCompletion.put(type, now);
         long kills = readCount(killKey(type));
         if (kills < Long.MAX_VALUE) totals.setProperty(killKey(type), Long.toString(kills + 1));
+        long emblemTier = readCount(emblemKey(type, "Tier"));
+        if (emblemTier > 0) {
+            String property = emblemKey(type, bossTier == 0 || bossTier == emblemTier
+                    ? "LocalKills" : "Tier" + bossTier + "Kills");
+            long localKills = readCount(property);
+            if (localKills < Long.MAX_VALUE) totals.setProperty(property, Long.toString(localKills + 1));
+        }
     }
 
     private boolean confirmCompletion(String line, long now) {
@@ -686,6 +792,9 @@ public final class SlayerDrops {
     }
 
     private void addFightDrop(PendingDrop drop) {
+        if (drop.amount() > 1 && DROPS.get(boss).contains(drop.name())) {
+            totals.setProperty(stackDropKey(drop.name()), "true");
+        }
         add(drop.name(), drop.amount(), boss);
         var transfer = sackTransfers.get(drop.name());
         if (transfer != null && transfer.sackDropKill == readCount(killKey(boss))) {
@@ -721,6 +830,7 @@ public final class SlayerDrops {
 
     private void clearFight() {
         boss = null;
+        bossTier = 0;
         completion = null;
         cocooned = false;
         pending.clear();
@@ -764,6 +874,10 @@ public final class SlayerDrops {
 
     private static String manualStackSizeKey(String name) {
         return "manualStackSize." + key(name);
+    }
+
+    private static String stackDropKey(String name) {
+        return "stackDrop." + key(name);
     }
 
     private static String manualBossesKey(SlayerRecap.Type type) {

@@ -33,8 +33,8 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.settings.slot_locking"));
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
-        assertTrue(labels.contains("screen.vellum.release.slayer_stack_units"));
-        assertTrue(labels.contains("screen.vellum.release.slayer_short_replies"));
+        assertFalse(labels.contains("screen.vellum.release.slayer_stack_units"));
+        assertTrue(labels.contains("screen.vellum.release.party_rejoin"));
         assertFalse(labels.contains("screen.vellum.release.slayer_drop_rates"));
         assertFalse(labels.contains("screen.vellum.release.slayer_since"));
         assertFalse(labels.contains("screen.vellum.release.forge_background"));
@@ -43,13 +43,13 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();
-        search.setValue("slayer_short_replies");
-        assertTrue(labels(screen).contains("screen.vellum.release.slayer_short_replies"));
+        search.setValue("party_rejoin");
+        assertTrue(labels(screen).contains("screen.vellum.release.party_rejoin"));
         assertFalse(labels(screen).contains("screen.vellum.settings.no_results"));
 
         click(screen, button(screen, "screen.vellum.settings.all_settings"));
         assertTrue(labels(screen).contains("screen.vellum.settings.player_sizing"));
-        assertFalse(labels(screen).contains("screen.vellum.release.slayer_short_replies"));
+        assertFalse(labels(screen).contains("screen.vellum.release.party_rejoin"));
     }
 
     private static Button button(SettingsScreen screen, String key) {

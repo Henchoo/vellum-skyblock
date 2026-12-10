@@ -68,6 +68,8 @@ class SlayerDropsTest {
                 rateDropKills.wolf.hamsterwheel=1
                 hamsterwheel=44
                 naturespirit=1
+                goldentooth=33
+                rateDropKills.wolf.goldentooth=2
                 manualBosses.wolf=108
                 manualDrops.hamsterwheel=68
                 """);
@@ -78,6 +80,7 @@ class SlayerDropsTest {
         String request = "Party > Player: !hw";
         assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", drops.partyReply(request));
         assertEquals("[Vellum] Nature Spirit: 1 (0.35% - 1/283)", drops.partyReply("Party > Player: !nature"));
+        assertEquals("[Vellum] Golden Tooth: 33 (0.71% - 1/141.5)", drops.partyReply("Party > Player: !golden"));
         drops.save();
 
         var reloaded = new SlayerDrops(file);
@@ -142,7 +145,7 @@ class SlayerDropsTest {
         String heart = "Party > Player: !erh";
         String wheels = "Party > Player: !hw";
         assertEquals("[Vellum] Ever Regenerating Heart: 2 (1.16% - 1/86.5)", drops.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 40 (7.14% - 1/14 tracked, 0.58% - 1/173 overall minimum)",
+        assertEquals("[Vellum] Hamster Wheel: 40 (0.58% - 1/173)",
                 drops.partyReply(wheels));
         assertEquals("[Vellum] Wolf Tooth: 0 (0%)",
                 drops.partyReply("Party > Player: !wolftooth"));
@@ -162,7 +165,7 @@ class SlayerDropsTest {
         reloaded.load();
         reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 180, 179);
         assertEquals("[Vellum] Ever Regenerating Heart: 3 (1.72% - 1/58)", reloaded.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 44 (13.33% - 1/7.5 tracked, 1.15% - 1/87 overall minimum)",
+        assertEquals("[Vellum] Hamster Wheel: 44 (1.15% - 1/87)",
                 reloaded.partyReply(wheels));
         assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", reloaded.partyReply(since));
     }
@@ -180,7 +183,7 @@ class SlayerDropsTest {
         var drops = new SlayerDrops(file);
         drops.load();
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 173);
-        assertEquals("[Vellum] Hamster Wheel: 44 (6.25% - 1/16 tracked, 0.57% - 1/175 overall minimum)",
+        assertEquals("[Vellum] Hamster Wheel: 44 (0.57% - 1/175)",
                 drops.partyReply("Party > Player: !hw"));
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 174);
         assertEquals("[Vellum] Hamster Wheel: 44 (6.29% - 1/15.91)",

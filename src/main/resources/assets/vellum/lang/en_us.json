@@ -1,7 +1,7 @@
 {
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
   "screen.vellum.release.slayer_drop_rates": "Party commands like !jc and !hw show how often the item dropped from tracked Slayer bosses. A stack counts as one boss with a drop.",
-  "screen.vellum.release.slayer_rate_history": "When the Wolf recap shows only Tier V, !hw can estimate old drops in groups of four. For other missing history, replies show the tracked rate and overall minimum. !since uses recap kills until the first recorded drop.",
+  "screen.vellum.release.slayer_rate_history": "Slayer drop rates use saved recap kills when available. !since uses recap kills until the first recorded drop.",
   "screen.vellum.release.slayer_wheel_reply": "When the Wolf recap shows only Tier V, !hw uses four wheels per historical drop and shows the rate and odds.",
   "screen.vellum.release.slayer_stack_units": "Manual drop counts are item quantities. For an unknown stack size, use /vel drop add \"item\" count itemsPerDrop. Nature Spirit rates also use saved historical drops.",
   "screen.vellum.release.slayer_maxed_completion": "Slayer drop rates now count max-level quest completions even when the boss spawn message is missing.",

@@ -415,14 +415,11 @@ public final class SlayerDrops {
         }
     }
 
-    private record RateSample(double kills, double sampledKills, double dropKills, boolean incompleteHistory) {}
+    private record RateSample(double kills, double dropKills) {}
 
     private RateSample rateSample(String name) {
         double kills = 0;
-        double sampledKills = 0;
         double dropKills = 0;
-        boolean hasUncountedDropHistory = false;
-        boolean hasHistoricalDrops = totals.containsKey(rateHistoricalDropsKey(name));
         for (var type : SlayerRecap.Type.values()) {
             if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
             long trackedKills = readCount(killKey(type));
@@ -430,16 +427,11 @@ public final class SlayerDrops {
             long recapExtra = readCount(rateRecapExtraKey(type));
             boolean hasRecap = totals.containsKey(rateRecapExtraKey(type));
             long sinceRateTracking = trackedKills - rateStart;
-            sampledKills += sinceRateTracking;
             kills += hasRecap ? (double) trackedKills + recapExtra : sinceRateTracking;
             kills += readCount(manualBossesKey(type));
-            hasUncountedDropHistory |= hasRecap && (recapExtra > 0 || rateStart > 0);
             dropKills += readCount(rateDropKillsKey(type, name));
         }
-        if (hasHistoricalDrops) {
-            dropKills += readCount(rateHistoricalDropsKey(name));
-        }
-        return new RateSample(kills, sampledKills, dropKills, hasUncountedDropHistory && !hasHistoricalDrops);
+        return new RateSample(kills, dropKills + readCount(rateHistoricalDropsKey(name)));
     }
 
     private String dropRate(String name) {
@@ -448,23 +440,9 @@ public final class SlayerDrops {
         double manualDrops = Math.min(manualDropEvents(name), Math.max(0, sample.kills() - sample.dropKills()));
         double dropKills = sample.dropKills() + manualDrops;
         if (dropKills == 0) return " (0%)";
-        if (sample.incompleteHistory()) {
-            String tracked = sample.sampledKills() > 0
-                    ? formatRateSample(sample.sampledKills(), sample.dropKills()) + " tracked, " : "";
-            return " (" + tracked + formatRateSample(sample.kills(), dropKills) + " overall minimum)";
-        }
-
-        return " (" + formatRateSample(sample.kills(), dropKills) + ")";
-    }
-
-    private static String formatRateSample(double kills, double dropKills) {
-        if (dropKills == 0) return "0%";
-        return formatRatePercentage(kills, dropKills) + " - 1/" + formatRateNumber(kills / dropKills);
-    }
-
-    private static String formatRatePercentage(double kills, double dropKills) {
-        double percentage = 100 * dropKills / kills;
-        return (percentage > 0 && percentage < 0.01 ? "<0.01" : formatRateNumber(percentage)) + "%";
+        double percentage = 100 * dropKills / sample.kills();
+        String percent = percentage < 0.01 ? "<0.01" : formatRateNumber(percentage);
+        return " (" + percent + "% - 1/" + formatRateNumber(sample.kills() / dropKills) + ")";
     }
 
     private static String formatRateNumber(double value) {

@@ -32,7 +32,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 
 public final class SlayerClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(SlayerClient.class);
@@ -76,8 +75,7 @@ public final class SlayerClient {
         var name = ClientCommands.argument("name", StringArgumentType.string());
         if (boss) {
             name.suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                    Arrays.stream(SlayerRecap.Type.values())
-                            .flatMap(type -> Stream.of(type.command(), StringArgumentType.escapeIfRequired(type.bossName()))),
+                    Arrays.stream(SlayerRecap.Type.values()).map(SlayerRecap.Type::command),
                     builder));
         }
         var count = ClientCommands.argument("count", IntegerArgumentType.integer(1))
@@ -121,8 +119,9 @@ public final class SlayerClient {
     static Component manualAdjustmentFeedback(SlayerDrops.ManualAdjustment adjustment, int change, boolean boss) {
         String subject = boss ? "boss" : "drop";
         String action = change > 0 ? "added" : "removed";
-        var confirmation = Component.translatable("command.vellum." + subject + "." + action,
-                        Math.abs(change), adjustment.name())
+        int count = Math.abs(change);
+        String key = "command.vellum." + subject + "." + action + (boss && count == 1 ? "_one" : "");
+        var confirmation = Component.translatable(key, count, adjustment.name())
                 .withStyle(change > 0 ? ChatFormatting.GREEN : ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
         return Component.empty().append(confirmation)
                 .append(Component.literal(" " + adjustment.summary()).withStyle(ChatFormatting.GRAY));

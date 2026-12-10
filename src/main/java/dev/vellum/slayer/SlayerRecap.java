@@ -39,10 +39,6 @@ public final class SlayerRecap {
             return label.toLowerCase(Locale.ROOT);
         }
 
-        public String bossName() {
-            return bossName;
-        }
-
         boolean matchesXp(String line) {
             return xp.matcher(line).matches();
         }

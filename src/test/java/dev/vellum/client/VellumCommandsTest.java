@@ -22,7 +22,7 @@ class VellumCommandsTest {
     @Test
     void manualSlayerFeedbackUsesDifferentColorsForAdditionsAndRemovals() {
         var additions = new SlayerDrops.ManualAdjustment("Judgement Core", "Updated drop total");
-        var removals = new SlayerDrops.ManualAdjustment("Voidgloom Seraph", "Updated kill total");
+        var removals = new SlayerDrops.ManualAdjustment("Enderman", "Enderman kills: 98");
         var added = SlayerClient.manualAdjustmentFeedback(additions, 2, false).getSiblings();
         var removed = SlayerClient.manualAdjustmentFeedback(removals, -3, true).getSiblings();
 
@@ -34,11 +34,14 @@ class VellumCommandsTest {
 
         var removedText = assertInstanceOf(TranslatableContents.class, removed.getFirst().getContents());
         assertEquals("command.vellum.boss.removed", removedText.getKey());
-        assertArrayEquals(new Object[] {3, "Voidgloom Seraph"}, removedText.getArgs());
+        assertArrayEquals(new Object[] {3, "Enderman"}, removedText.getArgs());
         assertEquals(TextColor.fromLegacyFormat(ChatFormatting.LIGHT_PURPLE), removed.getFirst().getStyle().getColor());
         assertTrue(removed.getFirst().getStyle().isBold());
-        assertEquals(" Updated kill total", removed.getLast().getString());
+        assertEquals(" Enderman kills: 98", removed.getLast().getString());
         assertEquals(TextColor.fromLegacyFormat(ChatFormatting.GRAY), removed.getLast().getStyle().getColor());
+        var singular = SlayerClient.manualAdjustmentFeedback(removals, 1, true).getSiblings().getFirst();
+        assertEquals("command.vellum.boss.added_one",
+                assertInstanceOf(TranslatableContents.class, singular.getContents()).getKey());
     }
 
     @Test
@@ -54,10 +57,9 @@ class VellumCommandsTest {
                     suggestions(dispatcher, source, root + " slayer "));
             for (String action : List.of("add", "remove")) {
                 var bossSuggestions = suggestions(dispatcher, source, root + " boss " + action + " ");
-                assertEquals(12, bossSuggestions.size());
-                assertTrue(bossSuggestions.contains("\"Sven Packmaster\""));
-                assertTrue(bossSuggestions.contains("wolf"));
+                assertEquals(List.of("blaze", "enderman", "spider", "vampire", "wolf", "zombie"), bossSuggestions);
                 for (String arguments : List.of("boss " + action + " \"Sven Packmaster\" 100",
+                        "boss " + action + " wolf 100",
                         "drop " + action + " \"Judgement Core\" 1", "drop " + action + " jc 1")) {
                     var parse = dispatcher.parse(root + " " + arguments, source);
                     assertFalse(parse.getReader().canRead(), arguments);

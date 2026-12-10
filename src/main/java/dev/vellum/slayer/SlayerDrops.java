@@ -347,7 +347,7 @@ public final class SlayerDrops {
         }
         String total = formatRateNumber((double) readCount(killKey(type))
                 + readCount(rateRecapExtraKey(type)) + updated);
-        return new ManualAdjustment(type.bossName, type.bossName + ": " + total + " tracked kills");
+        return new ManualAdjustment(type.label, type.label + " kills: " + total);
     }
 
     private String dropReply(String name) {

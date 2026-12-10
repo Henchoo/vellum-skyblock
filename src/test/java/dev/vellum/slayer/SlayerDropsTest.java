@@ -25,7 +25,7 @@ class SlayerDropsTest {
         assertNull(drops.adjustManualBosses("unknown", 100));
         assertNull(drops.adjustManualDrops("unknown", 1));
         assertThrows(IllegalStateException.class, () -> drops.adjustManualDrops("jc", 1));
-        assertEquals("Voidgloom Seraph: 100 tracked kills", drops.adjustManualBosses("Voidgloom Seraph", 100).summary());
+        assertEquals("Enderman kills: 100", drops.adjustManualBosses("Voidgloom Seraph", 100).summary());
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 100", drops.partyReply(since));
         assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", drops.adjustManualDrops("jc", 1).summary());
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 99", drops.partyReply(since));
@@ -35,7 +35,7 @@ class SlayerDropsTest {
         assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 99", drops.partyReply(since));
         assertThrows(IllegalStateException.class, () -> drops.adjustManualBosses("enderman", -100));
         assertThrows(IllegalStateException.class, () -> drops.adjustManualDrops("jc", -2));
-        assertEquals("Voidgloom Seraph: 99 tracked kills", drops.adjustManualBosses("enderman", -1).summary());
+        assertEquals("Enderman kills: 99", drops.adjustManualBosses("enderman", -1).summary());
 
         var reloaded = new SlayerDrops(file);
         reloaded.load();

@@ -38,6 +38,41 @@ class SlayerDropsTest {
     }
 
     @Test
+    void seedsSavedSingleDropsFromRecapWithoutAddingOverlappingKillsOrStackQuantities() throws Exception {
+        var recapFile = directory.resolve("wolf-recap.properties");
+        Files.writeString(recapFile, "tier-V=173\n");
+        var recap = new SlayerRecap(SlayerRecap.Type.WOLF, recapFile);
+        recap.load();
+        var dropFile = directory.resolve("slayer-drops.properties");
+        Files.writeString(dropFile, """
+                bossKills.wolf=22
+                rateStart.wolf=8
+                everregeneratingheart=2
+                hamsterwheel=40
+                rateDropKills.wolf.hamsterwheel=1
+                """);
+        var drops = new SlayerDrops(dropFile);
+        drops.load();
+        drops.seedRateHistory(SlayerRecap.Type.WOLF, recap.trackedKills());
+        String heart = "Party > Player: !erh";
+        String wheels = "Party > Player: !hw";
+        assertEquals("[Vellum] Ever Regenerating Heart: 2 (1.16% - 1/86.5)", drops.partyReply(heart));
+        assertEquals("[Vellum] Hamster Wheel: 40 (7.14% - 1/14)", drops.partyReply(wheels));
+
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("CRAZY RARE DROP! (Ever Regenerating Heart)", 3);
+        drops.observeChat("RARE DROP! (4x Hamster Wheel)", 4);
+        drops.save();
+
+        var reloaded = new SlayerDrops(dropFile);
+        reloaded.load();
+        reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 180);
+        assertEquals("[Vellum] Ever Regenerating Heart: 3 (1.72% - 1/58)", reloaded.partyReply(heart));
+        assertEquals("[Vellum] Hamster Wheel: 44 (13.33% - 1/7.5)", reloaded.partyReply(wheels));
+    }
+
+    @Test
     void countsOneBossWithHamsterWheelsEvenWhenItDropsSeveralItems() {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         String spawn = "SLAYER BOSS! The Sven Packmaster IV spawned!";

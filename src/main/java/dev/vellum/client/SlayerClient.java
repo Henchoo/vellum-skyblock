@@ -192,6 +192,7 @@ public final class SlayerClient {
                 recaps.put(type, recap);
                 try {
                     recap.load();
+                    drops.seedRateHistory(type, recap.trackedKills());
                 } catch (IOException | IllegalArgumentException exception) {
                     LOGGER.warn("Could not load {} Slayer totals", type.label, exception);
                 }

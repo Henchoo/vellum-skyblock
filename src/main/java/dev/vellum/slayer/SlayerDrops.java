@@ -17,6 +17,10 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class SlayerDrops {
+    // Only these drops have a verified one-item-per-boss quantity for historical totals.
+    private static final Map<String, SlayerRecap.Type> HISTORICAL_DROP_SOURCES = Map.of(
+            "Ever Regenerating Heart", SlayerRecap.Type.WOLF,
+            "Judgement Core", SlayerRecap.Type.ENDERMAN);
     // Live boss loot tables: https://hypixelskyblock.minecraft.wiki/w/Slayer
     // Hypixel announces drops with a base chance of 5% or less.
     private static final Map<SlayerRecap.Type, Set<String>> DROPS = Map.of(
@@ -249,6 +253,21 @@ public final class SlayerDrops {
         return name == null ? null : "[Vellum] " + name + ": " + count(name) + dropRate(name);
     }
 
+    public void seedRateHistory(SlayerRecap.Type type, long recapKills) {
+        if (recapKills <= 0 || totals.containsKey(rateRecapExtraKey(type))) return;
+        // The two files can cover the same kills. Seed from the larger count once.
+        long trackedKills = readCount(killKey(type));
+        long sample = Math.max(recapKills, trackedKills);
+        totals.setProperty(rateRecapExtraKey(type), Long.toString(sample - trackedKills));
+        HISTORICAL_DROP_SOURCES.forEach((name, source) -> {
+            if (source != type || count(name) > sample) return;
+            long historicalDrops = count(name) - readCount(rateDropKillsKey(type, name));
+            if (historicalDrops >= 0) {
+                totals.setProperty(rateHistoricalDropsKey(name), Long.toString(historicalDrops));
+            }
+        });
+    }
+
     private String dropRate(String name) {
         double kills = 0;
         double dropKills = 0;
@@ -256,6 +275,11 @@ public final class SlayerDrops {
             if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
             kills += readCount(killKey(type)) - readCount(rateStartKey(type));
             dropKills += readCount(rateDropKillsKey(type, name));
+        }
+        var historySource = HISTORICAL_DROP_SOURCES.get(name);
+        if (historySource != null && totals.containsKey(rateHistoricalDropsKey(name))) {
+            kills = (double) readCount(killKey(historySource)) + readCount(rateRecapExtraKey(historySource));
+            dropKills += readCount(rateHistoricalDropsKey(name));
         }
         if (kills <= 0) return "";
         if (dropKills == 0) return " (0%)";
@@ -560,6 +584,14 @@ public final class SlayerDrops {
 
     private static String rateStartKey(SlayerRecap.Type type) {
         return "rateStart." + type.command();
+    }
+
+    private static String rateRecapExtraKey(SlayerRecap.Type type) {
+        return "rateRecapExtra." + type.command();
+    }
+
+    private static String rateHistoricalDropsKey(String name) {
+        return "rateHistoricalDrops." + key(name);
     }
 
     private static String rateDropKillsKey(SlayerRecap.Type type, String name) {

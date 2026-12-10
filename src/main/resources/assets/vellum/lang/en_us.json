@@ -1,6 +1,7 @@
 {
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
   "screen.vellum.release.slayer_drop_rates": "Party commands like !jc and !hw show how often the item dropped from tracked Slayer bosses. A stack counts as one boss with a drop.",
+  "screen.vellum.release.slayer_rate_history": "!erh and !jc can include saved drops and older Slayer recap kills. Stack drops use recorded boss drops for their rates.",
   "screen.vellum.release.slayer_maxed_completion": "Slayer drop rates now count max-level quest completions even when the boss spawn message is missing.",
   "screen.vellum.release.mob_tracker_removed": "The SkyBlock Mob Tracker and its tracers have been removed.",
   "screen.vellum.release.packmaster_soul": "The Sven Slayer recap now tracks Tier V Packmaster Soul fights.",

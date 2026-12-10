@@ -24,6 +24,7 @@
   "command.vellum.drop.not_enough_manual": "You can only remove drops you added manually.",
   "command.vellum.drop.stack_size": "Use /vel drop add \"item\" count itemsPerDrop. Remove existing manual items first to change their stack size.",
   "command.vellum.drop.save_failed": "Could not save the manual Slayer change.",
+  "screen.vellum.release.slayer_first_drop": "Use /vel drop add plasma 1 first to record a first drop on your latest eligible kill and start !since at zero. For stacks, put the items per drop before first. For shared drops, you can put the boss name after first.",
   "command.vellum.boss.invalid_total": "This would remove more kills than you added or leave more drops than kills.",
   "command.vellum.boss.emblem_total": "This kill total comes from your Slayer Emblems menu. Reopen it to refresh the count.",
   "screen.vellum.release.slayer_emblem_totals": "Open /emblem and choose Slayer to use the menu’s highest-tier kill counts for drop rates and !since before the first drop.",

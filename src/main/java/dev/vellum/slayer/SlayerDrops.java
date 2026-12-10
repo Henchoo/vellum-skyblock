@@ -287,6 +287,14 @@ public final class SlayerDrops {
     }
 
     public ManualAdjustment adjustManualDrops(String item, int change, int itemsPerDrop) throws IOException {
+        return adjustManualDrops(item, change, itemsPerDrop, null);
+    }
+
+    public static final class FirstDropException extends IllegalArgumentException {
+        private FirstDropException(String message) { super(message); }
+    }
+
+    public ManualAdjustment adjustManualDrops(String item, int change, int itemsPerDrop, String firstSource) throws IOException {
         String name = REQUEST_ALIASES.get(key(item));
         if (name == null) return null;
         String dropProperty = manualDropsKey(name);
@@ -294,6 +302,18 @@ public final class SlayerDrops {
         long manualItems = readCount(dropProperty);
         long savedSize = readCount(sizeProperty);
         long stackSize = itemsPerDrop > 0 ? itemsPerDrop : manualStackSize(name);
+        String marker = "manualFirst." + key(name);
+        String previousMarker = totals.getProperty(marker);
+        SlayerRecap.Type firstBoss = null;
+        if (firstSource != null) {
+            if (count(name) > 0 || manualItems > 0 || previousMarker != null) {
+                throw new FirstDropException("This drop already has a recorded count.");
+            }
+            if (change <= 0 || (stackSize > 0 && change != stackSize)) {
+                throw new FirstDropException("For a first drop, enter the number of items from one boss kill.");
+            }
+            firstBoss = firstDropBoss(name, firstSource);
+        }
         if (change > 0) {
             if (stackSize == 0 || (savedSize > 0 && savedSize != stackSize && manualItems > 0)) {
                 throw new IllegalArgumentException("A matching stack size is required");
@@ -307,18 +327,48 @@ public final class SlayerDrops {
             throw new IllegalStateException("Not enough manual entries to remove");
         }
         long updatedItems = manualItems + change;
+        if (firstBoss != null) {
+            totals.setProperty(marker, firstBoss.command() + ":" + readCount(killKey(firstBoss)));
+        } else if (updatedItems < stackSize || updatedItems == 0) {
+            totals.remove(marker);
+        }
         totals.setProperty(dropProperty, Long.toString(updatedItems));
         if (updatedItems == 0) totals.remove(sizeProperty);
         else if (change > 0) totals.setProperty(sizeProperty, Long.toString(stackSize));
         try {
             save();
         } catch (IOException exception) {
+            if (previousMarker == null) totals.remove(marker);
+            else totals.setProperty(marker, previousMarker);
             totals.setProperty(dropProperty, Long.toString(manualItems));
             if (savedSize == 0) totals.remove(sizeProperty);
             else totals.setProperty(sizeProperty, Long.toString(savedSize));
             throw exception;
         }
         return new ManualAdjustment(name, dropReply(name));
+    }
+
+    private SlayerRecap.Type firstDropBoss(String name, String source) {
+        SlayerRecap.Type selected = null;
+        long newest = Long.MIN_VALUE;
+        boolean tied = false;
+        for (var type : SlayerRecap.Type.values()) {
+            if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
+            if (!source.isEmpty() && !type.command().equalsIgnoreCase(source)) continue;
+            if (hasEmblemTotal(type) ? emblemKillTotal(type) == 0 : readCount(killKey(type)) == 0
+                    && readCount(rateRecapExtraKey(type)) == 0 && readCount(manualBossesKey(type)) == 0) continue;
+            long time = lastCompletion.getOrDefault(type, Long.MIN_VALUE);
+            if (selected == null || time > newest) {
+                selected = type;
+                newest = time;
+                tied = false;
+            } else if (time == newest) {
+                tied = true;
+            }
+        }
+        if (selected == null) throw new FirstDropException("This drop needs a recorded kill of an eligible boss.");
+        if (tied) throw new FirstDropException("Specify which boss dropped it after first, for example: first wolf");
+        return selected;
     }
 
     public ManualAdjustment adjustManualBosses(String bossName, int change) throws IOException {
@@ -345,6 +395,11 @@ public final class SlayerDrops {
             var names = new HashSet<>(DROPS.get(type));
             names.addAll(COMMON_DROPS.get(type));
             for (String name : names) {
+                if (manualBosses + change == 0 && readCount(killKey(type)) == 0
+                        && readCount(rateRecapExtraKey(type)) == 0
+                        && totals.getProperty("manualFirst." + key(name), "").startsWith(type.command() + ":")) {
+                    throw new IllegalStateException("The first drop needs a kill of this boss");
+                }
                 var sample = rateSample(name);
                 if (sample.kills() + change < sample.dropKills() + manualDropEvents(name)) {
                     throw new IllegalStateException("Removing these kills would leave more drops than kills");
@@ -479,6 +534,16 @@ public final class SlayerDrops {
         for (var type : SlayerRecap.Type.values()) {
             if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
             long kills = readCount(killKey(type));
+            String marker = totals.getProperty("manualFirst." + key(name));
+            String prefix = type.command() + ":";
+            if (neverDropped && marker != null && marker.startsWith(prefix)) {
+                try {
+                    long start = Long.parseLong(marker.substring(prefix.length()));
+                    if (start >= 0 && start <= kills) return formatSince(type, name, kills - start);
+                } catch (NumberFormatException ignored) {
+                    // Fall back to the ordinary since count for an invalid saved marker.
+                }
+            }
             if (type.command().equals(source) && dropKill > 0 && dropKill <= kills) {
                 return formatSince(type, name, kills - dropKill);
             }

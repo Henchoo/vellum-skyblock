@@ -18,6 +18,40 @@ class SlayerDropsTest {
     @TempDir Path directory;
 
     @Test
+    void firstManualDropStartsSinceAtLatestBossAndSurvivesReload() throws Exception {
+        var file = directory.resolve("drops.properties");
+        var drops = new SlayerDrops(file);
+        drops.adjustManualBosses("wolf", 100);
+        drops.adjustManualDrops("plasma", 1, 0, "");
+        String since = "Party > Player: !since plasma";
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", drops.partyReply(since));
+        var loaded = new SlayerDrops(file);
+        loaded.load();
+        loaded.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
+        loaded.observeChat("SLAYER QUEST COMPLETE!", 2);
+        assertThrows(SlayerDrops.FirstDropException.class, () -> loaded.adjustManualDrops("plasma", 1, 0, ""));
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 1", loaded.partyReply(since));
+        loaded.observeChat("INSANE DROP! (Plasma Nucleus)", 3);
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", loaded.partyReply(since));
+        assertEquals("[Vellum] Plasma Nucleus: 2 (1.98% - 1/50.5)", loaded.partyReply("Party > Player: !plasma"));
+    }
+
+    @Test
+    void firstSupportsStacksAndSharedDropsAndCanBeUndone() throws Exception {
+        var drops = new SlayerDrops(directory.resolve("drops.properties"));
+        drops.adjustManualBosses("wolf", 10);
+        drops.adjustManualBosses("zombie", 20);
+        drops.adjustManualDrops("hw", 4, 4, "");
+        assertEquals("[Vellum] Sven Packmaster since Hamster Wheel: 0", drops.partyReply("Party > Player: !since hw"));
+        drops.adjustManualDrops("hw", -1);
+        assertEquals("[Vellum] Sven Packmaster since Hamster Wheel: 10", drops.partyReply("Party > Player: !since hw"));
+        assertThrows(SlayerDrops.FirstDropException.class, () -> drops.adjustManualDrops("Paragon Shard", 1, 0, ""));
+        drops.adjustManualDrops("Paragon Shard", 1, 0, "wolf");
+        assertThrows(IllegalStateException.class, () -> drops.adjustManualBosses("wolf", -10));
+        assertEquals("[Vellum] Sven Packmaster since Paragon Shard: 0", drops.partyReply("Party > Player: !since Paragon Shard"));
+    }
+
+    @Test
     void countsOriginalInsaneDropAndIgnoresPartyCopy() {
         var drops = new SlayerDrops(directory.resolve("drops.properties"));
         drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);

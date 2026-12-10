@@ -82,28 +82,48 @@ public final class SlayerClient {
         var count = ClientCommands.argument("count", IntegerArgumentType.integer(1))
                 .executes(context -> adjustManualSlayerCount(context.getSource(),
                         StringArgumentType.getString(context, "name"),
-                        sign * IntegerArgumentType.getInteger(context, "count"), boss, 0));
+                        sign * IntegerArgumentType.getInteger(context, "count"), boss, 0, null));
         if (!boss && sign > 0) {
-            count.then(ClientCommands.argument("itemsPerDrop", IntegerArgumentType.integer(1))
+            var size = ClientCommands.argument("itemsPerDrop", IntegerArgumentType.integer(1))
                     .executes(context -> adjustManualSlayerCount(context.getSource(),
                             StringArgumentType.getString(context, "name"),
                             IntegerArgumentType.getInteger(context, "count"), false,
-                            IntegerArgumentType.getInteger(context, "itemsPerDrop"))));
+                            IntegerArgumentType.getInteger(context, "itemsPerDrop"), null));
+            count.then(size.then(firstDropOption(true)));
+            count.then(firstDropOption(false));
         }
         return ClientCommands.literal(action).then(name.then(count));
     }
 
+    private static LiteralArgumentBuilder<FabricClientCommandSource> firstDropOption(boolean hasSize) {
+        var first = ClientCommands.literal("first");
+        first.executes(context -> addFirstDrop(context, hasSize, ""));
+        first.then(ClientCommands.argument("source", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                        Arrays.stream(SlayerRecap.Type.values()).map(SlayerRecap.Type::command), builder))
+                .executes(context -> addFirstDrop(context, hasSize, StringArgumentType.getString(context, "source"))));
+        return first;
+    }
+
+    private static int addFirstDrop(com.mojang.brigadier.context.CommandContext<FabricClientCommandSource> context,
+                                    boolean hasSize, String source) {
+        return adjustManualSlayerCount(context.getSource(), StringArgumentType.getString(context, "name"),
+                IntegerArgumentType.getInteger(context, "count"), false,
+                hasSize ? IntegerArgumentType.getInteger(context, "itemsPerDrop") : 0, source);
+    }
     private static int adjustManualSlayerCount(FabricClientCommandSource source, String name, int change,
-                                               boolean boss, int itemsPerDrop) {
+                                               boolean boss, int itemsPerDrop, String firstSource) {
         updateSession(source.getClient());
         try {
-            var adjustment = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change, itemsPerDrop);
+            var adjustment = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change, itemsPerDrop, firstSource);
             if (adjustment == null) {
                 source.sendError(Component.translatable(boss ? "command.vellum.slayer.unknown" : "command.vellum.drop.unknown", name));
                 return 0;
             }
             source.sendFeedback(manualAdjustmentFeedback(adjustment, change, boss));
             return Command.SINGLE_SUCCESS;
+        } catch (SlayerDrops.FirstDropException exception) {
+            source.sendError(Component.literal(exception.getMessage()));
         } catch (IllegalArgumentException exception) {
             source.sendError(Component.translatable(boss ? "command.vellum.boss.emblem_total" : "command.vellum.drop.stack_size"));
         } catch (IllegalStateException exception) {

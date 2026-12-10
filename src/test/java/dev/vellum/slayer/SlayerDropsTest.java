@@ -140,7 +140,7 @@ class SlayerDropsTest {
         assertEquals("[Vellum] Hamster Wheel: 44 (6.25% - 1/16 tracked, 0.57% - 1/175 overall minimum)",
                 drops.partyReply("Party > Player: !hw"));
         drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 174);
-        assertEquals("[Vellum] Hamster Wheel: 44 (6.29% - 1/15.91 estimated)",
+        assertEquals("[Vellum] Hamster Wheel: 44 (6.29% - 1/15.91)",
                 drops.partyReply("Party > Player: !hw"));
         drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
         drops.observeChat("SLAYER QUEST COMPLETE!", 2);
@@ -149,7 +149,7 @@ class SlayerDropsTest {
         var reloaded = new SlayerDrops(file);
         reloaded.load();
         reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 175, 175);
-        assertEquals("[Vellum] Hamster Wheel: 48 (6.82% - 1/14.67 estimated)",
+        assertEquals("[Vellum] Hamster Wheel: 48 (6.82% - 1/14.67)",
                 reloaded.partyReply("Party > Player: !hw"));
     }
 

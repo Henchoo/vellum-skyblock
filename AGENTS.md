@@ -1,6 +1,7 @@
 # Development workflow
 
-- When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root to build and replace the installed Vellum JAR in Prism Launcher's 26.3 instance.
+- When the user enters `/replacejar`, run `./dev.ps1 /replacejar` from the project root. It builds and verifies the JAR, copies it to Downloads, and then attempts to replace the installed JAR in Prism Launcher's 26.3 instance.
+- If the Prism JAR is locked, leave the verified JAR in Downloads and report that the install is pending. When the user asks to retry, reuse the version of the prepared build if its contents still match. A routine `/replacejar` and its version bookkeeping do not require independent review.
 - Run `./dev.ps1 harness` from the project root after changes. It runs the Gradle checks and packages the mod without starting Minecraft.
 - Keep the version for local checks. For `/replacejar`, compare the current mod changes to the build installed in Prism. Bump the version before replacing it with new changes unless the current version already covers those changes. Keep the version when reinstalling the same build.
 - Treat a request to put a JAR in Downloads for sharing as a release. Bump the version when it needs to cover changes since the last shared JAR. For either a Prism update or a shared release, use a patch bump for fixes and incremental expansions of existing features, such as adding drops or aliases to the Slayer tracker. Bump the minor version and reset the patch to zero when the update introduces a distinct player-facing feature or workflow. Follow any version the user explicitly requests. Keep the version when resending the same JAR.

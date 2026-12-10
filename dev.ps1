@@ -36,6 +36,28 @@ try {
     $properties = ConvertFrom-StringData (Get-Content -LiteralPath "$PSScriptRoot/gradle.properties" -Raw)
     $jarName = "vellum-$($properties.mod_version)-mc$($properties.minecraft_version).jar"
     $source = Join-Path $PSScriptRoot "build/libs/$jarName"
+    $sourceHash = (Get-FileHash -LiteralPath $source).Hash
+    $downloadsDirectory = Join-Path $env:USERPROFILE 'Downloads'
+    $download = Join-Path $downloadsDirectory $jarName
+    if (-not (Test-Path -LiteralPath $download -PathType Leaf)) {
+        $stagedDownload = Join-Path $downloadsDirectory "vellum-$([guid]::NewGuid()).tmp"
+        try {
+            Copy-Item -LiteralPath $source -Destination $stagedDownload
+            if ((Get-FileHash -LiteralPath $stagedDownload).Hash -ne $sourceHash) {
+                throw "The staged Downloads JAR differs from $source."
+            }
+            [IO.File]::Move($stagedDownload, $download)
+        } finally {
+            if (Test-Path -LiteralPath $stagedDownload) {
+                Remove-Item -LiteralPath $stagedDownload
+            }
+        }
+    }
+    if ((Get-FileHash -LiteralPath $download).Hash -ne $sourceHash) {
+        throw "Downloads already contains a different JAR named $jarName."
+    }
+    Write-Output "Ready in Downloads: $download"
+
     $modsDirectory = Join-Path $env:APPDATA "PrismLauncher/instances/$($properties.minecraft_version)/minecraft/mods"
     $destination = Join-Path $modsDirectory $jarName
     $minecraftVersion = [regex]::Escape($properties.minecraft_version)
@@ -57,7 +79,6 @@ try {
         }
     }
     $installedJar = $installed[0].FullName
-    $sourceHash = (Get-FileHash -LiteralPath $source).Hash
     $stagedJar = Join-Path $modsDirectory "vellum-$([guid]::NewGuid()).tmp"
     try {
         Copy-Item -LiteralPath $source -Destination $stagedJar
@@ -66,7 +87,14 @@ try {
         }
         # A running JVM may still load classes using offsets from the old JAR.
         # Replace the file instead of overwriting its contents through existing handles.
-        [IO.File]::Replace($stagedJar, $installedJar, [NullString]::Value)
+        try {
+            [IO.File]::Replace($stagedJar, $installedJar, [NullString]::Value)
+        } catch [IO.IOException] {
+            $fileError = $_.Exception.GetBaseException().HResult -band 0xFFFF
+            if ($fileError -notin @(32, 33)) { throw }
+            Write-Warning "Prism's installed JAR is locked. Close Minecraft and rerun /replacejar when ready."
+            exit 3
+        }
         if ($installedJar -ne $destination) {
             Rename-Item -LiteralPath $installedJar -NewName $jarName
         }

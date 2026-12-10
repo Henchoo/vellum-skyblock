@@ -392,9 +392,7 @@ public final class SlayerDrops {
             return " (" + tracked + formatRateSample(sample.kills(), dropKills) + " overall minimum)";
         }
 
-        String estimate = name.equals(HAMSTER_WHEEL) && totals.containsKey(rateHistoricalDropsKey(name))
-                ? " estimated" : "";
-        return " (" + formatRateSample(sample.kills(), dropKills) + estimate + ")";
+        return " (" + formatRateSample(sample.kills(), dropKills) + ")";
     }
 
     private static String formatRateSample(double kills, double dropKills) {

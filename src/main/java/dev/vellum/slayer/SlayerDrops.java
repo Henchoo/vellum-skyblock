@@ -20,7 +20,9 @@ public final class SlayerDrops {
     // Only these drops have a verified one-item-per-boss quantity for historical totals.
     private static final Map<String, SlayerRecap.Type> HISTORICAL_DROP_SOURCES = Map.of(
             "Ever Regenerating Heart", SlayerRecap.Type.WOLF,
+            "Grizzly Salmon", SlayerRecap.Type.WOLF,
             "Judgement Core", SlayerRecap.Type.ENDERMAN);
+    private static final String HAMSTER_WHEEL = "Hamster Wheel";
     // Live boss loot tables: https://hypixelskyblock.minecraft.wiki/w/Slayer
     // Hypixel announces drops with a base chance of 5% or less.
     private static final Map<SlayerRecap.Type, Set<String>> DROPS = Map.of(
@@ -58,7 +60,7 @@ public final class SlayerDrops {
                     "Ensnared Snail",
                     "Primordial Eye"),
             SlayerRecap.Type.WOLF, Set.of(
-                    "Hamster Wheel",
+                    HAMSTER_WHEEL,
                     "Celeste Dye",
                     "Spirit Rune",
                     "Furball",
@@ -253,23 +255,35 @@ public final class SlayerDrops {
         return name == null ? null : "[Vellum] " + name + ": " + count(name) + dropRate(name);
     }
 
-    public void seedRateHistory(SlayerRecap.Type type, long recapKills) {
-        if (recapKills <= 0 || totals.containsKey(rateRecapExtraKey(type))) return;
+    public void seedRateHistory(SlayerRecap.Type type, long recapKills, long tierFiveKills) {
+        if (recapKills <= 0) return;
         // The two files can cover the same kills. Seed from the larger count once.
         long trackedKills = readCount(killKey(type));
         long sample = Math.max(recapKills, trackedKills);
-        totals.setProperty(rateRecapExtraKey(type), Long.toString(sample - trackedKills));
+        totals.putIfAbsent(rateRecapExtraKey(type), Long.toString(sample - trackedKills));
+        double historicalSample = (double) trackedKills + readCount(rateRecapExtraKey(type));
         HISTORICAL_DROP_SOURCES.forEach((name, source) -> {
-            if (source != type || count(name) > sample) return;
-            long historicalDrops = count(name) - readCount(rateDropKillsKey(type, name));
-            if (historicalDrops >= 0) {
-                totals.setProperty(rateHistoricalDropsKey(name), Long.toString(historicalDrops));
-            }
+            if (source == type) seedHistoricalDrops(type, name, count(name), historicalSample);
         });
+        if (type == SlayerRecap.Type.WOLF && tierFiveKills == recapKills) {
+            long wheels = count(HAMSTER_WHEEL);
+            // Tier V awards four wheels. The recap can omit lower-tier kills, so this is an estimate.
+            if (wheels % 4 == 0) {
+                seedHistoricalDrops(type, HAMSTER_WHEEL, wheels / 4, historicalSample);
+            }
+        }
+    }
+
+    private void seedHistoricalDrops(SlayerRecap.Type type, String name, long drops, double kills) {
+        long historicalDrops = drops - readCount(rateDropKillsKey(type, name));
+        if (historicalDrops >= 0 && drops <= kills) {
+            totals.putIfAbsent(rateHistoricalDropsKey(name), Long.toString(historicalDrops));
+        }
     }
 
     private String dropRate(String name) {
         double kills = 0;
+        double sampledKills = 0;
         double dropKills = 0;
         boolean hasUncountedDropHistory = false;
         boolean hasHistoricalDrops = totals.containsKey(rateHistoricalDropsKey(name));
@@ -279,7 +293,9 @@ public final class SlayerDrops {
             long rateStart = readCount(rateStartKey(type));
             long recapExtra = readCount(rateRecapExtraKey(type));
             boolean hasRecap = totals.containsKey(rateRecapExtraKey(type));
-            kills += hasRecap ? (double) trackedKills + recapExtra : trackedKills - rateStart;
+            long sinceRateTracking = trackedKills - rateStart;
+            sampledKills += sinceRateTracking;
+            kills += hasRecap ? (double) trackedKills + recapExtra : sinceRateTracking;
             hasUncountedDropHistory |= hasRecap && (recapExtra > 0 || rateStart > 0);
             dropKills += readCount(rateDropKillsKey(type, name));
         }
@@ -287,13 +303,18 @@ public final class SlayerDrops {
             dropKills += readCount(rateHistoricalDropsKey(name));
         }
         if (kills <= 0) return "";
-        if (hasUncountedDropHistory && !hasHistoricalDrops) {
-            return " (" + formatRatePercentage(kills, dropKills) + " recorded - "
-                    + formatRateNumber(dropKills) + "/" + formatRateNumber(kills) + ")";
-        }
         if (dropKills == 0) return " (0%)";
+        if (hasUncountedDropHistory && !hasHistoricalDrops) {
+            String tracked = sampledKills > 0 ? formatRateSample(sampledKills, dropKills) + " tracked, " : "";
+            return " (" + tracked + formatRateSample(kills, dropKills) + " overall minimum)";
+        }
 
-        return " (" + formatRatePercentage(kills, dropKills) + " - 1/" + formatRateNumber(kills / dropKills) + ")";
+        String estimate = hasHistoricalDrops && name.equals(HAMSTER_WHEEL) ? " estimated" : "";
+        return " (" + formatRateSample(kills, dropKills) + estimate + ")";
+    }
+
+    private static String formatRateSample(double kills, double dropKills) {
+        return formatRatePercentage(kills, dropKills) + " - 1/" + formatRateNumber(kills / dropKills);
     }
 
     private static String formatRatePercentage(double kills, double dropKills) {

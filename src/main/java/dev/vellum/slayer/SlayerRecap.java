@@ -94,6 +94,10 @@ public final class SlayerRecap {
         return TIERS.stream().mapToLong(tier -> read("tier-" + tier)).sum();
     }
 
+    public long trackedTierFiveKills() {
+        return read("tier-V");
+    }
+
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
         if (pendingCompletion != null && now - pendingCompletion > COMPLETION_CONFIRMATION_MILLIS) {

@@ -40,7 +40,7 @@ class SlayerDropsTest {
     @Test
     void seedsSavedSingleDropsFromRecapWithoutAddingOverlappingKillsOrStackQuantities() throws Exception {
         var recapFile = directory.resolve("wolf-recap.properties");
-        Files.writeString(recapFile, "tier-V=173\n");
+        Files.writeString(recapFile, "tier-IV=1\ntier-V=172\n");
         var recap = new SlayerRecap(SlayerRecap.Type.WOLF, recapFile);
         recap.load();
         var dropFile = directory.resolve("slayer-drops.properties");
@@ -53,12 +53,14 @@ class SlayerDropsTest {
                 """);
         var drops = new SlayerDrops(dropFile);
         drops.load();
-        drops.seedRateHistory(SlayerRecap.Type.WOLF, recap.trackedKills());
+        drops.seedRateHistory(SlayerRecap.Type.WOLF, recap.trackedKills(), recap.trackedTierFiveKills());
         String heart = "Party > Player: !erh";
         String wheels = "Party > Player: !hw";
         assertEquals("[Vellum] Ever Regenerating Heart: 2 (1.16% - 1/86.5)", drops.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 40 (0.58% recorded - 1/173)", drops.partyReply(wheels));
-        assertEquals("[Vellum] Wolf Tooth: 0 (0% recorded - 0/173)", drops.partyReply("Party > Player: !wolftooth"));
+        assertEquals("[Vellum] Hamster Wheel: 40 (7.14% - 1/14 tracked, 0.58% - 1/173 overall minimum)",
+                drops.partyReply(wheels));
+        assertEquals("[Vellum] Wolf Tooth: 0 (0%)",
+                drops.partyReply("Party > Player: !wolftooth"));
         String since = "Party > Player: !since plasma";
         assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 173", drops.partyReply(since));
 
@@ -73,10 +75,56 @@ class SlayerDropsTest {
 
         var reloaded = new SlayerDrops(dropFile);
         reloaded.load();
-        reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 180);
+        reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 180, 179);
         assertEquals("[Vellum] Ever Regenerating Heart: 3 (1.72% - 1/58)", reloaded.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 44 (1.15% recorded - 2/174)", reloaded.partyReply(wheels));
+        assertEquals("[Vellum] Hamster Wheel: 44 (13.33% - 1/7.5 tracked, 1.15% - 1/87 overall minimum)",
+                reloaded.partyReply(wheels));
         assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", reloaded.partyReply(since));
+    }
+
+    @Test
+    void recoversFourWheelDropsOnlyFromATierFiveRecap() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        Files.writeString(file, """
+                bossKills.wolf=24
+                rateStart.wolf=8
+                rateRecapExtra.wolf=151
+                hamsterwheel=44
+                rateDropKills.wolf.hamsterwheel=1
+                """);
+        var drops = new SlayerDrops(file);
+        drops.load();
+        drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 173);
+        assertEquals("[Vellum] Hamster Wheel: 44 (6.25% - 1/16 tracked, 0.57% - 1/175 overall minimum)",
+                drops.partyReply("Party > Player: !hw"));
+        drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 174);
+        assertEquals("[Vellum] Hamster Wheel: 44 (6.29% - 1/15.91 estimated)",
+                drops.partyReply("Party > Player: !hw"));
+        drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2);
+        drops.observeChat("RARE DROP! (4x Hamster Wheel)", 3);
+        drops.save();
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 175, 175);
+        assertEquals("[Vellum] Hamster Wheel: 48 (6.82% - 1/14.67 estimated)",
+                reloaded.partyReply("Party > Player: !hw"));
+    }
+
+    @Test
+    void includesSavedGrizzlySalmonAfterTheRecapWasAlreadySeeded() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        Files.writeString(file, """
+                bossKills.wolf=24
+                rateStart.wolf=8
+                rateRecapExtra.wolf=175
+                grizzlysalmon=1
+                """);
+        var drops = new SlayerDrops(file);
+        drops.load();
+        drops.seedRateHistory(SlayerRecap.Type.WOLF, 199, 199);
+        assertEquals("[Vellum] Grizzly Salmon: 1 (0.5% - 1/199)", drops.partyReply("Party > Player: !gs"));
+        assertEquals("[Vellum] Wolf Tooth: 0 (0%)", drops.partyReply("Party > Player: !wolftooth"));
     }
 
     @Test

@@ -252,7 +252,76 @@ public final class SlayerDrops {
             return name == null ? null : sinceReply(name);
         }
         String name = REQUEST_ALIASES.get(key(request.substring(1)));
-        return name == null ? null : "[Vellum] " + name + ": " + count(name) + dropRate(name);
+        return name == null ? null : dropReply(name);
+    }
+
+    public String adjustManualDrops(String item, int change) throws IOException {
+        String name = REQUEST_ALIASES.get(key(item));
+        if (name == null) return null;
+        String dropProperty = manualDropsKey(name);
+        long manualDrops = readCount(dropProperty);
+        if (change > 0) {
+            var sample = rateSample(name);
+            if (sample.dropKills() + manualDrops + change > sample.kills()
+                    || manualDrops > Long.MAX_VALUE - count(name) - change) {
+                throw new IllegalStateException("Not enough tracked kills for these drops");
+            }
+        } else if (manualDrops < -(long) change) {
+            throw new IllegalStateException("Not enough manual entries to remove");
+        }
+        totals.setProperty(dropProperty, Long.toString(manualDrops + change));
+        try {
+            save();
+        } catch (IOException exception) {
+            totals.setProperty(dropProperty, Long.toString(manualDrops));
+            throw exception;
+        }
+        return dropReply(name);
+    }
+
+    public String adjustManualBosses(String bossName, int change) throws IOException {
+        String requested = key(bossName);
+        for (var type : SlayerRecap.Type.values()) {
+            if (requested.equals(type.command()) || requested.equals(key(type.bossName))
+                    || type == SlayerRecap.Type.WOLF && (requested.equals("sven") || requested.equals("packmastersoul"))) {
+                return adjustManualBosses(type, change);
+            }
+        }
+        return null;
+    }
+
+    private String adjustManualBosses(SlayerRecap.Type type, int change) throws IOException {
+        String property = manualBossesKey(type);
+        long manualBosses = readCount(property);
+        if (change > 0 && manualBosses > Long.MAX_VALUE - change || manualBosses < -(long) change) {
+            throw new IllegalStateException("Invalid manual boss count");
+        }
+        if (change < 0) {
+            var names = new HashSet<>(DROPS.get(type));
+            names.addAll(COMMON_DROPS.get(type));
+            for (String name : names) {
+                var sample = rateSample(name);
+                if (sample.kills() + change < sample.dropKills() + readCount(manualDropsKey(name))) {
+                    throw new IllegalStateException("Removing these kills would leave more drops than kills");
+                }
+            }
+        }
+        long updated = manualBosses + change;
+        totals.setProperty(property, Long.toString(updated));
+        try {
+            save();
+        } catch (IOException exception) {
+            totals.setProperty(property, Long.toString(manualBosses));
+            throw exception;
+        }
+        return type.bossName + ": " + formatRateNumber((double) readCount(killKey(type))
+                + readCount(rateRecapExtraKey(type)) + updated) + " tracked kills";
+    }
+
+    private String dropReply(String name) {
+        long count = count(name);
+        long items = Math.min(readCount(manualDropsKey(name)), Long.MAX_VALUE - count);
+        return "[Vellum] " + name + ": " + (count + items) + dropRate(name);
     }
 
     public void seedRateHistory(SlayerRecap.Type type, long recapKills, long tierFiveKills) {
@@ -281,7 +350,9 @@ public final class SlayerDrops {
         }
     }
 
-    private String dropRate(String name) {
+    private record RateSample(double kills, double sampledKills, double dropKills, boolean incompleteHistory) {}
+
+    private RateSample rateSample(String name) {
         double kills = 0;
         double sampledKills = 0;
         double dropKills = 0;
@@ -296,24 +367,35 @@ public final class SlayerDrops {
             long sinceRateTracking = trackedKills - rateStart;
             sampledKills += sinceRateTracking;
             kills += hasRecap ? (double) trackedKills + recapExtra : sinceRateTracking;
+            kills += readCount(manualBossesKey(type));
             hasUncountedDropHistory |= hasRecap && (recapExtra > 0 || rateStart > 0);
             dropKills += readCount(rateDropKillsKey(type, name));
         }
         if (hasHistoricalDrops) {
             dropKills += readCount(rateHistoricalDropsKey(name));
         }
-        if (kills <= 0) return "";
+        return new RateSample(kills, sampledKills, dropKills, hasUncountedDropHistory && !hasHistoricalDrops);
+    }
+
+    private String dropRate(String name) {
+        var sample = rateSample(name);
+        if (sample.kills() <= 0) return "";
+        double manualDrops = Math.min(readCount(manualDropsKey(name)), Math.max(0, sample.kills() - sample.dropKills()));
+        double dropKills = sample.dropKills() + manualDrops;
         if (dropKills == 0) return " (0%)";
-        if (hasUncountedDropHistory && !hasHistoricalDrops) {
-            String tracked = sampledKills > 0 ? formatRateSample(sampledKills, dropKills) + " tracked, " : "";
-            return " (" + tracked + formatRateSample(kills, dropKills) + " overall minimum)";
+        if (sample.incompleteHistory()) {
+            String tracked = sample.sampledKills() > 0
+                    ? formatRateSample(sample.sampledKills(), sample.dropKills()) + " tracked, " : "";
+            return " (" + tracked + formatRateSample(sample.kills(), dropKills) + " overall minimum)";
         }
 
-        String estimate = hasHistoricalDrops && name.equals(HAMSTER_WHEEL) ? " estimated" : "";
-        return " (" + formatRateSample(kills, dropKills) + estimate + ")";
+        String estimate = name.equals(HAMSTER_WHEEL) && totals.containsKey(rateHistoricalDropsKey(name))
+                ? " estimated" : "";
+        return " (" + formatRateSample(sample.kills(), dropKills) + estimate + ")";
     }
 
     private static String formatRateSample(double kills, double dropKills) {
+        if (dropKills == 0) return "0%";
         return formatRatePercentage(kills, dropKills) + " - 1/" + formatRateNumber(kills / dropKills);
     }
 
@@ -341,12 +423,15 @@ public final class SlayerDrops {
             if (neverDropped) {
                 long extra = readCount(rateRecapExtraKey(type));
                 kills += Math.min(extra, Long.MAX_VALUE - kills);
+                long manualBosses = readCount(manualBossesKey(type));
+                kills += Math.min(manualBosses, Long.MAX_VALUE - kills);
             }
             if (startingBoss == null || kills > startingKills) {
                 startingBoss = type;
                 startingKills = kills;
             }
         }
+        if (neverDropped) startingKills = Math.max(0, startingKills - readCount(manualDropsKey(name)));
         return startingBoss == null ? null : formatSince(startingBoss, name, startingKills);
     }
 
@@ -630,6 +715,14 @@ public final class SlayerDrops {
 
     private static String rateHistoricalDropsKey(String name) {
         return "rateHistoricalDrops." + key(name);
+    }
+
+    private static String manualDropsKey(String name) {
+        return "manualDrops." + key(name);
+    }
+
+    private static String manualBossesKey(SlayerRecap.Type type) {
+        return "manualBosses." + type.command();
     }
 
     private static String rateDropKillsKey(SlayerRecap.Type type, String name) {

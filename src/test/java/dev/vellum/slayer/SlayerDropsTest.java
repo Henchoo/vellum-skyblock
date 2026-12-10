@@ -10,10 +10,52 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SlayerDropsTest {
     @TempDir Path directory;
+
+    @Test
+    void adjustsHistoricalDropsAndBossesWithoutMovingTheActualLastDrop() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        var drops = new SlayerDrops(file);
+        String core = "Party > Player: !jc";
+        String since = "Party > Player: !since jc";
+        assertNull(drops.adjustManualBosses("unknown", 100));
+        assertNull(drops.adjustManualDrops("unknown", 1));
+        assertThrows(IllegalStateException.class, () -> drops.adjustManualDrops("jc", 1));
+        assertEquals("Voidgloom Seraph: 100 tracked kills", drops.adjustManualBosses("Voidgloom Seraph", 100));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 100", drops.partyReply(since));
+        assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", drops.adjustManualDrops("jc", 1));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 99", drops.partyReply(since));
+        assertEquals("[Vellum] Judgement Core: 2 (2% - 1/50)", drops.adjustManualDrops("jc", 1));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 98", drops.partyReply(since));
+        drops.adjustManualDrops("jc", -1);
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 99", drops.partyReply(since));
+        assertThrows(IllegalStateException.class, () -> drops.adjustManualBosses("enderman", -100));
+        assertThrows(IllegalStateException.class, () -> drops.adjustManualDrops("jc", -2));
+        assertEquals("Voidgloom Seraph: 99 tracked kills", drops.adjustManualBosses("enderman", -1));
+
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        assertEquals("[Vellum] Judgement Core: 1 (1.01% - 1/99)", reloaded.partyReply(core));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 98", reloaded.partyReply(since));
+        reloaded.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 1);
+        reloaded.observeChat("SLAYER QUEST COMPLETE!", 2);
+        reloaded.observeChat("CRAZY RARE DROP! (Judgement Core)", 3);
+        assertEquals("[Vellum] Judgement Core: 2 (2% - 1/50)", reloaded.partyReply(core));
+        assertEquals("[Vellum] Judgement Core: 1 (1% - 1/100)", reloaded.adjustManualDrops("Judgement Core", -1));
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 0", reloaded.partyReply(since));
+        assertThrows(IllegalStateException.class, () -> reloaded.adjustManualDrops("jc", -1));
+        reloaded.observeChat("SLAYER BOSS! The Voidgloom Seraph IV spawned!", 4);
+        reloaded.observeChat("SLAYER QUEST COMPLETE!", 5);
+        reloaded.adjustManualBosses("enderman", 5);
+        reloaded.adjustManualDrops("jc", 1);
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 1", reloaded.partyReply(since));
+        reloaded.adjustManualBosses("enderman", -5);
+        assertEquals("[Vellum] Voidgloom Seraph since Judgement Core: 1", reloaded.partyReply(since));
+    }
 
     @Test
     void showsPersonalDropRateFromBossesTrackedAfterUpgrading() throws Exception {

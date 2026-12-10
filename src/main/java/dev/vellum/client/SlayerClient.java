@@ -1,6 +1,7 @@
 package dev.vellum.client;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -31,6 +32,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 public final class SlayerClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(SlayerClient.class);
@@ -43,6 +45,12 @@ public final class SlayerClient {
     private SlayerClient() {}
 
     static void registerCommands(LiteralArgumentBuilder<FabricClientCommandSource> root) {
+        root.then(ClientCommands.literal("drop")
+                .then(manualSlayerCommand("add", 1, false))
+                .then(manualSlayerCommand("remove", -1, false)));
+        root.then(ClientCommands.literal("boss")
+                .then(manualSlayerCommand("add", 1, true))
+                .then(manualSlayerCommand("remove", -1, true)));
         root.then(ClientCommands.literal("slayer")
                 .executes(context -> {
                     showPicker(context.getSource());
@@ -61,6 +69,43 @@ public final class SlayerClient {
         root.then(ClientCommands.argument("legacySlayer", StringArgumentType.word())
                 .executes(context -> showNamed(context.getSource(),
                         StringArgumentType.getString(context, "legacySlayer"), false)));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> manualSlayerCommand(
+            String action, int sign, boolean boss) {
+        var name = ClientCommands.argument("name", StringArgumentType.string());
+        if (boss) {
+            name.suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                    Arrays.stream(SlayerRecap.Type.values())
+                            .flatMap(type -> Stream.of(type.command(), StringArgumentType.escapeIfRequired(type.bossName()))),
+                    builder));
+        }
+        return ClientCommands.literal(action).then(name
+                .then(ClientCommands.argument("count", IntegerArgumentType.integer(1))
+                        .executes(context -> adjustManualSlayerCount(context.getSource(),
+                                StringArgumentType.getString(context, "name"),
+                                sign * IntegerArgumentType.getInteger(context, "count"), boss))));
+    }
+
+    private static int adjustManualSlayerCount(FabricClientCommandSource source, String name, int change, boolean boss) {
+        updateSession(source.getClient());
+        try {
+            String reply = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change);
+            if (reply == null) {
+                source.sendError(Component.translatable(boss ? "command.vellum.slayer.unknown" : "command.vellum.drop.unknown", name));
+                return 0;
+            }
+            source.sendFeedback(Component.literal(reply));
+            return Command.SINGLE_SUCCESS;
+        } catch (IllegalStateException exception) {
+            String error = boss ? "command.vellum.boss.invalid_total" : change > 0
+                    ? "command.vellum.drop.not_enough_kills" : "command.vellum.drop.not_enough_manual";
+            source.sendError(Component.translatable(error));
+        } catch (IOException exception) {
+            LOGGER.warn("Could not save the manual Slayer change", exception);
+            source.sendError(Component.translatable("command.vellum.drop.save_failed"));
+        }
+        return 0;
     }
 
     private static int showNamed(FabricClientCommandSource source, String name, boolean allowInitial)

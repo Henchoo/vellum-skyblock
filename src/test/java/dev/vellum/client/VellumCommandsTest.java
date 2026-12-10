@@ -16,15 +16,28 @@ import static org.mockito.Mockito.*;
 
 class VellumCommandsTest {
     @Test
-    void bothRootsSuggestCommandsAndOnlySlayerSuggestsBossNames() {
+    void bothRootsSuggestCommandsAndOfferSlayerBossNames() {
         var dispatcher = new CommandDispatcher<FabricClientCommandSource>();
         VellumClient.registerCommands(dispatcher);
         var source = mock(FabricClientCommandSource.class);
         for (String root : List.of("vel", "vellum")) {
-            assertEquals(List.of("burrow", "fiesta", "reloadrei", "slayer"), suggestions(dispatcher, source, root + " "));
+            assertEquals(List.of("boss", "burrow", "drop", "fiesta", "reloadrei", "slayer"),
+                    suggestions(dispatcher, source, root + " "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " mobs", source));
             assertEquals(List.of("blaze", "enderman", "spider", "sven", "vampire", "wolf", "zombie"),
                     suggestions(dispatcher, source, root + " slayer "));
+            for (String action : List.of("add", "remove")) {
+                var bossSuggestions = suggestions(dispatcher, source, root + " boss " + action + " ");
+                assertEquals(12, bossSuggestions.size());
+                assertTrue(bossSuggestions.contains("\"Sven Packmaster\""));
+                assertTrue(bossSuggestions.contains("wolf"));
+                for (String arguments : List.of("boss " + action + " \"Sven Packmaster\" 100",
+                        "drop " + action + " \"Judgement Core\" 1", "drop " + action + " jc 1")) {
+                    var parse = dispatcher.parse(root + " " + arguments, source);
+                    assertFalse(parse.getReader().canRead(), arguments);
+                    assertNotNull(parse.getContext().getCommand(), arguments);
+                }
+            }
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test dragon", source));
         }

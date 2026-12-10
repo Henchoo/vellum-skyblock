@@ -78,6 +78,7 @@ public final class VellumClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockChatTabs::update);
         ClientTickEvents.END_CLIENT_TICK.register(MiningFiestaClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SlayerClient::tickDrops);
+        ClientTickEvents.END_CLIENT_TICK.register(VellumClient::tickPartyRejoin);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ((ChatHistory) client.gui.hud.getChat()).vellum$load());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> registerCommands(dispatcher));
@@ -93,13 +94,25 @@ public final class VellumClient implements ClientModInitializer {
                 .getMetadata().getVersion().getFriendlyString();
     }
 
-    public static void observePartyCommands(String message) {
-        var client = Minecraft.getInstance();
+    private static ClientPacketListener partyConnection(Minecraft client) {
         var connection = client.getConnection();
         if (connection != partyConnection) {
             PARTY_REJOIN.reset();
             partyConnection = connection;
         }
+        return connection;
+    }
+
+    private static void tickPartyRejoin(Minecraft client) {
+        var connection = partyConnection(client);
+        if (connection == null) return;
+        String command = PARTY_REJOIN.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+        if (command != null) connection.sendCommand(command);
+    }
+
+    public static void observePartyCommands(String message) {
+        var client = Minecraft.getInstance();
+        var connection = partyConnection(client);
         var server = connection == null ? null : connection.getServerData();
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
             String reply = PartyCommands.reply(message, version());

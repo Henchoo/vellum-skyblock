@@ -58,6 +58,49 @@ class SlayerDropsTest {
     }
 
     @Test
+    void convertsSavedManualWheelUnitsIntoWholeDrops() throws Exception {
+        var file = directory.resolve("slayer-drops.properties");
+        Files.writeString(file, """
+                bossKills.wolf=24
+                rateStart.wolf=8
+                rateRecapExtra.wolf=151
+                rateHistoricalDrops.hamsterwheel=10
+                rateDropKills.wolf.hamsterwheel=1
+                hamsterwheel=44
+                naturespirit=1
+                manualBosses.wolf=108
+                manualDrops.hamsterwheel=68
+                """);
+        var drops = new SlayerDrops(file);
+        drops.load();
+        drops.seedRateHistory(SlayerRecap.Type.WOLF, 174, 174);
+        drops.setManualDropTier(SlayerRecap.Type.WOLF, 5);
+        String request = "Party > Player: !hw";
+        assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", drops.partyReply(request));
+        assertEquals("[Vellum] Nature Spirit: 1 (0.35% - 1/283)", drops.partyReply("Party > Player: !nature"));
+        drops.save();
+
+        var reloaded = new SlayerDrops(file);
+        reloaded.load();
+        reloaded.setManualDropTier(SlayerRecap.Type.WOLF, 0);
+        assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", reloaded.partyReply(request));
+        assertEquals("[Vellum] Hamster Wheel: 111 (9.54% - 1/10.48)", reloaded.adjustManualDrops("hw", -1).summary());
+        assertEquals("[Vellum] Hamster Wheel: 112 (9.89% - 1/10.11)", reloaded.adjustManualDrops("hw", 1).summary());
+    }
+
+    @Test
+    void acceptsAnExplicitStackSizeWhenTheTierDoesNotIdentifyOne() throws Exception {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        drops.adjustManualBosses("wolf", 100);
+        assertThrows(IllegalArgumentException.class, () -> drops.adjustManualDrops("hw", 4));
+        assertEquals("[Vellum] Hamster Wheel: 8 (2% - 1/50)", drops.adjustManualDrops("hw", 8, 4).summary());
+        assertEquals("[Vellum] Sven Packmaster since Hamster Wheel: 98", drops.partyReply("Party > Player: !since hw"));
+        assertThrows(IllegalArgumentException.class, () -> drops.adjustManualDrops("hw", 3, 3));
+        assertEquals("[Vellum] Hamster Wheel: 0 (0%)", drops.adjustManualDrops("hw", -8).summary());
+        assertEquals("[Vellum] Hamster Wheel: 3 (1% - 1/100)", drops.adjustManualDrops("hw", 3, 3).summary());
+    }
+
+    @Test
     void showsPersonalDropRateFromBossesTrackedAfterUpgrading() throws Exception {
         var file = directory.resolve("slayer-drops.properties");
         Files.writeString(file, "judgementcore=3\nbossKills.enderman=1000\n");

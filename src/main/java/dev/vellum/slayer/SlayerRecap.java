@@ -102,6 +102,15 @@ public final class SlayerRecap {
         return read("tier-V");
     }
 
+    public int onlyTrackedTier() {
+        long total = trackedKills();
+        if (total == 0) return 0;
+        for (int index = 0; index < TIERS.size(); index++) {
+            if (read("tier-" + TIERS.get(index)) == total) return index + 1;
+        }
+        return 0;
+    }
+
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
         if (pendingCompletion != null && now - pendingCompletion > COMPLETION_CONFIRMATION_MILLIS) {

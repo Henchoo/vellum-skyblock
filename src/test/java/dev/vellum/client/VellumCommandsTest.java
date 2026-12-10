@@ -64,6 +64,7 @@ class VellumCommandsTest {
                     assertNotNull(parse.getContext().getCommand(), arguments);
                 }
             }
+            assertNotNull(dispatcher.parse(root + " drop add hw 68 4", source).getContext().getCommand());
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test dragon", source));
         }

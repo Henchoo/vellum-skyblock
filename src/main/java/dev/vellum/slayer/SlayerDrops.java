@@ -21,8 +21,21 @@ public final class SlayerDrops {
     private static final Map<String, SlayerRecap.Type> HISTORICAL_DROP_SOURCES = Map.of(
             "Ever Regenerating Heart", SlayerRecap.Type.WOLF,
             "Grizzly Salmon", SlayerRecap.Type.WOLF,
+            "Nature Spirit", SlayerRecap.Type.WOLF,
             "Judgement Core", SlayerRecap.Type.ENDERMAN);
     private static final String HAMSTER_WHEEL = "Hamster Wheel";
+    private record StackSizes(SlayerRecap.Type boss, int... byTier) {}
+
+    // Amounts by tier, with zero for tiers without the drop. See the boss loot tables linked below.
+    private static final Map<String, StackSizes> FIXED_STACK_SIZES = Map.of(
+            HAMSTER_WHEEL, new StackSizes(SlayerRecap.Type.WOLF, 0, 1, 2, 3, 4),
+            "Toxic Arrow Poison", new StackSizes(SlayerRecap.Type.SPIDER, 0, 8, 16, 32, 64),
+            "Twilight Arrow Poison", new StackSizes(SlayerRecap.Type.ENDERMAN, 0, 16, 32, 64, 0),
+            "Enchanted Blaze Powder", new StackSizes(SlayerRecap.Type.BLAZE, 0, 2, 8, 16, 0),
+            "Gabagool Distillate", new StackSizes(SlayerRecap.Type.BLAZE, 0, 4, 16, 32, 0),
+            "Foul Flesh", new StackSizes(SlayerRecap.Type.ZOMBIE, 0, 1, 1, 2, 3));
+    private static final Set<String> VARIABLE_STACKS = Set.of("Revenant Flesh", "Tarantula Web", "Wolf Tooth",
+            "Null Sphere", "Derelict Ashe", "Coven Seal", "Fine Opal Gemstone");
     // Live boss loot tables: https://hypixelskyblock.minecraft.wiki/w/Slayer
     // Hypixel announces drops with a base chance of 5% or less.
     private static final Map<SlayerRecap.Type, Set<String>> DROPS = Map.of(
@@ -207,6 +220,7 @@ public final class SlayerDrops {
     private final Properties totals = new Properties();
     private final ArrayList<PendingDrop> pending = new ArrayList<>();
     private final Map<SlayerRecap.Type, Long> lastCompletion = new EnumMap<>(SlayerRecap.Type.class);
+    private final Map<SlayerRecap.Type, Integer> recapTiers = new EnumMap<>(SlayerRecap.Type.class);
     private final Map<String, SackTransfers> sackTransfers = new HashMap<>();
     private Map<String, Integer> inventory;
     private SlayerRecap.Type boss;
@@ -258,24 +272,39 @@ public final class SlayerDrops {
     public record ManualAdjustment(String name, String summary) {}
 
     public ManualAdjustment adjustManualDrops(String item, int change) throws IOException {
+        return adjustManualDrops(item, change, 0);
+    }
+
+    public ManualAdjustment adjustManualDrops(String item, int change, int itemsPerDrop) throws IOException {
         String name = REQUEST_ALIASES.get(key(item));
         if (name == null) return null;
         String dropProperty = manualDropsKey(name);
-        long manualDrops = readCount(dropProperty);
+        String sizeProperty = manualStackSizeKey(name);
+        long manualItems = readCount(dropProperty);
+        long savedSize = readCount(sizeProperty);
+        long stackSize = itemsPerDrop > 0 ? itemsPerDrop : manualStackSize(name);
         if (change > 0) {
+            if (stackSize == 0 || (savedSize > 0 && savedSize != stackSize && manualItems > 0)) {
+                throw new IllegalArgumentException("A matching stack size is required");
+            }
             var sample = rateSample(name);
-            if (sample.dropKills() + manualDrops + change > sample.kills()
-                    || manualDrops > Long.MAX_VALUE - count(name) - change) {
+            if (manualItems > Long.MAX_VALUE - count(name) - change
+                    || sample.dropKills() + (manualItems + change) / stackSize > sample.kills()) {
                 throw new IllegalStateException("Not enough tracked kills for these drops");
             }
-        } else if (manualDrops < -(long) change) {
+        } else if (manualItems < -(long) change) {
             throw new IllegalStateException("Not enough manual entries to remove");
         }
-        totals.setProperty(dropProperty, Long.toString(manualDrops + change));
+        long updatedItems = manualItems + change;
+        totals.setProperty(dropProperty, Long.toString(updatedItems));
+        if (updatedItems == 0) totals.remove(sizeProperty);
+        else if (change > 0) totals.setProperty(sizeProperty, Long.toString(stackSize));
         try {
             save();
         } catch (IOException exception) {
-            totals.setProperty(dropProperty, Long.toString(manualDrops));
+            totals.setProperty(dropProperty, Long.toString(manualItems));
+            if (savedSize == 0) totals.remove(sizeProperty);
+            else totals.setProperty(sizeProperty, Long.toString(savedSize));
             throw exception;
         }
         return new ManualAdjustment(name, dropReply(name));
@@ -303,7 +332,7 @@ public final class SlayerDrops {
             names.addAll(COMMON_DROPS.get(type));
             for (String name : names) {
                 var sample = rateSample(name);
-                if (sample.kills() + change < sample.dropKills() + readCount(manualDropsKey(name))) {
+                if (sample.kills() + change < sample.dropKills() + manualDropEvents(name)) {
                     throw new IllegalStateException("Removing these kills would leave more drops than kills");
                 }
             }
@@ -325,6 +354,39 @@ public final class SlayerDrops {
         long count = count(name);
         long items = Math.min(readCount(manualDropsKey(name)), Long.MAX_VALUE - count);
         return "[Vellum] " + name + ": " + (count + items) + dropRate(name);
+    }
+
+    public void setManualDropTier(SlayerRecap.Type type, int onlyTrackedTier) {
+        recapTiers.put(type, onlyTrackedTier);
+        if (onlyTrackedTier == 0 || !totals.containsKey(rateRecapExtraKey(type))) return;
+        double sample = (double) readCount(killKey(type)) + readCount(rateRecapExtraKey(type));
+        FIXED_STACK_SIZES.forEach((name, sizes) -> {
+            if (sizes.boss() != type) return;
+            int stackSize = sizes.byTier()[onlyTrackedTier - 1];
+            if (stackSize <= 0) return;
+            if (readCount(manualDropsKey(name)) > 0) {
+                totals.putIfAbsent(manualStackSizeKey(name), Integer.toString(stackSize));
+            }
+            long units = count(name);
+            if (units % stackSize == 0) seedHistoricalDrops(type, name, units / stackSize, sample);
+        });
+    }
+
+    private long manualStackSize(String name) {
+        long savedSize = readCount(manualStackSizeKey(name));
+        if (savedSize > 0) return savedSize;
+        var sizes = FIXED_STACK_SIZES.get(name);
+        if (sizes == null) return VARIABLE_STACKS.contains(name) ? 0 : 1;
+        int tier = recapTiers.getOrDefault(sizes.boss(), 0);
+        if (tier > 0) return sizes.byTier()[tier - 1];
+        // Older saves can already have a Tier V wheel backfill without a separate manual stack size.
+        return HAMSTER_WHEEL.equals(name) && !recapTiers.containsKey(sizes.boss())
+                && totals.containsKey(rateHistoricalDropsKey(name)) ? 4 : 0;
+    }
+
+    private long manualDropEvents(String name) {
+        long stackSize = manualStackSize(name);
+        return stackSize == 0 ? 0 : readCount(manualDropsKey(name)) / stackSize;
     }
 
     public void seedRateHistory(SlayerRecap.Type type, long recapKills, long tierFiveKills) {
@@ -383,7 +445,7 @@ public final class SlayerDrops {
     private String dropRate(String name) {
         var sample = rateSample(name);
         if (sample.kills() <= 0) return "";
-        double manualDrops = Math.min(readCount(manualDropsKey(name)), Math.max(0, sample.kills() - sample.dropKills()));
+        double manualDrops = Math.min(manualDropEvents(name), Math.max(0, sample.kills() - sample.dropKills()));
         double dropKills = sample.dropKills() + manualDrops;
         if (dropKills == 0) return " (0%)";
         if (sample.incompleteHistory()) {
@@ -432,7 +494,7 @@ public final class SlayerDrops {
                 startingKills = kills;
             }
         }
-        if (neverDropped) startingKills = Math.max(0, startingKills - readCount(manualDropsKey(name)));
+        if (neverDropped) startingKills = Math.max(0, startingKills - manualDropEvents(name));
         return startingBoss == null ? null : formatSince(startingBoss, name, startingKills);
     }
 
@@ -720,6 +782,10 @@ public final class SlayerDrops {
 
     private static String manualDropsKey(String name) {
         return "manualDrops." + key(name);
+    }
+
+    private static String manualStackSizeKey(String name) {
+        return "manualStackSize." + key(name);
     }
 
     private static String manualBossesKey(SlayerRecap.Type type) {

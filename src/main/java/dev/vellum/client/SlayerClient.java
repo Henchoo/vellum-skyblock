@@ -80,23 +80,33 @@ public final class SlayerClient {
                             .flatMap(type -> Stream.of(type.command(), StringArgumentType.escapeIfRequired(type.bossName()))),
                     builder));
         }
-        return ClientCommands.literal(action).then(name
-                .then(ClientCommands.argument("count", IntegerArgumentType.integer(1))
-                        .executes(context -> adjustManualSlayerCount(context.getSource(),
-                                StringArgumentType.getString(context, "name"),
-                                sign * IntegerArgumentType.getInteger(context, "count"), boss))));
+        var count = ClientCommands.argument("count", IntegerArgumentType.integer(1))
+                .executes(context -> adjustManualSlayerCount(context.getSource(),
+                        StringArgumentType.getString(context, "name"),
+                        sign * IntegerArgumentType.getInteger(context, "count"), boss, 0));
+        if (!boss && sign > 0) {
+            count.then(ClientCommands.argument("itemsPerDrop", IntegerArgumentType.integer(1))
+                    .executes(context -> adjustManualSlayerCount(context.getSource(),
+                            StringArgumentType.getString(context, "name"),
+                            IntegerArgumentType.getInteger(context, "count"), false,
+                            IntegerArgumentType.getInteger(context, "itemsPerDrop"))));
+        }
+        return ClientCommands.literal(action).then(name.then(count));
     }
 
-    private static int adjustManualSlayerCount(FabricClientCommandSource source, String name, int change, boolean boss) {
+    private static int adjustManualSlayerCount(FabricClientCommandSource source, String name, int change,
+                                               boolean boss, int itemsPerDrop) {
         updateSession(source.getClient());
         try {
-            var adjustment = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change);
+            var adjustment = boss ? drops.adjustManualBosses(name, change) : drops.adjustManualDrops(name, change, itemsPerDrop);
             if (adjustment == null) {
                 source.sendError(Component.translatable(boss ? "command.vellum.slayer.unknown" : "command.vellum.drop.unknown", name));
                 return 0;
             }
             source.sendFeedback(manualAdjustmentFeedback(adjustment, change, boss));
             return Command.SINGLE_SUCCESS;
+        } catch (IllegalArgumentException exception) {
+            source.sendError(Component.translatable("command.vellum.drop.stack_size"));
         } catch (IllegalStateException exception) {
             String error = boss ? "command.vellum.boss.invalid_total" : change > 0
                     ? "command.vellum.drop.not_enough_kills" : "command.vellum.drop.not_enough_manual";
@@ -248,6 +258,7 @@ public final class SlayerClient {
                 try {
                     recap.load();
                     drops.seedRateHistory(type, recap.trackedKills(), recap.trackedTierFiveKills());
+                    drops.setManualDropTier(type, recap.onlyTrackedTier());
                 } catch (IOException | IllegalArgumentException exception) {
                     LOGGER.warn("Could not load {} Slayer totals", type.label, exception);
                 }

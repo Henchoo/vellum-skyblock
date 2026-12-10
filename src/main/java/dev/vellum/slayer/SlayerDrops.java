@@ -271,22 +271,34 @@ public final class SlayerDrops {
     private String dropRate(String name) {
         double kills = 0;
         double dropKills = 0;
+        boolean hasUncountedDropHistory = false;
+        boolean hasHistoricalDrops = totals.containsKey(rateHistoricalDropsKey(name));
         for (var type : SlayerRecap.Type.values()) {
             if (!DROPS.get(type).contains(name) && !COMMON_DROPS.get(type).contains(name)) continue;
-            kills += readCount(killKey(type)) - readCount(rateStartKey(type));
+            long trackedKills = readCount(killKey(type));
+            long rateStart = readCount(rateStartKey(type));
+            long recapExtra = readCount(rateRecapExtraKey(type));
+            boolean hasRecap = totals.containsKey(rateRecapExtraKey(type));
+            kills += hasRecap ? (double) trackedKills + recapExtra : trackedKills - rateStart;
+            hasUncountedDropHistory |= hasRecap && (recapExtra > 0 || rateStart > 0);
             dropKills += readCount(rateDropKillsKey(type, name));
         }
-        var historySource = HISTORICAL_DROP_SOURCES.get(name);
-        if (historySource != null && totals.containsKey(rateHistoricalDropsKey(name))) {
-            kills = (double) readCount(killKey(historySource)) + readCount(rateRecapExtraKey(historySource));
+        if (hasHistoricalDrops) {
             dropKills += readCount(rateHistoricalDropsKey(name));
         }
         if (kills <= 0) return "";
+        if (hasUncountedDropHistory && !hasHistoricalDrops) {
+            return " (" + formatRatePercentage(kills, dropKills) + " recorded - "
+                    + formatRateNumber(dropKills) + "/" + formatRateNumber(kills) + ")";
+        }
         if (dropKills == 0) return " (0%)";
 
+        return " (" + formatRatePercentage(kills, dropKills) + " - 1/" + formatRateNumber(kills / dropKills) + ")";
+    }
+
+    private static String formatRatePercentage(double kills, double dropKills) {
         double percentage = 100 * dropKills / kills;
-        String percent = percentage < 0.01 ? "<0.01" : formatRateNumber(percentage);
-        return " (" + percent + "% - 1/" + formatRateNumber(kills / dropKills) + ")";
+        return (percentage > 0 && percentage < 0.01 ? "<0.01" : formatRateNumber(percentage)) + "%";
     }
 
     private static String formatRateNumber(double value) {
@@ -295,6 +307,7 @@ public final class SlayerDrops {
 
     private String sinceReply(String name) {
         long dropKill = readCount(dropKillKey(name));
+        boolean neverDropped = dropKill == 0 && count(name) == 0;
         String source = totals.getProperty("dropBoss." + key(name));
         SlayerRecap.Type startingBoss = null;
         long startingKills = 0;
@@ -303,6 +316,10 @@ public final class SlayerDrops {
             long kills = readCount(killKey(type));
             if (type.command().equals(source) && dropKill > 0 && dropKill <= kills) {
                 return formatSince(type, name, kills - dropKill);
+            }
+            if (neverDropped) {
+                long extra = readCount(rateRecapExtraKey(type));
+                kills += Math.min(extra, Long.MAX_VALUE - kills);
             }
             if (startingBoss == null || kills > startingKills) {
                 startingBoss = type;

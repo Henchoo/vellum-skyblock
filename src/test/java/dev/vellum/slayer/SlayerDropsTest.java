@@ -57,19 +57,26 @@ class SlayerDropsTest {
         String heart = "Party > Player: !erh";
         String wheels = "Party > Player: !hw";
         assertEquals("[Vellum] Ever Regenerating Heart: 2 (1.16% - 1/86.5)", drops.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 40 (7.14% - 1/14)", drops.partyReply(wheels));
+        assertEquals("[Vellum] Hamster Wheel: 40 (0.58% recorded - 1/173)", drops.partyReply(wheels));
+        assertEquals("[Vellum] Wolf Tooth: 0 (0% recorded - 0/173)", drops.partyReply("Party > Player: !wolftooth"));
+        String since = "Party > Player: !since plasma";
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 173", drops.partyReply(since));
 
         drops.observeChat("SLAYER BOSS! The ☠ Packmaster Soul spawned!", 1);
         drops.observeChat("SLAYER QUEST COMPLETE!", 2);
         drops.observeChat("CRAZY RARE DROP! (Ever Regenerating Heart)", 3);
         drops.observeChat("RARE DROP! (4x Hamster Wheel)", 4);
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 174", drops.partyReply(since));
+        drops.observeChat("CRAZY RARE DROP! (Plasma Nucleus)", 5);
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", drops.partyReply(since));
         drops.save();
 
         var reloaded = new SlayerDrops(dropFile);
         reloaded.load();
         reloaded.seedRateHistory(SlayerRecap.Type.WOLF, 180);
         assertEquals("[Vellum] Ever Regenerating Heart: 3 (1.72% - 1/58)", reloaded.partyReply(heart));
-        assertEquals("[Vellum] Hamster Wheel: 44 (13.33% - 1/7.5)", reloaded.partyReply(wheels));
+        assertEquals("[Vellum] Hamster Wheel: 44 (1.15% recorded - 2/174)", reloaded.partyReply(wheels));
+        assertEquals("[Vellum] Sven Packmaster since Plasma Nucleus: 0", reloaded.partyReply(since));
     }
 
     @Test

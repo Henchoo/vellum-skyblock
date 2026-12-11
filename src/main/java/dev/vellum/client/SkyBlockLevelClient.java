@@ -35,10 +35,10 @@ public final class SkyBlockLevelClient {
                 .flatMap(Optional::stream)
                 .findFirst() : Optional.empty();
         if (level.isPresent()) {
-            connection.sendCommand("pchat " + level.get().partyReply());
+            PartyChat.reply(connection, level.get().partyReply());
             return;
         }
-        connection.sendCommand("pchat [Vellum] SkyBlock level unavailable");
+        PartyChat.reply(connection, "SkyBlock level unavailable");
         if (skyBlock) {
             SystemToast.addOrUpdate(client.gui.toastManager(), UNAVAILABLE,
                     Component.translatable("toast.vellum.skyblock_level.unavailable"),

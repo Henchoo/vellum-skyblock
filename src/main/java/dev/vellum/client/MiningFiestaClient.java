@@ -66,7 +66,7 @@ public final class MiningFiestaClient {
             }
         } else {
             String reply = tracker.reply(command, timestamp, skyBlock);
-            if (!reply.isEmpty()) connection.sendCommand("pchat " + reply);
+            PartyChat.reply(connection, reply);
         }
     }
 

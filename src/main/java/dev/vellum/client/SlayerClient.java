@@ -208,7 +208,7 @@ public final class SlayerClient {
             }
         }
         String reply = drops.partyReply(message);
-        if (reply != null) current.sendCommand("pchat " + reply);
+        PartyChat.reply(current, reply);
     }
 
     static void tickDrops(Minecraft client) {

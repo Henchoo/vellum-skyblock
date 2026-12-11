@@ -33,6 +33,8 @@
 
 ## Source layout
 
+- Start every reply to a Vellum party chat command with `[Vellum] `. Send replies through `PartyChat.reply` so the prefix is applied consistently.
+
 - Keep Fabric startup and Minecraft event registration in `dev.vellum.client`. The entrypoint should wire features together.
 - Give each feature a package named for what it does under `dev.vellum`. Keep its rules and parsers independent of Minecraft types where possible, and pass in the inputs the feature needs.
 - Mirror production packages in `src/test/java` so tests are easy to find. Put reusable test fixtures in `src/test/resources` when a test needs them.

@@ -17,7 +17,19 @@ public final class PartyCommands {
             "The Bazaar has filled your order for eight hours of sleep.",
             "Recombobulator applied. Your pillow is now LEGENDARY.",
             "May your alarm have the drop rate of a Judgement Core.",
-            "You have discovered a fairy soul. It was under your pillow the whole time.");
+            "You have discovered a fairy soul. It was under your pillow the whole time.",
+            "S+ bedtime run. All pillows found, zero deaths, one suspiciously loud snore.",
+            "Mort locked the dungeon. He knows what 'one more run' means.",
+            "Necron can wait. The only phase left tonight is REM.",
+            "A Lost Adventurer found your blanket and refuses to give it back.",
+            "Your RNG Meter has selected a full night's sleep.",
+            "You hear the Atoned Horror outside. Even it knows to knock after ten.",
+            "A Sven Packmaster curled up at the foot of your bed. The pups want breakfast at six.",
+            "The Dwarven Mines called. Apparently 'just one more commission' was three commissions ago.",
+            "The Glossy Gemstone on your nightstand is now a very expensive night-light.",
+            "Jerry says good night. The other Jerry says he'll tell you again in five minutes.",
+            "The Auction House rejected your bid for five more minutes. Someone put in six.",
+            "A Sea Emperor took the bait. It was your last excuse to stay up.");
     private static int nextSleepReply;
 
     private PartyCommands() {}

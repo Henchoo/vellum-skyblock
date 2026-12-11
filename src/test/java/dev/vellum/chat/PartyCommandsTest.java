@@ -1,6 +1,7 @@
 package dev.vellum.chat;
 
 import dev.vellum.accessorypower.AccessoryPower;
+import java.util.HashSet;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +9,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PartyCommandsTest {
+    @Test
+    void rotatesThroughTheSleepRepliesInPartyChat() {
+        String first = PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16", OptionalInt::empty);
+        var replies = new HashSet<String>();
+        replies.add(first);
+        assertTrue(first.startsWith("[Vellum] "));
+        assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16", OptionalInt::empty));
+        assertEquals("", PartyCommands.reply("Party > Alex: !sleep please", "0.3.16", OptionalInt::empty));
+        assertEquals("", PartyCommands.reply("Party > Alex: " + first, "0.3.16", OptionalInt::empty));
+        for (int i = 1; i < 8; i++) {
+            String reply = PartyCommands.reply("Party > Alex: !sleep", "0.3.16", OptionalInt::empty);
+            assertTrue(reply.startsWith("[Vellum] "));
+            assertTrue(replies.add(reply));
+        }
+        assertEquals(first, PartyCommands.reply("Party > Alex: !sleep", "0.3.16", OptionalInt::empty));
+    }
+
     @Test
     void appliesThePartyPrefixExactlyOnce() {
         assertEquals("[Vellum] Example", PartyCommands.formatReply("Example"));
@@ -31,7 +49,7 @@ class PartyCommandsTest {
     @Test
     void repliesOnlyToAnExactPartyRequest() {
         String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VHELP ", "0.3.2", OptionalInt::empty);
-        assertEquals("[Vellum] !vhelp, !vellum, !level, !mp, !glossy, !minerals, "
+        assertEquals("[Vellum] !vhelp, !vellum, !level, !mp, !sleep, !glossy, !minerals, "
                 + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.", reply);
         assertEquals("", PartyCommands.reply("Guild > Alex: !vhelp", "0.3.2", OptionalInt::empty));
         assertEquals("", PartyCommands.reply("Party > Alex: !vhelp please", "0.3.2", OptionalInt::empty));

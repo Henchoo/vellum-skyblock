@@ -3,10 +3,9 @@ package dev.vellum.settings;
 import java.util.List;
 
 final class ReleaseFeatures {
-    private static final String CURRENT_RELEASE = "0.3.16";
+    private static final String CURRENT_RELEASE = "0.3.17";
     private static final List<String> HIGHLIGHTS = List.of(
-            "screen.vellum.release.party_rejoin", "screen.vellum.release.party_mp",
-            "screen.vellum.release.party_sleep");
+            "screen.vellum.release.party_mp", "screen.vellum.release.party_sleep");
 
     private ReleaseFeatures() {}
 

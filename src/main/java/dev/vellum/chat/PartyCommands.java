@@ -20,7 +20,6 @@ public final class PartyCommands {
             "You have discovered a fairy soul. It was under your pillow the whole time.",
             "S+ bedtime run. All pillows found, zero deaths, one suspiciously loud snore.",
             "Mort locked the dungeon. He knows what 'one more run' means.",
-            "Necron can wait. The only phase left tonight is REM.",
             "A Lost Adventurer found your blanket and refuses to give it back.",
             "Your RNG Meter has selected a full night's sleep.",
             "You hear the Atoned Horror outside. Even it knows to knock after ten.",

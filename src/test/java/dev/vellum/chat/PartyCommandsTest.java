@@ -18,7 +18,7 @@ class PartyCommandsTest {
         assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16", OptionalInt::empty));
         assertEquals("", PartyCommands.reply("Party > Alex: !sleep please", "0.3.16", OptionalInt::empty));
         assertEquals("", PartyCommands.reply("Party > Alex: " + first, "0.3.16", OptionalInt::empty));
-        for (int i = 1; i < 20; i++) {
+        for (int i = 1; i < 19; i++) {
             String reply = PartyCommands.reply("Party > Alex: !sleep", "0.3.16", OptionalInt::empty);
             assertTrue(reply.startsWith("[Vellum] "));
             assertTrue(replies.add(reply));

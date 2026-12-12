@@ -2,7 +2,7 @@ package dev.vellum.chat;
 
 import dev.vellum.accessorypower.AccessoryPower;
 import java.util.HashSet;
-import java.util.OptionalInt;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,13 +39,14 @@ class PartyCommandsTest {
         assertFalse(PartyCommands.requestsMagicalPower("Guild > Alex: !mp"));
         assertFalse(PartyCommands.requestsMagicalPower("Party > Alex: !mp please"));
         assertEquals("[Vellum] Magical Power: 1234 (profile best)", PartyCommands.profilePowerReply(1234));
-        var power = AccessoryPower.fromSummary("Total Accessory Power: 1,234");
-        String reply = PartyCommands.magicalPowerReply(power);
-        assertEquals("[Vellum] Magical Power: 1234", reply);
+        var power = AccessoryPower.fromSummary("Total: 1,234 Magical Power");
+        String reply = PartyCommands.magicalPowerReply(Optional.of(new AccessoryPower.Reading(power.orElseThrow(), "Maxwell")));
+        assertEquals("[Vellum] Magical Power: 1234 - Maxwell", reply);
         assertFalse(PartyCommands.requestsMagicalPower("Party > Alex: " + reply));
-        assertEquals("[Vellum] Magical Power: 0", PartyCommands.magicalPowerReply(OptionalInt.of(0)));
-        assertEquals("[Vellum] Magical Power: unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)",
-                PartyCommands.magicalPowerReply(OptionalInt.empty()));
+        assertEquals("[Vellum] Magical Power: 0 - Accessory Bag",
+                PartyCommands.magicalPowerReply(Optional.of(new AccessoryPower.Reading(0, "Accessory Bag"))));
+        assertEquals("[Vellum] Magical Power: unavailable (open the Accessory Bag or Maxwell's menu)",
+                PartyCommands.magicalPowerReply(Optional.empty()));
     }
 
     @Test

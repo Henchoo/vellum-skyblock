@@ -1,6 +1,6 @@
 {
   "screen.vellum.release.party_sleep": "Type !sleep in party chat to cycle through 19 SkyBlock bedtime replies.",
-  "screen.vellum.release.party_mp": "Type !mp in party chat for your profile's highest recorded Magical Power. If the profile lookup is unavailable, Vellum uses the Accessory Bag tab widget or Maxwell's menu.",
+  "screen.vellum.release.party_mp": "Type !mp in party chat to look up your highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
   "screen.vellum.release.slayer_drop_rates": "Party commands like !jc and !hw show how often the item dropped from tracked Slayer bosses. A stack counts as one boss with a drop.",
   "screen.vellum.release.slayer_rate_history": "Slayer drop rates use saved recap kills when available. !since uses recap kills until the first recorded drop.",

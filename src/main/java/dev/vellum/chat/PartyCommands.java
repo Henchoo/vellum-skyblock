@@ -1,10 +1,11 @@
 package dev.vellum.chat;
 
+import dev.vellum.accessorypower.AccessoryPower;
 import dev.vellum.chattabs.ChatChannel;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.OptionalInt;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 public final class PartyCommands {
@@ -72,8 +73,9 @@ public final class PartyCommands {
         return formatReply("Magical Power: " + best + " (profile best)");
     }
 
-    public static String magicalPowerReply(OptionalInt power) {
-        return REPLY_PREFIX + "Magical Power: " + (power.isPresent() ? power.getAsInt()
-                : "unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)");
+    public static String magicalPowerReply(Optional<AccessoryPower.Reading> power) {
+        String reading = power.map(value -> value.value() + " - " + value.source())
+                .orElse("unavailable (open the Accessory Bag or Maxwell's menu)");
+        return formatReply("Magical Power: " + reading);
     }
 }

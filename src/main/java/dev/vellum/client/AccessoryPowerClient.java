@@ -4,7 +4,7 @@ import dev.vellum.accessorypower.AccessoryPower;
 import dev.vellum.accessorypower.ProfilePower;
 import dev.vellum.chat.PartyCommands;
 import dev.vellum.chattabs.ChatChannel;
-import java.util.OptionalInt;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -15,7 +15,7 @@ import net.minecraft.core.component.DataComponents;
 final class AccessoryPowerClient {
     private static ClientPacketListener connection;
     private static ClientLevel level;
-    private static OptionalInt power = OptionalInt.empty();
+    private static Optional<AccessoryPower.Reading> power = Optional.empty();
     private static Lookup pendingLookup;
 
     private record Lookup(ClientPacketListener connection) {}
@@ -50,19 +50,13 @@ final class AccessoryPowerClient {
         if (connection != client.getConnection() || level != client.level) {
             connection = client.getConnection();
             level = client.level;
-            power = OptionalInt.empty();
+            power = Optional.empty();
         }
     }
 
-    static OptionalInt read(Minecraft client) {
+    private static Optional<AccessoryPower.Reading> read(Minecraft client) {
         updateSession(client);
-        if (!inSkyBlock(client)) return OptionalInt.empty();
-        for (var entry : connection.getListedOnlinePlayers()) {
-            var displayName = entry.getTabListDisplayName();
-            if (displayName == null) continue;
-            var observed = AccessoryPower.fromSummary(displayName.getString());
-            if (observed.isPresent()) return observed;
-        }
+        if (!inSkyBlock(client)) return Optional.empty();
         return power;
     }
 
@@ -72,7 +66,8 @@ final class AccessoryPowerClient {
         String title = screen.getTitle().getString();
         boolean bag = AccessoryPower.isBag(title);
         boolean bags = title.equals("Your Bags");
-        if (!bag && !bags && !AccessoryPower.isMaxwellMenu(title)) return;
+        boolean maxwell = AccessoryPower.isMaxwellMenu(title);
+        if (!bag && !bags && !maxwell) return;
         if (!inSkyBlock(client)) return;
 
         var menu = screen.getMenu();
@@ -87,7 +82,8 @@ final class AccessoryPowerClient {
             for (var line : lore.lines()) {
                 var observed = AccessoryPower.fromSummary(line.getString());
                 if (observed.isPresent()) {
-                    power = observed;
+                    String source = maxwell ? "Maxwell" : "Accessory Bag";
+                    power = Optional.of(new AccessoryPower.Reading(observed.getAsInt(), source));
                     return;
                 }
             }

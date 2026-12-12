@@ -4,6 +4,8 @@ import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
 public final class AccessoryPower {
+    public record Reading(int value, String source) {}
+
     private static final String POWER_LABEL = "(?:Accessory|Magical) Power";
     private static final String POWER_NUMBER = "(?<power>\\d{1,3}(?:,\\d{3}){1,2}|\\d{1,9})";
     private static final Pattern BAG_TITLE = Pattern.compile(

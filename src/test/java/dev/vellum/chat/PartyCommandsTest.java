@@ -38,7 +38,7 @@ class PartyCommandsTest {
         assertTrue(PartyCommands.requestsMagicalPower("Party > Alex: !MP "));
         assertFalse(PartyCommands.requestsMagicalPower("Guild > Alex: !mp"));
         assertFalse(PartyCommands.requestsMagicalPower("Party > Alex: !mp please"));
-        assertEquals("[Vellum] Magical Power: 1234 (profile best)", PartyCommands.profilePowerReply(1234));
+        assertEquals("[Vellum] Magical Power: 1234", PartyCommands.profilePowerReply(1234));
         var power = AccessoryPower.fromSummary("Total: 1,234 Magical Power");
         String reply = PartyCommands.magicalPowerReply(Optional.of(new AccessoryPower.Reading(power.orElseThrow(), "Maxwell")));
         assertEquals("[Vellum] Magical Power: 1234 - Maxwell", reply);

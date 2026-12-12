@@ -16,9 +16,10 @@ final class AccessoryPowerClient {
     private static ClientPacketListener connection;
     private static ClientLevel level;
     private static Optional<AccessoryPower.Reading> power = Optional.empty();
+    private static Optional<String> activeProfile = Optional.empty();
     private static Lookup pendingLookup;
 
-    private record Lookup(ClientPacketListener connection) {}
+    private record Lookup(ClientPacketListener connection, ClientLevel level, Optional<String> profile) {}
 
     private static final class Api {
         static final ProfilePower PROFILE_POWER = ProfilePower.configured();
@@ -31,33 +32,49 @@ final class AccessoryPowerClient {
     }
 
     static void reply(Minecraft client, ClientPacketListener requestedConnection) {
-        if (pendingLookup != null && pendingLookup.connection() == requestedConnection) return;
+        var profile = currentProfile(client);
+        var request = new Lookup(requestedConnection, client.level, profile);
+        if (request.equals(pendingLookup)) return;
         var account = client.getUser().getProfileId();
-        var request = new Lookup(requestedConnection);
         pendingLookup = request;
-        Api.PROFILE_POWER.lookup(account).thenAccept(result -> client.execute(() -> {
+        Api.PROFILE_POWER.lookup(account, profile).thenAccept(result -> client.execute(() -> {
             if (pendingLookup != request) return;
             cancelLookup();
-            if (client.getConnection() != requestedConnection || !account.equals(client.getUser().getProfileId())) return;
+            if (client.getConnection() != requestedConnection || client.level != request.level()
+                    || !account.equals(client.getUser().getProfileId())) return;
+            if (!profile.equals(currentProfile(client))) {
+                reply(client, requestedConnection);
+                return;
+            }
 
             String reply = result.isPresent() ? PartyCommands.profilePowerReply(result.getAsInt())
-                    : PartyCommands.magicalPowerReply(read(client));
+                    : PartyCommands.magicalPowerReply(inSkyBlock(client) ? power : Optional.empty());
             PartyChat.reply(requestedConnection, reply);
         }));
+    }
+
+    private static Optional<String> currentProfile(Minecraft client) {
+        updateSession(client);
+        if (!inSkyBlock(client)) return Optional.empty();
+        for (var entry : connection.getListedOnlinePlayers()) {
+            var name = entry.getTabListDisplayName();
+            if (name == null) continue;
+            var profile = ProfilePower.fromTabLine(name.getString());
+            if (profile.isEmpty()) continue;
+            if (activeProfile.isPresent() && !activeProfile.equals(profile)) power = Optional.empty();
+            activeProfile = profile;
+            break;
+        }
+        return activeProfile;
     }
 
     private static void updateSession(Minecraft client) {
         if (connection != client.getConnection() || level != client.level) {
             connection = client.getConnection();
             level = client.level;
+            activeProfile = Optional.empty();
             power = Optional.empty();
         }
-    }
-
-    private static Optional<AccessoryPower.Reading> read(Minecraft client) {
-        updateSession(client);
-        if (!inSkyBlock(client)) return Optional.empty();
-        return power;
     }
 
     static void tick(Minecraft client) {
@@ -83,6 +100,7 @@ final class AccessoryPowerClient {
                 var observed = AccessoryPower.fromSummary(line.getString());
                 if (observed.isPresent()) {
                     String source = maxwell ? "Maxwell" : "Accessory Bag";
+                    currentProfile(client);
                     power = Optional.of(new AccessoryPower.Reading(observed.getAsInt(), source));
                     return;
                 }

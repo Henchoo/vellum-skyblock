@@ -70,7 +70,7 @@ public final class PartyCommands {
     }
 
     public static String profilePowerReply(int best) {
-        return formatReply("Magical Power: " + best + " (profile best)");
+        return formatReply("Magical Power: " + best);
     }
 
     public static String magicalPowerReply(Optional<AccessoryPower.Reading> power) {

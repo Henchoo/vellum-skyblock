@@ -16,8 +16,10 @@ submit any UUID on that list.
 
 Set `ORG_GRADLE_PROJECT_vellum_mp_endpoint` in the build shell to the Worker
 HTTPS URL with `/mp` appended, then build Vellum. The JAR includes the URL.
-On `!mp`, the client sends its Minecraft UUID and receives the selected
-profile's highest recorded Magical Power. The Durable Object shares the cache
+On `!mp`, the client sends its Minecraft UUID and, when visible in the tab list,
+its current SkyBlock profile name as `profile`. The Worker returns that profile's
+highest recorded Magical Power. Requests without a profile name use Hypixel's
+selected profile. The Durable Object shares the cache
 and request budget across Worker locations while its instance is active.
 A restart clears its in-memory cache and budget. Hypixel's upstream limit
 still applies.

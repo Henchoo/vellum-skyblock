@@ -42,7 +42,8 @@ final class AccessoryPowerClient {
         if (!(client.gui.screen() instanceof ContainerScreen screen)) return;
         String title = screen.getTitle().getString();
         boolean bag = AccessoryPower.isBag(title);
-        if (!bag && !title.equals("Accessory Bag Thaumaturgy")) return;
+        boolean bags = title.equals("Your Bags");
+        if (!bag && !bags && !AccessoryPower.isMaxwellMenu(title)) return;
         if (!inSkyBlock(client)) return;
 
         var menu = screen.getMenu();
@@ -50,7 +51,9 @@ final class AccessoryPowerClient {
         // The Accessory Bag puts its summary in the controls below the accessories.
         int start = bag ? end - 9 : 0;
         for (int slot = start; slot < end; slot++) {
-            var lore = menu.getSlot(slot).getItem().get(DataComponents.LORE);
+            var stack = menu.getSlot(slot).getItem();
+            if (bags && !stack.getHoverName().getString().equals("Accessory Bag")) continue;
+            var lore = stack.get(DataComponents.LORE);
             if (lore == null) continue;
             for (var line : lore.lines()) {
                 var observed = AccessoryPower.fromSummary(line.getString());

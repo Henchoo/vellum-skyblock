@@ -56,6 +56,6 @@ public final class PartyCommands {
 
     private static String magicalPowerReply(OptionalInt power) {
         return REPLY_PREFIX + "Magical Power: " + (power.isPresent() ? power.getAsInt()
-                : "unavailable (enable the Accessory Bag tab widget or open your Accessory Bag)");
+                : "unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)");
     }
 }

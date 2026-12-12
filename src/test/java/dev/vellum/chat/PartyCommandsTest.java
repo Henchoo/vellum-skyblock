@@ -42,7 +42,7 @@ class PartyCommandsTest {
         assertEquals("", PartyCommands.reply("Guild > Alex: !mp", "0.3.16", () -> power));
         assertEquals("[Vellum] Magical Power: 0", PartyCommands.reply("Party > Alex: !mp", "0.3.16",
                 () -> AccessoryPower.fromSummary("Magical Power: 0")));
-        assertEquals("[Vellum] Magical Power: unavailable (enable the Accessory Bag tab widget or open your Accessory Bag)", PartyCommands.reply(
+        assertEquals("[Vellum] Magical Power: unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)", PartyCommands.reply(
                 "Party > Alex: !mp", "0.3.16", () -> AccessoryPower.fromSummary("+3 Accessory Power")));
     }
 

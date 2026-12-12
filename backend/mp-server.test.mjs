@@ -10,7 +10,7 @@ test('serves only the selected profile best and caches it by UUID', async t => {
     const server = createMpServer('dummy', async (url, options) => {
         assert.equal(url, 'https://api.hypixel.net/v2/skyblock/profiles?uuid=' + member);
         assert.equal(options.headers['API-Key'], 'dummy');
-        assert.equal(options.redirect, 'error');
+        assert.equal(options.redirect, 'manual');
         calls++;
         return Response.json({ profiles: [
             { selected: false, members: { [member]: { accessory_bag_storage: { highest_magical_power: 999 } } } },

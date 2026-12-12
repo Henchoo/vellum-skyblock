@@ -12,7 +12,11 @@ export default {
 export class MpLookup {
     constructor(_state, env) {
         const key = env.HYPIXEL_API_KEY?.trim();
-        if (key) this.handle = createMpHandler(key, fetch, parseAllowedPlayers(env.VELLUM_MP_ALLOWED_PLAYERS));
+        if (key) {
+            this.handle = createMpHandler(
+                key, (url, options) => globalThis.fetch(url, options), parseAllowedPlayers(env.VELLUM_MP_ALLOWED_PLAYERS)
+            );
+        }
     }
 
     fetch(request) {

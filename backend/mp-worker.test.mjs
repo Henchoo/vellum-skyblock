@@ -7,10 +7,12 @@ const url = 'https://vellum.example/mp?uuid=' + uuid;
 
 test('routes MP requests to shared lookup and returns cached selected-profile power', async t => {
     let calls = 0;
-    t.mock.method(globalThis, 'fetch', async (target, options) => {
+    t.mock.method(globalThis, 'fetch', async function (target, options) {
+        if (this !== globalThis) throw new TypeError('Illegal invocation');
         const member = uuid.replaceAll('-', '');
         assert.equal(target, 'https://api.hypixel.net/v2/skyblock/profiles?uuid=' + member);
         assert.equal(options.headers['API-Key'], 'test-key');
+        assert.equal(options.redirect, 'manual');
         calls++;
         return Response.json({ profiles: [{
             selected: true,

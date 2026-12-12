@@ -99,6 +99,7 @@ public final class VellumClient implements ClientModInitializer {
         var connection = client.getConnection();
         if (connection != partyConnection) {
             PARTY_REJOIN.reset();
+            AccessoryPowerClient.cancelLookup();
             partyConnection = connection;
         }
         return connection;
@@ -116,8 +117,12 @@ public final class VellumClient implements ClientModInitializer {
         var connection = partyConnection(client);
         var server = connection == null ? null : connection.getServerData();
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
-            String reply = PartyCommands.reply(message, version(), () -> AccessoryPowerClient.read(client));
-            PartyChat.reply(connection, reply);
+            if (PartyCommands.changesParty(message)) AccessoryPowerClient.cancelLookup();
+            if (PartyCommands.requestsMagicalPower(message)) {
+                AccessoryPowerClient.reply(client, connection);
+            } else {
+                PartyChat.reply(connection, PartyCommands.reply(message, version()));
+            }
             String command = PARTY_REJOIN.observe(message, client.getUser().getName(),
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
             if (command != null) connection.sendCommand(command);

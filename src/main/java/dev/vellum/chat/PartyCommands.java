@@ -5,10 +5,16 @@ import dev.vellum.chattabs.ChatChannel;
 import java.util.List;
 import java.util.Locale;
 import java.util.OptionalInt;
-import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 public final class PartyCommands {
     private static final String REPLY_PREFIX = "[Vellum] ";
+    private static final String RANKED_PLAYER = "(?:\\[[^\\]\\r\\n]+] +)*[A-Za-z0-9_]{1,16}";
+    private static final Pattern LEGACY_FORMAT = Pattern.compile("(?i)§[0-9a-fk-or]");
+    private static final Pattern PARTY_CHANGED = Pattern.compile(
+            "You (?:left the party|have been kicked from the party|(?:have )?joined " + RANKED_PLAYER + "'s party)\\."
+                    + "|(?:The party was disbanded because all invites expired|"
+                    + RANKED_PLAYER + " has disbanded the party)[.!]");
     private static final List<String> SLEEP_REPLIES = List.of(
             "Good night. A Voidgloom is checking under its bed for you.",
             "Your minions have the night shift. The cobblestone can wait.",
@@ -37,10 +43,9 @@ public final class PartyCommands {
         return message.startsWith(REPLY_PREFIX) ? message : REPLY_PREFIX + message;
     }
 
-    public static String reply(String message, String version, Supplier<OptionalInt> accessoryPower) {
+    public static String reply(String message, String version) {
         return switch (ChatChannel.partyMessage(message).strip().toLowerCase(Locale.ROOT)) {
             case "!vellum" -> "[Vellum] Version " + version;
-            case "!mp" -> magicalPowerReply(accessoryPower.get());
             case "!sleep" -> sleepReply();
             case "!vhelp" -> "[Vellum] !vhelp, !vellum, !level, !mp, !sleep, !glossy, !minerals, "
                     + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.";
@@ -54,7 +59,20 @@ public final class PartyCommands {
         return formatReply(reply);
     }
 
-    private static String magicalPowerReply(OptionalInt power) {
+    public static boolean requestsMagicalPower(String message) {
+        return ChatChannel.partyMessage(message).strip().equalsIgnoreCase("!mp");
+    }
+
+    public static boolean changesParty(String message) {
+        return LEGACY_FORMAT.matcher(message).replaceAll("").lines().map(String::strip)
+                .anyMatch(line -> PARTY_CHANGED.matcher(line).matches());
+    }
+
+    public static String profilePowerReply(int best) {
+        return formatReply("Magical Power: " + best + " (profile best)");
+    }
+
+    public static String magicalPowerReply(OptionalInt power) {
         return REPLY_PREFIX + "Magical Power: " + (power.isPresent() ? power.getAsInt()
                 : "unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)");
     }

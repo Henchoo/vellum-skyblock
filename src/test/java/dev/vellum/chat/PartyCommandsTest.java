@@ -7,23 +7,24 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class PartyCommandsTest {
     @Test
     void rotatesThroughTheSleepRepliesInPartyChat() {
-        String first = PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16", OptionalInt::empty);
+        String first = PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16");
         var replies = new HashSet<String>();
         replies.add(first);
         assertTrue(first.startsWith("[Vellum] "));
-        assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16", OptionalInt::empty));
-        assertEquals("", PartyCommands.reply("Party > Alex: !sleep please", "0.3.16", OptionalInt::empty));
-        assertEquals("", PartyCommands.reply("Party > Alex: " + first, "0.3.16", OptionalInt::empty));
+        assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16"));
+        assertEquals("", PartyCommands.reply("Party > Alex: !sleep please", "0.3.16"));
+        assertEquals("", PartyCommands.reply("Party > Alex: " + first, "0.3.16"));
         for (int i = 1; i < 19; i++) {
-            String reply = PartyCommands.reply("Party > Alex: !sleep", "0.3.16", OptionalInt::empty);
+            String reply = PartyCommands.reply("Party > Alex: !sleep", "0.3.16");
             assertTrue(reply.startsWith("[Vellum] "));
             assertTrue(replies.add(reply));
         }
-        assertEquals(first, PartyCommands.reply("Party > Alex: !sleep", "0.3.16", OptionalInt::empty));
+        assertEquals(first, PartyCommands.reply("Party > Alex: !sleep", "0.3.16"));
     }
 
     @Test
@@ -33,36 +34,47 @@ class PartyCommandsTest {
     }
 
     @Test
-    void repliesWithTheObservedPowerInPartyChat() {
-        assertTrue(AccessoryPower.isBag("(1/6) Accessory Bag"));
+    void recognizesExactPartyPowerRequestsAndFormatsTheFallback() {
+        assertTrue(PartyCommands.requestsMagicalPower("Party > Alex: !MP "));
+        assertFalse(PartyCommands.requestsMagicalPower("Guild > Alex: !mp"));
+        assertFalse(PartyCommands.requestsMagicalPower("Party > Alex: !mp please"));
+        assertEquals("[Vellum] Magical Power: 1234 (profile best)", PartyCommands.profilePowerReply(1234));
         var power = AccessoryPower.fromSummary("Total Accessory Power: 1,234");
-        String reply = PartyCommands.reply("Party > Alex: !MP", "0.3.16", () -> power);
+        String reply = PartyCommands.magicalPowerReply(power);
         assertEquals("[Vellum] Magical Power: 1234", reply);
-        assertEquals("", PartyCommands.reply("Party > Alex: " + reply, "0.3.16", () -> power));
-        assertEquals("", PartyCommands.reply("Guild > Alex: !mp", "0.3.16", () -> power));
-        assertEquals("[Vellum] Magical Power: 0", PartyCommands.reply("Party > Alex: !mp", "0.3.16",
-                () -> AccessoryPower.fromSummary("Magical Power: 0")));
-        assertEquals("[Vellum] Magical Power: unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)", PartyCommands.reply(
-                "Party > Alex: !mp", "0.3.16", () -> AccessoryPower.fromSummary("+3 Accessory Power")));
+        assertFalse(PartyCommands.requestsMagicalPower("Party > Alex: " + reply));
+        assertEquals("[Vellum] Magical Power: 0", PartyCommands.magicalPowerReply(OptionalInt.of(0)));
+        assertEquals("[Vellum] Magical Power: unavailable (enable the Accessory Bag tab widget or open Maxwell's menu)",
+                PartyCommands.magicalPowerReply(OptionalInt.empty()));
+    }
+
+    @Test
+    void recognizesPartyChangesWithoutTreatingChatAsAChange() {
+        assertTrue(PartyCommands.changesParty("You left the party."));
+        assertTrue(PartyCommands.changesParty("-----\nYou joined [MVP+] Alex's party.\n-----"));
+        assertTrue(PartyCommands.changesParty("You have been kicked from the party."));
+        assertTrue(PartyCommands.changesParty("§a[VIP] Alex §ehas disbanded the party!"));
+        assertFalse(PartyCommands.changesParty("Party > Alex: You left the party."));
+        assertFalse(PartyCommands.changesParty("Party > Alex: Dave has disbanded the party!"));
     }
 
     @Test
     void repliesOnlyToAnExactPartyRequest() {
-        String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VHELP ", "0.3.2", OptionalInt::empty);
+        String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VHELP ", "0.3.2");
         assertEquals("[Vellum] !vhelp, !vellum, !level, !mp, !sleep, !glossy, !minerals, "
                 + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.", reply);
-        assertEquals("", PartyCommands.reply("Guild > Alex: !vhelp", "0.3.2", OptionalInt::empty));
-        assertEquals("", PartyCommands.reply("Party > Alex: !vhelp please", "0.3.2", OptionalInt::empty));
-        assertEquals("", PartyCommands.reply("Party > Alex: " + reply, "0.3.2", OptionalInt::empty));
+        assertEquals("", PartyCommands.reply("Guild > Alex: !vhelp", "0.3.2"));
+        assertEquals("", PartyCommands.reply("Party > Alex: !vhelp please", "0.3.2"));
+        assertEquals("", PartyCommands.reply("Party > Alex: " + reply, "0.3.2"));
     }
 
     @Test
     void reportsTheSuppliedVersionForAnExactPartyRequest() {
         String version = "1.2.3-test";
-        String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VeLluM ", version, OptionalInt::empty);
+        String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VeLluM ", version);
         assertEquals("[Vellum] Version " + version, reply);
-        assertEquals("", PartyCommands.reply("Guild > Alex: !vellum", version, OptionalInt::empty));
-        assertEquals("", PartyCommands.reply("Party > Alex: !vellum please", version, OptionalInt::empty));
-        assertEquals("", PartyCommands.reply("Party > Alex: " + reply, version, OptionalInt::empty));
+        assertEquals("", PartyCommands.reply("Guild > Alex: !vellum", version));
+        assertEquals("", PartyCommands.reply("Party > Alex: !vellum please", version));
+        assertEquals("", PartyCommands.reply("Party > Alex: " + reply, version));
     }
 }

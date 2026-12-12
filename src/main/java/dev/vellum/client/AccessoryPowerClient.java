@@ -1,6 +1,8 @@
 package dev.vellum.client;
 
 import dev.vellum.accessorypower.AccessoryPower;
+import dev.vellum.accessorypower.ProfilePower;
+import dev.vellum.chat.PartyCommands;
 import dev.vellum.chattabs.ChatChannel;
 import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
@@ -14,8 +16,35 @@ final class AccessoryPowerClient {
     private static ClientPacketListener connection;
     private static ClientLevel level;
     private static OptionalInt power = OptionalInt.empty();
+    private static Lookup pendingLookup;
+
+    private record Lookup(ClientPacketListener connection) {}
+
+    private static final class Api {
+        static final ProfilePower PROFILE_POWER = ProfilePower.configured();
+    }
 
     private AccessoryPowerClient() {}
+
+    static void cancelLookup() {
+        pendingLookup = null;
+    }
+
+    static void reply(Minecraft client, ClientPacketListener requestedConnection) {
+        if (pendingLookup != null && pendingLookup.connection() == requestedConnection) return;
+        var account = client.getUser().getProfileId();
+        var request = new Lookup(requestedConnection);
+        pendingLookup = request;
+        Api.PROFILE_POWER.lookup(account).thenAccept(result -> client.execute(() -> {
+            if (pendingLookup != request) return;
+            cancelLookup();
+            if (client.getConnection() != requestedConnection || !account.equals(client.getUser().getProfileId())) return;
+
+            String reply = result.isPresent() ? PartyCommands.profilePowerReply(result.getAsInt())
+                    : PartyCommands.magicalPowerReply(read(client));
+            PartyChat.reply(requestedConnection, reply);
+        }));
+    }
 
     private static void updateSession(Minecraft client) {
         if (connection != client.getConnection() || level != client.level) {

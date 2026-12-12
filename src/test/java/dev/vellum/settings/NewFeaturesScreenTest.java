@@ -36,7 +36,7 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.release.slayer_stack_units"));
         assertFalse(labels.contains("screen.vellum.release.party_rejoin"));
         assertTrue(labels.contains("screen.vellum.release.party_mp"));
-        assertTrue(labels.contains("screen.vellum.release.party_sleep"));
+        assertFalse(labels.contains("screen.vellum.release.party_sleep"));
         assertFalse(labels.contains("screen.vellum.release.slayer_drop_rates"));
         assertFalse(labels.contains("screen.vellum.release.slayer_since"));
         assertFalse(labels.contains("screen.vellum.release.forge_background"));
@@ -45,9 +45,9 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();
-        search.setValue("party_sleep");
-        assertTrue(labels(screen).contains("screen.vellum.release.party_sleep"));
-        assertFalse(labels(screen).contains("screen.vellum.release.party_mp"));
+        search.setValue("party_mp");
+        assertTrue(labels(screen).contains("screen.vellum.release.party_mp"));
+        assertFalse(labels(screen).contains("screen.vellum.release.party_sleep"));
         assertFalse(labels(screen).contains("screen.vellum.settings.no_results"));
 
         click(screen, button(screen, "screen.vellum.settings.all_settings"));

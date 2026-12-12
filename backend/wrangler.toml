@@ -1,0 +1,12 @@
+name = "vellum-mp"
+main = "mp-worker.mjs"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "MP_LOOKUP"
+class_name = "MpLookup"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MpLookup"]

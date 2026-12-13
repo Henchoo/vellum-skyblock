@@ -6,6 +6,8 @@ import dev.vellum.chattabs.ChatChannel;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntUnaryOperator;
 import java.util.regex.Pattern;
 
 public final class PartyCommands {
@@ -36,8 +38,6 @@ public final class PartyCommands {
             "Jerry says good night. The other Jerry says he'll tell you again in five minutes.",
             "The Auction House rejected your bid for five more minutes. Someone put in six.",
             "A Sea Emperor took the bait. It was your last excuse to stay up.");
-    private static int nextSleepReply;
-
     private PartyCommands() {}
 
     public static String formatReply(String message) {
@@ -45,19 +45,17 @@ public final class PartyCommands {
     }
 
     public static String reply(String message, String version) {
+        return reply(message, version, ThreadLocalRandom.current()::nextInt);
+    }
+
+    static String reply(String message, String version, IntUnaryOperator chooseSleepReply) {
         return switch (ChatChannel.partyMessage(message).strip().toLowerCase(Locale.ROOT)) {
             case "!vellum" -> "[Vellum] Version " + version;
-            case "!sleep" -> sleepReply();
+            case "!sleep" -> formatReply(SLEEP_REPLIES.get(chooseSleepReply.applyAsInt(SLEEP_REPLIES.size())));
             case "!vhelp" -> "[Vellum] !vhelp, !vellum, !level, !mp, !sleep, !glossy, !minerals, "
                     + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.";
             default -> "";
         };
-    }
-
-    private static String sleepReply() {
-        String reply = SLEEP_REPLIES.get(nextSleepReply);
-        nextSleepReply = (nextSleepReply + 1) % SLEEP_REPLIES.size();
-        return formatReply(reply);
     }
 
     public static boolean requestsMagicalPower(String message) {

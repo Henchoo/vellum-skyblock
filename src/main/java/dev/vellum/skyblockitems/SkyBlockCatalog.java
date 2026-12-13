@@ -116,7 +116,8 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
                 recipe.requirement(), model, recipe.mobName(), recipe.mobLevel(), recipe.drops());
     }
 
-    private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+    private static final List<String> PET_RARITIES = List.of(
+            "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SPECIAL", "VERY_SPECIAL");
 
     static java.util.Optional<String> petItemId(String petInfo) {
         try {
@@ -137,11 +138,15 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
             return item;
         }
         String[] id = item.id().split(";", -1);
-        if (id.length != 2 || !id[1].matches("[0-5]")) {
+        if (id.length != 2 || id[1].length() != 1) {
+            return item;
+        }
+        int rarity = id[1].charAt(0) - '0';
+        if (rarity < 0 || rarity >= PET_RARITIES.size()) {
             return item;
         }
         JsonElement level = numbers;
-        for (String key : List.of(id[0], PET_RARITIES.get(Integer.parseInt(id[1])))) {
+        for (String key : List.of(id[0], PET_RARITIES.get(rarity))) {
             if (level == null || !level.isJsonObject()) {
                 return item;
             }

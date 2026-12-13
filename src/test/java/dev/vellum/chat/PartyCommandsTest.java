@@ -1,7 +1,7 @@
 package dev.vellum.chat;
 
 import dev.vellum.accessorypower.AccessoryPower;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -11,20 +11,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class PartyCommandsTest {
     @Test
-    void rotatesThroughTheSleepRepliesInPartyChat() {
-        String first = PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16");
-        var replies = new HashSet<String>();
-        replies.add(first);
-        assertTrue(first.startsWith("[Vellum] "));
+    void usesEachRandomPickForSleepRepliesInPartyChat() {
+        var picks = List.of(18, 0, 18).iterator();
+        java.util.function.IntUnaryOperator choose = bound -> {
+            assertEquals(19, bound);
+            return picks.next();
+        };
+        String last = "[Vellum] A Sea Emperor took the bait. It was your last excuse to stay up.";
+        assertEquals(last, PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16", choose));
+        assertEquals("[Vellum] Good night. A Voidgloom is checking under its bed for you.",
+                PartyCommands.reply("Party > [MVP+] Sam: !sleep", "0.3.16", choose));
+        assertEquals(last, PartyCommands.reply("Party > Alex: !sleep", "0.3.16", choose));
+        assertFalse(picks.hasNext());
         assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16"));
         assertEquals("", PartyCommands.reply("Party > Alex: !sleep please", "0.3.16"));
-        assertEquals("", PartyCommands.reply("Party > Alex: " + first, "0.3.16"));
-        for (int i = 1; i < 19; i++) {
-            String reply = PartyCommands.reply("Party > Alex: !sleep", "0.3.16");
-            assertTrue(reply.startsWith("[Vellum] "));
-            assertTrue(replies.add(reply));
-        }
-        assertEquals(first, PartyCommands.reply("Party > Alex: !sleep", "0.3.16"));
+        assertEquals("", PartyCommands.reply("Party > Alex: " + last, "0.3.16"));
     }
 
     @Test

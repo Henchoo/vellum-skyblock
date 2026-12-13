@@ -203,6 +203,41 @@ class SkyBlockCatalogTest {
                 "0.0002 → 0.02% chance", "+1.6 → 160 Fortune"), bee.lore());
     }
 
+    @Test
+    void resolvesSpecialAndVerySpecialPhoenixPreviews() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            for (int tier : List.of(7, 8)) {
+                write(zip, "items/PHOENIX;" + tier + ".json", """
+                        {"internalname":"PHOENIX;%d","displayname":"[Lvl {LVL}] Phoenix",
+                         "lore":["§c+{STRENGTH}","§b+{INTELLIGENCE}","{0} for {1}s","{2}x for {3}s"],
+                         "recipe":{"A1":"FEATHER"}}
+                        """.formatted(tier));
+            }
+            write(zip, "constants/parents.json", "{\"PHOENIX;8\":[\"PHOENIX;7\"]}");
+            String numbers = """
+                    {"1":{"statNums":{"STRENGTH":10.5,"INTELLIGENCE":51},"otherNums":[10.1,2,1.1,2]},
+                     "100":{"statNums":{"STRENGTH":60,"INTELLIGENCE":150},"otherNums":[20,4,13,4]}}
+                    """;
+            write(zip, "constants/petnums.json",
+                    "{\"PHOENIX\":{\"SPECIAL\":" + numbers + ",\"VERY_SPECIAL\":" + numbers + "}}");
+        }
+
+        var items = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).items();
+        for (int tier : List.of(7, 8)) {
+            var phoenix = items.get("PHOENIX;" + tier);
+            assertEquals("[Lvl 1 → 100] Phoenix", phoenix.name());
+            assertEquals(List.of("§c+10.5 → 60", "§b+51 → 150", "10.1 → 20 for 2 → 4s",
+                    "1.1 → 13x for 2 → 4s"), phoenix.lore());
+        }
+        assertEquals("PHOENIX;7", SkyBlockCatalog.petItemId("""
+                {"type":"PHOENIX","tier":"SPECIAL"}
+                """).orElseThrow());
+        assertEquals("PHOENIX;8", SkyBlockCatalog.petItemId("""
+                {"type":"PHOENIX","tier":"VERY_SPECIAL"}
+                """).orElseThrow());
+    }
+
     private static void write(ZipOutputStream zip, String name, String contents) throws IOException {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(contents.getBytes(StandardCharsets.UTF_8));

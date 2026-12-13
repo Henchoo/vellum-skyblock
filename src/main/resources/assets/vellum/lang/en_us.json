@@ -1,5 +1,5 @@
 {
-  "screen.vellum.release.party_sleep": "Type !sleep in party chat to say good night or nudge someone to get some rest. Vellum picks a random SkyBlock bedtime reply.",
+  "screen.vellum.release.party_sleep": "Type !sleep in party chat for a random SkyBlock good-night or bedtime nudge. Use !sleep [Name] to give a specific player their own bedtime announcement.",
   "screen.vellum.release.rei_special_pets": "REI shows level, stat, and ability ranges for Special and Very Special pets.",
   "screen.vellum.release.party_mp": "Type !mp in party chat to look up your current SkyBlock profile's highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",

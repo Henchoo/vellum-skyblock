@@ -17,15 +17,34 @@ class PartyCommandsTest {
             assertEquals(19, bound);
             return picks.next();
         };
-        String last = "[Vellum] A Sea Emperor took the bait. It was your last excuse to stay up.";
+        String last = "[Vellum] Good night to whoever is tapping out. The next Sea Emperor is tomorrow's problem.";
         assertEquals(last, PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16", choose));
-        assertEquals("[Vellum] Good night. A Voidgloom is checking under its bed for you.",
+        assertEquals("[Vellum] Good night to whoever is logging off. The minions have the night shift.",
                 PartyCommands.reply("Party > [MVP+] Sam: !sleep", "0.3.16", choose));
         assertEquals(last, PartyCommands.reply("Party > Alex: !sleep", "0.3.16", choose));
         assertFalse(picks.hasNext());
         assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16"));
-        assertEquals("", PartyCommands.reply("Party > Alex: !sleep please", "0.3.16"));
+        assertEquals("", PartyCommands.reply("Party > Alex: !sleep please Alex", "0.3.16"));
         assertEquals("", PartyCommands.reply("Party > Alex: " + last, "0.3.16"));
+    }
+
+    @Test
+    void announcesBedtimeForTheNamedPlayerAndRejectsInvalidTargets() {
+        var picks = List.of(0, 3).iterator();
+        java.util.function.IntUnaryOperator choose = bound -> {
+            assertEquals(8, bound);
+            return picks.next();
+        };
+        assertEquals("[Vellum] RARE DROP! Sky_Player7 found a Legendary Pillow. Right-click to claim eight hours of sleep.",
+                PartyCommands.reply("§9Party > §b[MVP+] Alex: !SlEeP   Sky_Player7 ", "0.3.19", choose));
+        assertEquals("[Vellum] QUEST STARTED! Alex must find the bed before saying 'one more run' again.",
+                PartyCommands.reply("Party > Alex: !sleep Alex", "0.3.19", choose));
+        assertFalse(picks.hasNext());
+        for (String invalid : List.of("Guild > Alex: !sleep Sam", "Party > Alex: !sleep Sam Pat",
+                "Party > Alex: !sleep @Sam", "Party > Alex: !sleep abcdefghijklmnopq",
+                "Party > Alex: !sleepover Sam", "Party > Alex: [Vellum] !sleep Sam")) {
+            assertEquals("", PartyCommands.reply(invalid, "0.3.19", choose));
+        }
     }
 
     @Test
@@ -63,7 +82,7 @@ class PartyCommandsTest {
     @Test
     void repliesOnlyToAnExactPartyRequest() {
         String reply = PartyCommands.reply("§9Party > §b[MVP+] Alex: !VHELP ", "0.3.2");
-        assertEquals("[Vellum] !vhelp, !vellum, !level, !mp, !sleep, !glossy, !minerals, "
+        assertEquals("[Vellum] !vhelp, !vellum, !level, !mp, !sleep [Name], !glossy, !minerals, "
                 + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.", reply);
         assertEquals("", PartyCommands.reply("Guild > Alex: !vhelp", "0.3.2"));
         assertEquals("", PartyCommands.reply("Party > Alex: !vhelp please", "0.3.2"));

@@ -5,6 +5,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.vellum.chat.ChatHistory;
 import dev.vellum.chat.PartyCommands;
 import dev.vellum.chat.PartyRejoin;
+import dev.vellum.chat.PartySleep;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
 import dev.vellum.helditem.HeldItemOption;
@@ -29,6 +30,7 @@ import org.slf4j.LoggerFactory;
 public final class VellumClient implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("vellum");
     private static final PartyRejoin PARTY_REJOIN = new PartyRejoin();
+    private static final PartySleep PARTY_SLEEP = new PartySleep();
     private static ClientPacketListener partyConnection;
 
     public static ModelScales modelScales() {
@@ -99,6 +101,7 @@ public final class VellumClient implements ClientModInitializer {
         var connection = client.getConnection();
         if (connection != partyConnection) {
             PARTY_REJOIN.reset();
+            PARTY_SLEEP.reset();
             AccessoryPowerClient.cancelLookup();
             partyConnection = connection;
         }
@@ -117,14 +120,17 @@ public final class VellumClient implements ClientModInitializer {
         var connection = partyConnection(client);
         var server = connection == null ? null : connection.getServerData();
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
+            long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
+            var sleep = PARTY_SLEEP.observe(message, now);
+            if (sleep.requestRoster()) connection.sendCommand("party list");
+            sleep.replies().forEach(reply -> PartyChat.reply(connection, reply));
             if (PartyCommands.changesParty(message)) AccessoryPowerClient.cancelLookup();
             if (PartyCommands.requestsMagicalPower(message)) {
                 AccessoryPowerClient.reply(client, connection);
             } else {
                 PartyChat.reply(connection, PartyCommands.reply(message, version()));
             }
-            String command = PARTY_REJOIN.observe(message, client.getUser().getName(),
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+            String command = PARTY_REJOIN.observe(message, client.getUser().getName(), now);
             if (command != null) connection.sendCommand(command);
         }
     }

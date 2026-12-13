@@ -29,21 +29,14 @@ class PartyCommandsTest {
     }
 
     @Test
-    void announcesBedtimeForTheNamedPlayerAndRejectsInvalidTargets() {
-        var picks = List.of(0, 3).iterator();
-        java.util.function.IntUnaryOperator choose = bound -> {
-            assertEquals(8, bound);
-            return picks.next();
-        };
-        assertEquals("[Vellum] RARE DROP! Sky_Player7 found a Legendary Pillow. Right-click to claim eight hours of sleep.",
-                PartyCommands.reply("§9Party > §b[MVP+] Alex: !SlEeP   Sky_Player7 ", "0.3.19", choose));
-        assertEquals("[Vellum] QUEST STARTED! Alex must find the bed before saying 'one more run' again.",
-                PartyCommands.reply("Party > Alex: !sleep Alex", "0.3.19", choose));
-        assertFalse(picks.hasNext());
+    void recognizesNamedRequestsWithoutReplyingBeforeRosterLookup() {
+        String message = "§9Party > §b[MVP+] Alex: !SlEeP   Sky_Player7 ";
+        assertEquals("Sky_Player7", PartyCommands.sleepPrefix(message));
+        assertEquals("", PartyCommands.reply(message, "0.3.19"));
         for (String invalid : List.of("Guild > Alex: !sleep Sam", "Party > Alex: !sleep Sam Pat",
                 "Party > Alex: !sleep @Sam", "Party > Alex: !sleep abcdefghijklmnopq",
                 "Party > Alex: !sleepover Sam", "Party > Alex: [Vellum] !sleep Sam")) {
-            assertEquals("", PartyCommands.reply(invalid, "0.3.19", choose));
+            assertEquals("", PartyCommands.sleepPrefix(invalid));
         }
     }
 

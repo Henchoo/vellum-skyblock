@@ -60,23 +60,23 @@ public final class PartyCommands {
     }
 
     static String reply(String message, String version, IntUnaryOperator chooseSleepReply) {
-        String command = ChatChannel.partyMessage(message).strip();
-        return switch (command.toLowerCase(Locale.ROOT)) {
+        return switch (ChatChannel.partyMessage(message).strip().toLowerCase(Locale.ROOT)) {
             case "!vellum" -> "[Vellum] Version " + version;
             case "!sleep" -> formatReply(SLEEP_REPLIES.get(chooseSleepReply.applyAsInt(SLEEP_REPLIES.size())));
             case "!vhelp" -> "[Vellum] !vhelp, !vellum, !level, !mp, !sleep [Name], !glossy, !minerals, "
                     + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.";
-            default -> targetedSleepReply(command, chooseSleepReply);
+            default -> "";
         };
     }
 
-    private static String targetedSleepReply(String command, IntUnaryOperator chooseSleepReply) {
-        var request = TARGETED_SLEEP.matcher(command);
-        if (!request.matches() || !ChatChannel.isUsername(request.group(1))) {
-            return "";
-        }
+    static String sleepPrefix(String message) {
+        var request = TARGETED_SLEEP.matcher(ChatChannel.partyMessage(message).strip());
+        return request.matches() && ChatChannel.isUsername(request.group(1)) ? request.group(1) : "";
+    }
+
+    static String targetedSleepReply(String username, IntUnaryOperator chooseSleepReply) {
         String reply = TARGETED_SLEEP_REPLIES.get(chooseSleepReply.applyAsInt(TARGETED_SLEEP_REPLIES.size()));
-        return formatReply(reply.formatted(request.group(1)));
+        return formatReply(reply.formatted(username));
     }
 
     public static boolean requestsMagicalPower(String message) {

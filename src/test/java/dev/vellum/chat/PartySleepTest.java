@@ -1,68 +1,81 @@
 package dev.vellum.chat;
 
 import org.junit.jupiter.api.Test;
-import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PartySleepTest {
-    private static final String ROSTER = """
-            ------------------------------------
-            Party Members (4)
-
-            Party Leader: [MVP+] Alex ●
-            Party Moderators: [VIP] Hen ●
-            Party Members: §a[VIP+] Henchoo ● §cHenry ●
-            ------------------------------------ (x2)
-            """;
+    private static final String LOCAL = "LocalPlayer";
 
     @Test
-    void waitsForTheWholeRosterAndResolvesUniquePrefixesIgnoringCase() {
+    void learnsQuietMembersFromJoinNoticesAndTheSenderFromPartyChat() {
         var sleep = new PartySleep();
-        assertTrue(sleep.observe("Party > Alex: !sleep HENC", 1).requestRoster());
-        assertEquals(List.of(), sleep.observe("Party Members (3)", 2).replies());
-        assertEquals(List.of(), sleep.observe("Party Leader: [MVP+] Alex ●", 3).replies());
-        assertEquals(List.of(), sleep.observe("Party Members: [VIP] Henchoo ● Sam ●", 4).replies());
-        assertEquals(List.of("[Vellum] RARE DROP! Henchoo found a Legendary Pillow. Right-click to claim eight hours of sleep."),
-                sleep.observe("------------------------------------", 5, bound -> 0).replies());
+        assertEquals("", sleep.observe("You have joined [MVP+] Alex's party!", LOCAL));
+        assertEquals("", sleep.observe("You'll be partying with: [VIP] Henchoo, Sam", LOCAL));
+        assertEquals("[Vellum] RARE DROP! Henchoo found a Legendary Pillow. Right-click to claim eight hours of sleep.",
+                sleep.observe("Party > [VIP] Taylor: !sleep HEN", LOCAL, bound -> 0));
+        assertTrue(sleep.observe("Party > Alex: !sleep tay", LOCAL, bound -> 0).contains("Taylor found"));
+        assertTrue(sleep.observe("Party > Alex: !sleep loc", LOCAL, bound -> 0).contains("LocalPlayer found"));
     }
 
     @Test
-    void prefersExactNamesAndAsksForMoreLettersOnlyWhenNeeded() {
+    void learnsJoinsAndResolvesOnlyKnownPartyMembers() {
         var sleep = new PartySleep();
-        assertTrue(sleep.observe("Party > Alex: !sleep hen", 1).requestRoster());
-        assertFalse(sleep.observe("Party > Alex: !sleep he", 2).requestRoster());
-        assertFalse(sleep.observe("Party > Alex: !sleep Steve", 3).requestRoster());
-        assertEquals(List.of("[Vellum] QUEST STARTED! Hen must find the bed before saying 'one more run' again.",
-                        "[Vellum] More than one party member matches he. Try a longer name.",
-                        "[Vellum] No party member matches steve."),
-                sleep.observe(ROSTER, 4, bound -> 3).replies());
+        sleep.observe("Party Finder > Henchoo joined the dungeon group! (Mage Level 40)", LOCAL);
+        sleep.observe("[VIP+] Henry joined the party.", LOCAL);
+        sleep.observe("[MVP+] Hen joined the party.", LOCAL);
+        sleep.observe("Guild > outsider: Hi", LOCAL);
+        assertTrue(sleep.observe("Party > Alex: !sleep hen", LOCAL, bound -> 3).contains("Hen must"));
+        assertEquals("[Vellum] More than one known party member matches he. Try a longer name.",
+                sleep.observe("Party > Alex: !sleep he", LOCAL));
+        assertEquals("[Vellum] No known party member matches outsider.",
+                sleep.observe("Party > Alex: !sleep outsider", LOCAL));
     }
 
     @Test
-    void ignoresStaleOrIncompleteRostersAndCancelsWhenThePartyChanges() {
-        var sleep = new PartySleep();
-        assertFalse(sleep.observe("Guild > Alex: !sleep hen", 0).requestRoster());
-        assertTrue(sleep.observe("Party > Alex: !sleep hen", 1).requestRoster());
-        assertEquals(List.of(), sleep.observe(ROSTER, 5_001).replies());
-        assertTrue(sleep.observe("Party > Alex: !sleep hen", 5_002).requestRoster());
-        assertEquals(List.of(), sleep.observe(ROSTER.replace("Members (4)", "Members (5)"), 5_003).replies());
-        assertTrue(sleep.observe("Party > Alex: !sleep hen", 5_004).requestRoster());
-        sleep.observe("You have been kicked from the party by [MVP+] Alex", 5_005);
-        assertEquals(List.of(), sleep.observe(ROSTER, 5_006).replies());
-        assertTrue(sleep.observe("Party > Alex: !sleep hen", 5_007).requestRoster());
-    }
-
-    @Test
-    void dropsInFlightRostersWhenAMemberLeavesBeforeTheClosingLine() {
-        for (String removal : List.of("Kicked [VIP+] Henchoo because they were offline.",
+    void removesDepartedMembersAndClearsThePreviousPartyOnJoiningAnother() {
+        for (String removal : new String[]{
+                "[VIP+] Henchoo has left the party.",
+                "Kicked [VIP+] Henchoo because they were offline.",
                 "[VIP+] Henchoo was removed from your party because they disconnected.",
-                "The party was transferred to [MVP+] Alex because [VIP+] Henchoo left")) {
+                "The party was transferred to [MVP+] Alex because [VIP+] Henchoo left"}) {
             var sleep = new PartySleep();
-            assertTrue(sleep.observe("Party > Alex: !sleep henc", 1).requestRoster());
-            sleep.observe("Party Members (2)\nParty Leader: [MVP+] Alex ●\nParty Members: [VIP+] Henchoo ●", 2);
-            sleep.observe(removal, 3);
-            assertEquals(List.of(), sleep.observe("------------------------------------", 4).replies());
+            sleep.observe("Party > Henchoo: Hi", LOCAL);
+            sleep.observe(removal, LOCAL);
+            assertEquals("[Vellum] No known party member matches henc.",
+                    sleep.observe("Party > Alex: !sleep henc", LOCAL));
         }
+
+        var sleep = new PartySleep();
+        sleep.observe("Party > Henchoo: Hi", LOCAL);
+        sleep.observe("You have joined [MVP+] Sam's party!", LOCAL);
+        assertEquals("[Vellum] No known party member matches henc.",
+                sleep.observe("Party > Sam: !sleep henc", LOCAL));
+        assertTrue(sleep.observe("Party > Alex: !sleep sam", LOCAL, bound -> 0).contains("Sam found"));
+        sleep.observe("You have been kicked from the party by [MVP+] Sam", LOCAL);
+        assertEquals("[Vellum] No known party member matches sam.",
+                sleep.observe("Party > Alex: !sleep sam", LOCAL));
+    }
+
+    @Test
+    void canLearnFromAManuallyDisplayedRosterAndIgnoresAnInterruptedSnapshot() {
+        var sleep = new PartySleep();
+        sleep.observe("Party Members (2)\nParty Leader: [MVP+] LocalPlayer ●\nParty Members: [VIP+] Henchoo ●", LOCAL);
+        sleep.observe("Kicked [VIP+] Henchoo because they were offline.", LOCAL);
+        sleep.observe("------------------------------------", LOCAL);
+        assertEquals("[Vellum] No known party member matches henc.",
+                sleep.observe("Party > Alex: !sleep henc", LOCAL));
+
+        sleep.observe("""
+                ------------------------------------
+                Party Members (3)
+
+                Party Leader: [MVP+] LocalPlayer ●
+                Party Moderators: [VIP] Henchoo ●
+                Party Members: §b[MVP+] Alex ●
+                ------------------------------------
+                """, LOCAL);
+        assertTrue(sleep.observe("Party > Alex: !sleep henc", LOCAL, bound -> 0).contains("Henchoo found"));
     }
 }

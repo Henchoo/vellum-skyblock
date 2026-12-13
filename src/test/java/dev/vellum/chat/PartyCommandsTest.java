@@ -1,6 +1,7 @@
 package dev.vellum.chat;
 
 import dev.vellum.accessorypower.AccessoryPower;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -12,12 +13,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class PartyCommandsTest {
     @Test
     void usesEachRandomPickForSleepRepliesInPartyChat() {
-        var picks = List.of(18, 0, 18).iterator();
+        var picks = List.of(29, 0, 29).iterator();
         java.util.function.IntUnaryOperator choose = bound -> {
-            assertEquals(19, bound);
+            assertEquals(30, bound);
             return picks.next();
         };
-        String last = "[Vellum] Good night to whoever is tapping out. The next Sea Emperor is tomorrow's problem.";
+        String last = "[Vellum] The Traveling Zoo is closed. Even the Blue Whale has called it a night.";
         assertEquals(last, PartyCommands.reply("Party > Alex: !SlEeP ", "0.3.16", choose));
         assertEquals("[Vellum] Good night to whoever is logging off. The minions have the night shift.",
                 PartyCommands.reply("Party > [MVP+] Sam: !sleep", "0.3.16", choose));
@@ -26,6 +27,28 @@ class PartyCommandsTest {
         assertEquals("", PartyCommands.reply("Guild > Alex: !sleep", "0.3.16"));
         assertEquals("", PartyCommands.reply("Party > Alex: !sleep please Alex", "0.3.16"));
         assertEquals("", PartyCommands.reply("Party > Alex: " + last, "0.3.16"));
+    }
+
+    @Test
+    void offersThirtyDistinctRepliesForEachSleepCommand() {
+        var general = new HashSet<String>();
+        var targeted = new HashSet<String>();
+        var sleep = new PartySleep();
+        sleep.observe("Henchoo joined the party.", "Alex");
+        for (int index = 0; index < 30; index++) {
+            int pick = index;
+            java.util.function.IntUnaryOperator choose = bound -> {
+                assertEquals(30, bound);
+                return pick;
+            };
+            String goodNight = PartyCommands.reply("Party > Alex: !sleep", "0.3.16", choose);
+            String announcement = sleep.observe("Party > Alex: !sleep henc", "Alex", choose).partyMessage();
+            assertTrue(goodNight.startsWith("[Vellum] "));
+            assertTrue(announcement.startsWith("[Vellum] "));
+            assertTrue(announcement.contains("Henchoo"));
+            assertTrue(general.add(goodNight));
+            assertTrue(targeted.add(announcement));
+        }
     }
 
     @Test

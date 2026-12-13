@@ -10,6 +10,9 @@ import java.util.function.IntUnaryOperator;
 import java.util.regex.Pattern;
 
 public final class PartySleep {
+    public record Reply(String partyMessage, String localMessage) {}
+
+    private static final Reply NO_REPLY = new Reply("", "");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final String PLAYER = "(?:\\[[^\\]]+]\\h*)*([A-Za-z0-9_]{1,16})";
     private static final Pattern PLAYER_NAME = Pattern.compile(PLAYER);
@@ -47,23 +50,24 @@ public final class PartySleep {
         return List.copyOf(members.values());
     }
 
-    public String observe(String message, String localPlayer) {
+    public Reply observe(String message, String localPlayer) {
         return observe(message, localPlayer, ThreadLocalRandom.current()::nextInt);
     }
 
-    String observe(String message, String localPlayer, IntUnaryOperator chooseReply) {
+    Reply observe(String message, String localPlayer, IntUnaryOperator chooseReply) {
         String sender = ChatChannel.partySender(message);
         if (!sender.isEmpty()) {
             addMember(localPlayer);
             addMember(sender);
             String prefix = PartyCommands.sleepPrefix(message);
-            return prefix.isEmpty() ? "" : replyTo(prefix, chooseReply);
+            if (prefix.isEmpty() || !sender.equalsIgnoreCase(localPlayer)) return NO_REPLY;
+            return replyTo(prefix, chooseReply);
         }
         if (ChatChannel.destination(message) == ChatChannel.ALL) {
             FORMATTING.matcher(message).replaceAll("").lines()
                     .map(String::strip).forEach(line -> observeNotice(line, localPlayer));
         }
-        return "";
+        return NO_REPLY;
     }
 
     private void observeNotice(String line, String localPlayer) {
@@ -150,18 +154,14 @@ public final class PartySleep {
         }
     }
 
-    private String replyTo(String prefix, IntUnaryOperator chooseReply) {
+    private Reply replyTo(String prefix, IntUnaryOperator chooseReply) {
         String normalized = normalize(prefix);
-        String exact = members.get(normalized);
-        if (exact != null) return PartyCommands.targetedSleepReply(exact, chooseReply);
-
-        var matches = members.entrySet().stream()
-                .filter(entry -> entry.getKey().startsWith(normalized))
-                .map(Map.Entry::getValue).toList();
-        if (matches.size() == 1) return PartyCommands.targetedSleepReply(matches.getFirst(), chooseReply);
-        return PartyCommands.formatReply(matches.isEmpty()
-                ? "No known party member matches " + prefix + "."
-                : "More than one known party member matches " + prefix + ". Try a longer name.");
+        for (var member : members.entrySet()) {
+            if (member.getKey().startsWith(normalized)) {
+                return new Reply(PartyCommands.targetedSleepReply(member.getValue(), chooseReply), "");
+            }
+        }
+        return new Reply("", PartyCommands.formatReply("No known party member matches " + prefix + "."));
     }
 
     private static String normalize(String name) {

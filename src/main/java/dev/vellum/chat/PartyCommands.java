@@ -38,7 +38,18 @@ public final class PartyCommands {
             "Night to whoever is heading to bed. Leave a Glossy Gemstone on as a night-light.",
             "Jerry says good night to whoever is calling it. The other Jerry says go to bed, too.",
             "The Auction House rejected the party's bid for five more minutes. Bedtime.",
-            "Good night to whoever is tapping out. The next Sea Emperor is tomorrow's problem.");
+            "Good night to whoever is tapping out. The next Sea Emperor is tomorrow's problem.",
+            "The Experimentation Table can wait. You've done enough clicking for tonight.",
+            "The King has one last commission for the party. Get some sleep.",
+            "The Personal Compactor turned all those yawns into an Enchanted Yawn. Good night.",
+            "The Rift timer is up. Back to your regularly scheduled bedtime.",
+            "The Barn is quiet, the crops are watered, and the Replenish hoe is off duty.",
+            "The last burrow leads straight to bed. The Griffin can finish the route tomorrow.",
+            "The Bits Shop is sold out of excuses to stay up. Good night, party.",
+            "The museum has accepted tonight's final donation: everyone's remaining energy.",
+            "The Crystal Nucleus has five crystals. This party needs at least eight hours.",
+            "The Catacombs elevator is closing for the night. Please take all blankets with you.",
+            "The Traveling Zoo is closed. Even the Blue Whale has called it a night.");
 
     private static final List<String> TARGETED_SLEEP_REPLIES = List.of(
             "RARE DROP! %s found a Legendary Pillow. Right-click to claim eight hours of sleep.",
@@ -48,7 +59,29 @@ public final class PartyCommands {
             "RNG METER FULL! %s's next guaranteed drop is a full night's sleep.",
             "FORGE COMPLETE! %s's blanket is ready. Collect it before the next commission.",
             "PARTY FINDER: %s joined Bedtime (1/1). No requirements. Good night!",
-            "JERRY DELIVERY! %s has a pillow waiting on the island. Pick it up and call it a night.");
+            "JERRY DELIVERY! %s has a pillow waiting on the island. Pick it up and call it a night.",
+            "COLLECTION UNLOCKED! %s reached Pillow I by getting into bed.",
+            "SKILL LEVEL UP! %s reached Sleeping 50. The next level unlocks after breakfast.",
+            "CO-OP NOTICE! %s has put the island in quiet mode until morning.",
+            "MINION REPORT! %s's minions have agreed to cover the night shift.",
+            "EXPERIMENT COMPLETE! %s remembered every tile except the one that said stay up.",
+            "SLAYER QUEST COMPLETE! %s defeated the urge to queue one more run.",
+            "RIFT TIME EXPIRED! %s has been warped directly to bed.",
+            "MUSEUM DONATION! %s donated tonight's last bit of energy to the curator.",
+            "GARDEN VISITOR! %s accepted a request for eight hours away from the crops.",
+            "CRIMSON ISLE REPUTATION! %s gained favor with both factions by calling it a night.",
+            "COMMISSION COMPLETE! %s can claim the reward after a full night's rest.",
+            "FISHING ALERT! %s reeled in a blanket. The sea creatures can wait.",
+            "WARDROBE SWAP! %s equipped pajamas and gained immunity to one more run.",
+            "POWER SELECTED! %s switched to Well Rested. Maxwell approves.",
+            "PET SITTER UPDATE! %s left the pets with Kat and remembered to get some rest too.",
+            "BANK DEPOSIT! %s put tonight's coins away and closed the vault until morning.",
+            "TELEPORT PAD ACTIVATED! %s arrived at the bedroom with zero travel time.",
+            "NUCLEUS RUN COMPLETE! %s turned in five crystals and earned a quiet night.",
+            "BINGO COMPLETE! %s checked off the final square by logging off on time.",
+            "RECIPE UNLOCKED! %s can craft one good night's sleep with a pillow and a blanket.",
+            "BAZAAR FILL! %s's order for a quiet evening just filled in full.",
+            "DUNGEON CHEST OPENED! %s chose the free chest and pulled an early bedtime.");
     private PartyCommands() {}
 
     public static String formatReply(String message) {

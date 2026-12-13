@@ -124,7 +124,11 @@ public final class VellumClient implements ClientModInitializer {
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
             long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
             String localPlayer = client.getUser().getName();
-            PartyChat.reply(connection, PARTY_SLEEP.observe(message, localPlayer));
+            var sleep = PARTY_SLEEP.observe(message, localPlayer);
+            PartyChat.reply(connection, sleep.partyMessage());
+            if (!sleep.localMessage().isEmpty()) {
+                client.gui.hud.setOverlayMessage(Component.literal(sleep.localMessage()), false);
+            }
             if (PartyCommands.changesParty(message)) AccessoryPowerClient.cancelLookup();
             if (PartyCommands.requestsMagicalPower(message)) {
                 AccessoryPowerClient.reply(client, connection);

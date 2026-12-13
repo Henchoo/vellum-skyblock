@@ -33,7 +33,7 @@
   "screen.vellum.release.slayer_emblem_totals": "Open /emblem and choose Slayer to use the menu’s highest-tier kill counts for drop rates and !since before the first drop.",
   "screen.vellum.release.slayer_party_totals": "Slayer party commands include earlier boss kills in drop rates and recognize INSANE DROP! announcements.",
   "screen.vellum.release.slayer_single_drop_rates": "Party replies show item totals for stack drops, Slayer tokens, and upgraded tokens. Other single-item drops keep their rates.",
-  "screen.vellum.release.party_rejoin": "When you lead a Hypixel party, !67 kicks the sender immediately and waits for Hypixel to confirm the kick before sending an invite.",
+  "screen.vellum.release.party_rejoin": "Only the known Hypixel party leader responds to !67. Vellum kicks the sender and waits for Hypixel to confirm before inviting them back.",
   "screen.vellum.release.slayer_manual_drops": "Adjust Slayer history with /vel drop add/remove \"item\" count or /vel boss add/remove wolf count. Drop commands accept party aliases, Slayer types autocomplete, and successful changes show a colored confirmation.",
   "key.category.vellum.vellum": "Vellum",
   "key.vellum.slot_edit": "Slot Edit",

@@ -29,12 +29,18 @@ public final class PartySleep {
                     + "|You are not currently in a party\\.");
     private static final String JOINED_WITH = "You'll be partying with: ";
     private static final Pattern ROSTER_SIZE = Pattern.compile("Party Members \\(([0-9]{1,3})\\)");
-    private static final Pattern ROSTER_ROW = Pattern.compile("Party (?:Leader|Moderators|Members): (.+)");
+    private static final Pattern ROSTER_ROW = Pattern.compile("Party (Leader|Moderators|Members): (.+)");
     private static final Pattern SEPARATOR = Pattern.compile("[-─]{5,}(?: \\(x[0-9]+\\))?");
 
     private final Map<String, String> members = new LinkedHashMap<>();
     private final Map<String, String> listedMembers = new LinkedHashMap<>();
     private int expectedMembers;
+    private String leader;
+    private String listedLeader;
+
+    public boolean isLeader(String player) {
+        return player.equalsIgnoreCase(leader);
+    }
 
     public String observe(String message, String localPlayer) {
         return observe(message, localPlayer, ThreadLocalRandom.current()::nextInt);
@@ -65,6 +71,7 @@ public final class PartySleep {
             reset();
             addMember(localPlayer);
             addMember(joinedParty.group(1));
+            leader = joinedParty.group(1);
         } else if (PartyCommands.changesParty(line) || PARTY_ENDED.matcher(line).matches()) {
             reset();
         } else if (line.startsWith(JOINED_WITH)) {
@@ -82,6 +89,7 @@ public final class PartySleep {
             clearListedMembers();
             addMember(localPlayer);
             addMember(transferred.group(1));
+            leader = transferred.group(1);
             if (transferred.group(2).equals("because")) removeMember(transferred.group(3), localPlayer);
             else addMember(transferred.group(3));
         } else if (invited.matches()) {
@@ -102,11 +110,16 @@ public final class PartySleep {
         } else if (expectedMembers > 0) {
             var row = ROSTER_ROW.matcher(line);
             if (row.matches()) {
-                readNames(row.group(1), "●", listedMembers);
+                readNames(row.group(2), "●", listedMembers);
+                if (row.group(1).equals("Leader")) {
+                    var listed = PLAYER_NAME.matcher(row.group(2).replace("●", "").strip());
+                    listedLeader = listed.matches() ? listed.group(1) : null;
+                }
             } else if (SEPARATOR.matcher(line).matches()) {
                 if (listedMembers.size() == expectedMembers) {
                     members.clear();
                     members.putAll(listedMembers);
+                    leader = listedLeader;
                 }
                 clearListedMembers();
             }
@@ -126,7 +139,10 @@ public final class PartySleep {
 
     private void removeMember(String name, String localPlayer) {
         if (name.equalsIgnoreCase(localPlayer)) reset();
-        else members.remove(normalize(name));
+        else {
+            members.remove(normalize(name));
+            if (name.equalsIgnoreCase(leader)) leader = null;
+        }
     }
 
     private String replyTo(String prefix, IntUnaryOperator chooseReply) {
@@ -150,10 +166,12 @@ public final class PartySleep {
     private void clearListedMembers() {
         listedMembers.clear();
         expectedMembers = 0;
+        listedLeader = null;
     }
 
     public void reset() {
         members.clear();
+        leader = null;
         clearListedMembers();
     }
 }

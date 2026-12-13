@@ -111,7 +111,8 @@ public final class VellumClient implements ClientModInitializer {
     private static void tickPartyRejoin(Minecraft client) {
         var connection = partyConnection(client);
         if (connection == null) return;
-        String command = PARTY_REJOIN.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+        String command = PARTY_REJOIN.tick(PARTY_SLEEP.isLeader(client.getUser().getName()),
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
         if (command != null) connection.sendCommand(command);
     }
 
@@ -121,14 +122,15 @@ public final class VellumClient implements ClientModInitializer {
         var server = connection == null ? null : connection.getServerData();
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
             long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
-            PartyChat.reply(connection, PARTY_SLEEP.observe(message, client.getUser().getName()));
+            String localPlayer = client.getUser().getName();
+            PartyChat.reply(connection, PARTY_SLEEP.observe(message, localPlayer));
             if (PartyCommands.changesParty(message)) AccessoryPowerClient.cancelLookup();
             if (PartyCommands.requestsMagicalPower(message)) {
                 AccessoryPowerClient.reply(client, connection);
             } else {
                 PartyChat.reply(connection, PartyCommands.reply(message, version()));
             }
-            String command = PARTY_REJOIN.observe(message, client.getUser().getName(), now);
+            String command = PARTY_REJOIN.observe(message, localPlayer, PARTY_SLEEP.isLeader(localPlayer), now);
             if (command != null) connection.sendCommand(command);
         }
     }

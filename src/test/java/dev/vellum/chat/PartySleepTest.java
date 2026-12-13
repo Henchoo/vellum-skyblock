@@ -3,10 +3,35 @@ package dev.vellum.chat;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PartySleepTest {
     private static final String LOCAL = "LocalPlayer";
+
+    @Test
+    void learnsExplicitLeadershipAndClearsItWhenThePartyEnds() {
+        var party = new PartySleep();
+        party.observe("[MVP+] LocalPlayer invited Alex to the party! They have 60 seconds to accept.", LOCAL);
+        assertFalse(party.isLeader(LOCAL));
+        party.observe("You have joined [MVP+] Alex's party!", LOCAL);
+        assertTrue(party.isLeader("alex"));
+        party.observe("The party was transferred to [MVP+] LocalPlayer by Alex", LOCAL);
+        assertTrue(party.isLeader(LOCAL));
+        assertFalse(party.isLeader("Alex"));
+        party.observe("The party was transferred to Alex because [MVP+] LocalPlayer left", LOCAL);
+        assertFalse(party.isLeader(LOCAL));
+        assertFalse(party.isLeader("Alex"));
+        party.observe("""
+                Party Members (2)
+                Party Leader: [MVP+] LocalPlayer ●
+                Party Members: Alex ●
+                ------------------------------------
+                """, LOCAL);
+        assertTrue(party.isLeader(LOCAL));
+        party.observe("LocalPlayer has disbanded the party!", LOCAL);
+        assertFalse(party.isLeader(LOCAL));
+    }
 
     @Test
     void learnsQuietMembersFromJoinNoticesAndTheSenderFromPartyChat() {

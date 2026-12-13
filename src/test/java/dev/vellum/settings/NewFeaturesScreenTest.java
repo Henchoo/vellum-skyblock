@@ -34,7 +34,7 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
         assertFalse(labels.contains("screen.vellum.release.slayer_stack_units"));
-        assertFalse(labels.contains("screen.vellum.release.party_rejoin"));
+        assertTrue(labels.contains("screen.vellum.release.party_rejoin"));
         assertTrue(labels.contains("screen.vellum.release.party_mp"));
         assertTrue(labels.contains("screen.vellum.release.party_sleep"));
         assertTrue(labels.contains("screen.vellum.release.rei_special_pets"));

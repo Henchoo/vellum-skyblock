@@ -14,7 +14,11 @@ public final class PartyRejoin {
     private long kickSentAt;
     private boolean removalConfirmed;
 
-    public String observe(String message, String localPlayer, long now) {
+    public String observe(String message, String localPlayer, boolean isLeader, long now) {
+        if (!isLeader) {
+            reset();
+            return null;
+        }
         expire(now);
         if (target == null) {
             if (!ChatChannel.partyMessage(message).strip().equals("!67")) return null;
@@ -36,7 +40,11 @@ public final class PartyRejoin {
         return null;
     }
 
-    public String tick(long now) {
+    public String tick(boolean isLeader, long now) {
+        if (!isLeader) {
+            reset();
+            return null;
+        }
         expire(now);
         if (!removalConfirmed || now - kickSentAt < COMMAND_INTERVAL_MILLIS) return null;
         String command = "party invite " + target;

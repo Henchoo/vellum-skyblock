@@ -23,6 +23,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -135,6 +136,20 @@ public final class VellumClient implements ClientModInitializer {
         }
     }
 
+    static Component partyRosterFeedback(PartySleep party) {
+        var members = party.knownMembers();
+        if (members.isEmpty()) return Component.translatable("command.vellum.party.empty");
+
+        var names = Component.empty();
+        for (String member : members) {
+            if (!names.getSiblings().isEmpty()) names.append(", ");
+            names.append(party.isLeader(member)
+                    ? Component.translatable("command.vellum.party.leader", member)
+                    : Component.literal(member));
+        }
+        return Component.translatable("command.vellum.party.roster", members.size(), names);
+    }
+
     static void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
         var root = ClientCommands.literal("vellum").executes(context -> {
             var client = context.getSource().getClient();
@@ -148,6 +163,12 @@ public final class VellumClient implements ClientModInitializer {
         }));
         root.then(ClientCommands.literal("fiesta").executes(context -> {
             MiningFiestaClient.show(context.getSource());
+            return Command.SINGLE_SUCCESS;
+        }));
+        root.then(ClientCommands.literal("party").executes(context -> {
+            var source = context.getSource();
+            partyConnection(source.getClient());
+            source.sendFeedback(partyRosterFeedback(PARTY_SLEEP));
             return Command.SINGLE_SUCCESS;
         }));
         root.then(ClientCommands.literal("reloadrei").executes(context -> ReiReloadClient.reload(context.getSource())));

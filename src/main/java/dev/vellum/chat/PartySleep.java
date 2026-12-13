@@ -2,6 +2,7 @@ package dev.vellum.chat;
 
 import dev.vellum.chattabs.ChatChannel;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -40,6 +41,10 @@ public final class PartySleep {
 
     public boolean isLeader(String player) {
         return player.equalsIgnoreCase(leader);
+    }
+
+    public List<String> knownMembers() {
+        return List.copyOf(members.values());
     }
 
     public String observe(String message, String localPlayer) {

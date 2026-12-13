@@ -8,6 +8,7 @@ final class ReleaseFeatures {
             "screen.vellum.release.party_mp",
             "screen.vellum.release.party_sleep",
             "screen.vellum.release.party_rejoin",
+            "screen.vellum.release.party_roster",
             "screen.vellum.release.rei_special_pets");
 
     private ReleaseFeatures() {}

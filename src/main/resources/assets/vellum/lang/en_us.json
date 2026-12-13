@@ -1,4 +1,8 @@
 {
+  "command.vellum.party.empty": "[Vellum] No party members observed yet.",
+  "command.vellum.party.roster": "[Vellum] Known party members (%s) — %s",
+  "command.vellum.party.leader": "%s (leader)",
+  "screen.vellum.release.party_roster": "Use /vel party to see who Vellum has observed in your current party.",
   "screen.vellum.release.party_sleep": "Type !sleep in party chat for a random SkyBlock good-night. Add the full name or a unique start of a name Vellum has seen in your party to give that player a bedtime announcement.",
   "screen.vellum.release.rei_special_pets": "REI shows level, stat, and ability ranges for Special and Very Special pets.",
   "screen.vellum.release.party_mp": "Type !mp in party chat to look up your current SkyBlock profile's highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",

@@ -3,11 +3,13 @@ package dev.vellum.client;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
+import dev.vellum.chat.PartySleep;
 import dev.vellum.slayer.SlayerDrops;
 import dev.vellum.slayer.SlayerRecap;
 import java.util.List;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -50,7 +52,7 @@ class VellumCommandsTest {
         VellumClient.registerCommands(dispatcher);
         var source = mock(FabricClientCommandSource.class);
         for (String root : List.of("vel", "vellum")) {
-            assertEquals(List.of("boss", "burrow", "drop", "fiesta", "reloadrei", "slayer"),
+            assertEquals(List.of("boss", "burrow", "drop", "fiesta", "party", "reloadrei", "slayer"),
                     suggestions(dispatcher, source, root + " "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " mobs", source));
             assertEquals(List.of("blaze", "enderman", "spider", "sven", "vampire", "wolf", "zombie"),
@@ -70,6 +72,36 @@ class VellumCommandsTest {
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test dragon", source));
         }
+    }
+
+    @Test
+    void bothPartyCommandsShowLocalFeedbackWithAnEmptyRoster() throws Exception {
+        var dispatcher = new CommandDispatcher<FabricClientCommandSource>();
+        VellumClient.registerCommands(dispatcher);
+        var source = mock(FabricClientCommandSource.class);
+        var client = mock(Minecraft.class);
+        when(source.getClient()).thenReturn(client);
+        assertEquals(1, dispatcher.execute("vel party", source));
+        assertEquals(1, dispatcher.execute("vellum party", source));
+        verify(source, times(2)).sendFeedback(Component.translatable("command.vellum.party.empty"));
+    }
+
+    @Test
+    void partyFeedbackListsObservedMembersAndTracksWhoLeaves() {
+        var party = new PartySleep();
+        party.observe("You joined [MVP+] Henchoo's party!", "Sam");
+        party.observe("Alex joined the party.", "Sam");
+        var populated = Component.empty().append("Sam").append(", ")
+                .append(Component.translatable("command.vellum.party.leader", "Henchoo")).append(", ").append("Alex");
+        assertEquals(Component.translatable("command.vellum.party.roster", 3, populated),
+                VellumClient.partyRosterFeedback(party));
+        party.observe("Alex has left the party.", "Sam");
+        var names = Component.empty().append("Sam").append(", ")
+                .append(Component.translatable("command.vellum.party.leader", "Henchoo"));
+        assertEquals(Component.translatable("command.vellum.party.roster", 2, names),
+                VellumClient.partyRosterFeedback(party));
+        party.observe("You left the party.", "Sam");
+        assertEquals(Component.translatable("command.vellum.party.empty"), VellumClient.partyRosterFeedback(party));
     }
 
     @Test

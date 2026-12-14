@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "dev.vellum.client.mixin",
-  "client": ["AlwaysNightMixin", "DragonOutlineMixin", "DungeonParticlesMixin", "LivingEntityRendererMixin", "FirstPersonHandsAndItemsRendererMixin", "LocalSwingMixin", "ChatComponentAccessor", "ChatComponentMixin", "ComponentRenderUtilsMixin", "ChatScreenMixin", "CommandSuggestionsAccessor", "ChatSearchMixin", "ChatTabsScreenMixin", "ChatListenerMixin", "SystemChatMixin", "ChatHistoryMixin", "ChatDisconnectMixin", "ChatShutdownMixin", "SlotLockingScreenMixin", "SlotLockingGameModeMixin", "SlotLockingKeybindMixin", "InventoryScreenMixin", "CraftingGuideMixin", "ContainerScreenInvoker", "KeyBindEntryMixin", "VellumKeybindListMixin", "VellumKeybindScreenMixin"],
+  "client": ["AlwaysNightMixin", "DragonOutlineMixin", "DungeonParticlesMixin", "LivingEntityRendererMixin", "FirstPersonHandsAndItemsRendererMixin", "LocalSwingMixin", "ChatComponentAccessor", "ChatComponentMixin", "ComponentRenderUtilsMixin", "ChatScreenMixin", "CommandSuggestionsAccessor", "ChatSearchMixin", "ChatTabsScreenMixin", "ChatListenerMixin", "SystemChatMixin", "ChatHistoryMixin", "ChatDisconnectMixin", "ChatShutdownMixin", "SlotLockingScreenMixin", "PetMenuScreenMixin", "SlotLockingGameModeMixin", "SlotLockingKeybindMixin", "InventoryScreenMixin", "CraftingGuideMixin", "ContainerScreenInvoker", "KeyBindEntryMixin", "VellumKeybindListMixin", "VellumKeybindScreenMixin"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -15,7 +15,8 @@ final class ReleaseFeatures {
             "screen.vellum.release.active_pet",
             "screen.vellum.release.enchantment_sources",
             "screen.vellum.release.party_dropdowns",
-            "screen.vellum.release.slayer_early_drops");
+            "screen.vellum.release.slayer_early_drops",
+            "screen.vellum.release.positional_message_toggles");
 
     private ReleaseFeatures() {}
 

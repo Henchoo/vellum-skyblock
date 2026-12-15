@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Properties;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,7 @@ public final class PositionMessageSettings {
 
     private final Path path;
     private final EnumMap<Trigger, String> messages = new EnumMap<>(Trigger.class);
+    private final EnumSet<Trigger> disabled = EnumSet.noneOf(Trigger.class);
     private boolean dirty;
 
     public PositionMessageSettings(Path path) {
@@ -30,11 +32,24 @@ public final class PositionMessageSettings {
         }
         for (var trigger : Trigger.values()) {
             messages.put(trigger, sanitize(properties.getProperty(key(trigger), trigger.defaultMessage())));
+            if ("false".equalsIgnoreCase(properties.getProperty(key(trigger) + ".enabled"))) disabled.add(trigger);
         }
     }
 
     public String get(Trigger trigger) {
         return messages.get(trigger);
+    }
+
+    public boolean enabled(Trigger trigger) {
+        return !disabled.contains(trigger);
+    }
+
+    public void setEnabled(Trigger trigger, boolean enabled) {
+        dirty |= enabled ? disabled.remove(trigger) : disabled.add(trigger);
+    }
+
+    public String messageToSend(Trigger trigger) {
+        return enabled(trigger) ? get(trigger) : "";
     }
 
     public void set(Trigger trigger, String message) {
@@ -58,6 +73,7 @@ public final class PositionMessageSettings {
         if (!dirty) return;
         var properties = new Properties();
         messages.forEach((trigger, message) -> properties.setProperty(key(trigger), message));
+        disabled.forEach(trigger -> properties.setProperty(key(trigger) + ".enabled", "false"));
         Files.createDirectories(path.getParent());
         Path temp = Files.createTempFile(path.getParent(), "vellum-position-", ".tmp");
         try {

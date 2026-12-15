@@ -54,5 +54,29 @@ class PositionalMessagesTest {
         var reloaded = new PositionMessageSettings(path);
         assertEquals("Leap to I4!", reloaded.get(Trigger.I4));
         assertEquals("", reloaded.get(Trigger.SS));
+        assertTrue(reloaded.enabled(Trigger.SS));
+        assertEquals("", reloaded.messageToSend(Trigger.SS));
+    }
+
+    @Test
+    void togglesOneCalloutAcrossReloadAndReentry(@TempDir Path directory) throws Exception {
+        Path path = directory.resolve("position.properties");
+        var settings = new PositionMessageSettings(path);
+        assertTrue(settings.enabled(Trigger.I4));
+        settings.set(Trigger.I4, "Ready at I4");
+        settings.setEnabled(Trigger.I4, false);
+        settings.save();
+
+        var reloaded = new PositionMessageSettings(path);
+        var tracker = new PositionalMessages();
+        assertFalse(reloaded.enabled(Trigger.I4));
+        assertEquals("Ready at I4", reloaded.get(Trigger.I4));
+        assertEquals("", reloaded.messageToSend(tracker.enter(Route.PREDEV, 63.5, 127, 35.5).getFirst()));
+        assertEquals("At SS", reloaded.messageToSend(tracker.enter(Route.PREDEV, 108, 120, 94).getFirst()));
+
+        reloaded.setEnabled(Trigger.I4, true);
+        reloaded.save();
+        var enabledAgain = new PositionMessageSettings(path);
+        assertEquals("Ready at I4", enabledAgain.messageToSend(tracker.enter(Route.PREDEV, 63.5, 127, 35.5).getFirst()));
     }
 }

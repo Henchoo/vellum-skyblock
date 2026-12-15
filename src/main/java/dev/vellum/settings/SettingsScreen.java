@@ -333,9 +333,12 @@ public final class SettingsScreen extends SliderSettingsScreen {
         }
     }
 
-    private EditBox positionMessage(Trigger trigger, Component label) {
+    private LayoutElement positionMessage(Trigger trigger, Component label) {
         var messages = VellumClient.positionMessages();
-        var field = new EditBox(font, 0, 0, controlWidth, 20, label);
+        var enabled = toggle(label, CycleButton.onOffBuilder(true), () -> messages.enabled(trigger),
+                value -> messages.setEnabled(trigger, value));
+        enabled.setWidth(Math.min(36, Math.max(1, (controlWidth - 4) / 2)));
+        var field = new EditBox(font, 0, 0, Math.max(1, controlWidth - enabled.getWidth() - 4), 20, label);
         field.setMaxLength(PositionMessageSettings.MAX_MESSAGE_LENGTH);
         field.setValue(messages.get(trigger));
         field.setResponder(value -> {
@@ -348,7 +351,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
             String saved = messages.get(trigger);
             if (!field.isFocused() && !saved.equals(field.getValue())) field.setValue(saved);
         });
-        return field;
+        var controls = LinearLayout.horizontal().spacing(4);
+        controls.addChild(enabled);
+        controls.addChild(field);
+        return controls;
     }
 
     private void addPartyGroup(LinearLayout body, String group, List<ChatCopyOption> choices) {

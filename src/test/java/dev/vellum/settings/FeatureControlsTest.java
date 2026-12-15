@@ -3,6 +3,7 @@ package dev.vellum.settings;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.client.HeadlessScreenTest;
 import dev.vellum.client.VellumClient;
+import dev.vellum.dungeons.PositionalMessages.Trigger;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.components.AbstractContainerWidget;
 import net.minecraft.client.gui.components.Button;
@@ -125,6 +126,51 @@ class FeatureControlsTest extends HeadlessScreenTest {
             settings.set(master, originalMaster);
             settings.set(level, originalLevel);
             settings.set(power, originalPower);
+        }
+    }
+
+    @Test
+    void individualPositionToggleKeepsItsMessageText() {
+        var settings = VellumClient.chatCopySettings();
+        var messages = VellumClient.positionMessages();
+        var dungeons = ChatCopyOption.DUNGEONS;
+        var positional = ChatCopyOption.POSITIONAL_MESSAGES;
+        var trigger = Trigger.I4;
+        int originalDungeons = settings.get(dungeons);
+        int originalPositional = settings.get(positional);
+        boolean originalEnabled = messages.enabled(trigger);
+        String originalText = messages.get(trigger);
+        try {
+            settings.set(dungeons, 1);
+            settings.set(positional, 1);
+            messages.set(trigger, "Leap to I4");
+            messages.setEnabled(trigger, true);
+            var screen = new SettingsScreen(null);
+            screen.init(650, 400);
+            var search = screen.children().stream().filter(EditBox.class::isInstance)
+                    .map(EditBox.class::cast).findFirst().orElseThrow();
+            search.setValue("dungeons.i4");
+            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
+                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var toggle = pane.children().stream().filter(CycleButton.class::isInstance)
+                    .map(CycleButton.class::cast).filter(button -> Boolean.TRUE.equals(button.getValue()))
+                    .toList().getLast();
+            var field = pane.children().stream().filter(EditBox.class::isInstance)
+                    .map(EditBox.class::cast).findFirst().orElseThrow();
+
+            click(screen, toggle);
+            assertFalse(messages.enabled(trigger));
+            assertEquals("Leap to I4", field.getValue());
+            assertTrue(positional.enabled());
+
+            click(screen, toggle);
+            assertTrue(messages.enabled(trigger));
+            assertEquals("Leap to I4", messages.messageToSend(trigger));
+        } finally {
+            messages.set(trigger, originalText);
+            messages.setEnabled(trigger, originalEnabled);
+            settings.set(positional, originalPositional);
+            settings.set(dungeons, originalDungeons);
         }
     }
 

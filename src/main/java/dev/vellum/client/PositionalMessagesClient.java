@@ -40,8 +40,9 @@ final class PositionalMessagesClient {
         if (!floorSeven) return;
 
         var route = PositionalMessages.Route.values()[ChatCopyOption.POSITIONAL_MESSAGE_ROUTE.value()];
+        var messages = VellumClient.positionMessages();
         for (var trigger : TRACKER.enter(route, client.player.getX(), client.player.getY(), client.player.getZ())) {
-            PartyChat.announce(connection, VellumClient.positionMessages().get(trigger));
+            PartyChat.announce(connection, messages.messageToSend(trigger));
         }
     }
 }

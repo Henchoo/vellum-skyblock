@@ -467,6 +467,22 @@ class SlayerDropsTest {
     }
 
     @Test
+    void creditsEtherwarpMergerAnnouncedBeforeEndermanXpConfirmsTheKill() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String announcement = "CRAZY RARE DROP! (Etherwarp Merger) (+119 Magic Find)";
+        String request = "Party > Player: !merger";
+        drops.observeChat("SLAYER QUEST STARTED!", 1_000);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 2_000);
+        assertFalse(drops.observeChat("Party > Player: " + announcement, 2_001));
+        assertFalse(drops.observeChat(announcement, 2_002));
+        assertFalse(drops.observeChat("CRAZY RARE DROP! (Warden Heart)", 2_002));
+        assertEquals("[Vellum] Etherwarp Merger: 0", drops.partyReply(request));
+        assertTrue(drops.observeChat("Enderman Slayer LVL 9 - LVL MAXED OUT!", 2_003));
+        assertEquals("[Vellum] Etherwarp Merger: 1 (100% - 1/1)", drops.partyReply(request));
+        assertEquals("[Vellum] Warden Heart: 0", drops.partyReply("Party > Player: !heart"));
+    }
+
+    @Test
     void countsMaxedWolfSlayerCompletionsWithAndWithoutASpawn() {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         String xp = "   Wolf Slayer LVL 9 - LVL MAXED OUT!";

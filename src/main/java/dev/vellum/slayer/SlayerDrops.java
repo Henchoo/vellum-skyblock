@@ -687,7 +687,7 @@ public final class SlayerDrops {
         }
         if (confirmCompletion(line, now)) return true;
         if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
-        if (boss == null) return false;
+        if (boss == null && pendingCompletion == null) return false;
 
         var announcement = ANNOUNCEMENT.matcher(line);
         if (!announcement.matches()) return false;
@@ -704,8 +704,13 @@ public final class SlayerDrops {
         var book = BOOK.matcher(item);
         if (book.matches()) item = book.group(1) == null ? book.group(2) : book.group(1);
         String name = NAMES.get(key(item));
-        if (name == null || !DROPS.get(boss).contains(name)) return false;
-        return recordDrop(new PendingDrop(name, amount, now, cocooned));
+        if (name == null || (boss != null && !DROPS.get(boss).contains(name))) return false;
+        var drop = new PendingDrop(name, amount, now, cocooned);
+        if (boss == null) {
+            pending.add(drop);
+            return false;
+        }
+        return recordDrop(drop);
     }
 
     private void recordCompletion(SlayerRecap.Type type, long now) {
@@ -725,6 +730,7 @@ public final class SlayerDrops {
         if (pendingCompletion == null) return false;
         if (now - pendingCompletion > SlayerRecap.COMPLETION_CONFIRMATION_MILLIS) {
             pendingCompletion = null;
+            pending.clear();
             return false;
         }
         for (var type : SlayerRecap.Type.values()) {
@@ -732,6 +738,8 @@ public final class SlayerDrops {
             boss = type;
             completion = pendingCompletion;
             recordCompletion(boss, completion);
+            pending.stream().filter(drop -> DROPS.get(type).contains(drop.name())).forEach(this::addFightDrop);
+            pending.clear();
             pendingCompletion = null;
             return true;
         }

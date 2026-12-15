@@ -2,6 +2,7 @@ package dev.vellum.chatcopy;
 
 import dev.vellum.client.VellumClient;
 import dev.vellum.settings.IntegerSettings;
+import java.util.List;
 import java.util.Map;
 
 public enum ChatCopyOption implements IntegerSettings.Option {
@@ -26,7 +27,21 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     MISSING_ENCHANTS,
     ENCHANTS_REQUIRE_SHIFT,
     SLOT_BINDING,
-    ENCHANTMENT_UPGRADES;
+    ENCHANTMENT_UPGRADES,
+    CHAT_ARCHIVE(0, 1, 1),
+    ACTIVE_PET_HIGHLIGHT(0, 1, 1),
+    PARTY_COMMANDS(0, 1, 1),
+    PARTY_HELP(0, 1, 1),
+    PARTY_VERSION(0, 1, 1),
+    PARTY_SLEEP(0, 1, 1),
+    PARTY_REJOIN(0, 1, 1),
+    PARTY_LEVEL(0, 1, 1),
+    PARTY_MAGICAL_POWER(0, 1, 1),
+    PARTY_FIESTA(0, 1, 1),
+    PARTY_SLAYER(0, 1, 1);
+
+    public static final List<ChatCopyOption> PARTY_REPLIES = List.of(PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
+            PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER);
 
     private final int min;
     private final int max;
@@ -56,6 +71,8 @@ public enum ChatCopyOption implements IntegerSettings.Option {
             case COPY_SINGLE_LINE -> CTRL_CLICK_COPY.enabled();
             case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
             case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.enabled() || ENCHANTMENT_UPGRADES.enabled();
+            case PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER,
+                    PARTY_FIESTA, PARTY_SLAYER -> PARTY_COMMANDS.value() == 1;
             default -> true;
         };
     }

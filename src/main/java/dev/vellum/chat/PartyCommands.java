@@ -96,10 +96,22 @@ public final class PartyCommands {
         return switch (ChatChannel.partyMessage(message).strip().toLowerCase(Locale.ROOT)) {
             case "!vellum" -> "[Vellum] Version " + version;
             case "!sleep" -> formatReply(SLEEP_REPLIES.get(chooseSleepReply.applyAsInt(SLEEP_REPLIES.size())));
-            case "!vhelp" -> "[Vellum] !vhelp, !vellum, !level, !mp, !sleep [Name], !glossy, !minerals, "
-                    + "!<Slayer drop> (!warden, !judge, !overflux), !since <drop>.";
+            case "!vhelp" -> helpReply(true, true, true, true, true, true);
             default -> "";
         };
+    }
+
+    public static String helpReply(boolean version, boolean level, boolean magicalPower, boolean sleep,
+                                   boolean fiesta, boolean slayer) {
+        var commands = new java.util.StringJoiner(", ", REPLY_PREFIX, ".");
+        commands.add("!vhelp");
+        if (version) commands.add("!vellum");
+        if (level) commands.add("!level");
+        if (magicalPower) commands.add("!mp");
+        if (sleep) commands.add("!sleep [Name]");
+        if (fiesta) commands.add("!glossy").add("!minerals");
+        if (slayer) commands.add("!<Slayer drop> (!warden, !judge, !overflux)").add("!since <drop>");
+        return commands.toString();
     }
 
     static String sleepPrefix(String message) {

@@ -1,6 +1,7 @@
 package dev.vellum.client;
 
 import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.miningfiesta.MiningFiesta;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
@@ -49,7 +50,7 @@ public final class MiningFiestaClient {
         String text = message.getString();
         String command = ChatChannel.partyMessage(text);
         boolean sackMessage = text.startsWith("[Sacks]");
-        if (!sackMessage && !command.startsWith("!")) return;
+        if (!sackMessage && (!command.startsWith("!") || !ChatCopyOption.PARTY_FIESTA.enabled())) return;
 
         var sidebar = SkyBlockChatTabs.sidebar(client);
         boolean skyBlock = sidebar != null && ChatChannel.isSkyBlock(host, sidebar.getDisplayName().getString());

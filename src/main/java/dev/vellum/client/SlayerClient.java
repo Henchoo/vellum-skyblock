@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.vellum.slayer.SlayerRecap;
 import dev.vellum.slayer.SlayerDrops;
 import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.chatcopy.ChatCopyOption;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
@@ -207,8 +208,7 @@ public final class SlayerClient {
                 saveDrops();
             }
         }
-        String reply = drops.partyReply(message);
-        PartyChat.reply(current, reply);
+        if (ChatCopyOption.PARTY_SLAYER.enabled()) PartyChat.reply(current, drops.partyReply(message));
     }
 
     static void tickDrops(Minecraft client) {

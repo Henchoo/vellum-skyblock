@@ -1,5 +1,6 @@
 package dev.vellum.settings;
 
+import dev.vellum.chatcopy.ChatCopyOption;
 import java.util.List;
 
 final class ReleaseFeatures {
@@ -15,7 +16,12 @@ final class ReleaseFeatures {
     private ReleaseFeatures() {}
 
     static boolean includes(String version, Enum<?> option) {
-        return false;
+        if (!version.equals(CURRENT_RELEASE) || !(option instanceof ChatCopyOption setting)) return false;
+        return switch (setting) {
+            case ACTIVE_PET_HIGHLIGHT, CHAT_ARCHIVE, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
+                    PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER -> true;
+            default -> false;
+        };
     }
 
     static List<String> highlights(String version) {

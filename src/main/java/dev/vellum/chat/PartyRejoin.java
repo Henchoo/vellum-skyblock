@@ -15,13 +15,17 @@ public final class PartyRejoin {
     private boolean removalConfirmed;
 
     public String observe(String message, String localPlayer, boolean isLeader, long now) {
+        return observe(message, localPlayer, isLeader, now, true);
+    }
+
+    public String observe(String message, String localPlayer, boolean isLeader, long now, boolean allowNewRequest) {
         if (!isLeader) {
             reset();
             return null;
         }
         expire(now);
         if (target == null) {
-            if (!ChatChannel.partyMessage(message).strip().equals("!67")) return null;
+            if (!allowNewRequest || !ChatChannel.partyMessage(message).strip().equals("!67")) return null;
             String sender = ChatChannel.partySender(message);
             if (sender.isEmpty() || sender.equalsIgnoreCase(localPlayer)) return null;
             target = sender;

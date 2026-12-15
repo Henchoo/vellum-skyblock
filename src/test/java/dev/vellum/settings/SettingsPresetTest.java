@@ -53,6 +53,8 @@ class SettingsPresetTest {
     void builtInPresetAppliesOnlyWhenLoaded(@TempDir Path directory) {
         var profile = new Profile(directory);
         profile.chat.set(ChatCopyOption.COPY_SINGLE_LINE, 1);
+        profile.chat.set(ChatCopyOption.CHAT_ARCHIVE, 0);
+        profile.chat.set(ChatCopyOption.PARTY_COMMANDS, 0);
         String original = profile.preset.copyCode();
         Runnable load = profile.preset.readCode(SettingsPreset.BUILT_IN_CODE);
         assertEquals(original, profile.preset.copyCode());
@@ -62,6 +64,8 @@ class SettingsPresetTest {
         assertEquals(25, profile.items.get(HeldItemOption.YAW));
         assertEquals(35, profile.chat.get(ChatCopyOption.DUPLICATE_DISTANCE));
         assertEquals(1, profile.chat.get(ChatCopyOption.COPY_SINGLE_LINE));
+        assertEquals(0, profile.chat.get(ChatCopyOption.CHAT_ARCHIVE));
+        assertEquals(0, profile.chat.get(ChatCopyOption.PARTY_COMMANDS));
         assertTrue(profile.favorites.contains("screen.vellum.held_item.swing"));
     }
 

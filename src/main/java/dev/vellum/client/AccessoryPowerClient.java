@@ -4,6 +4,7 @@ import dev.vellum.accessorypower.AccessoryPower;
 import dev.vellum.accessorypower.ProfilePower;
 import dev.vellum.chat.PartyCommands;
 import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.chatcopy.ChatCopyOption;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -40,7 +41,8 @@ final class AccessoryPowerClient {
         Api.PROFILE_POWER.lookup(account, profile).thenAccept(result -> client.execute(() -> {
             if (pendingLookup != request) return;
             cancelLookup();
-            if (client.getConnection() != requestedConnection || client.level != request.level()
+            if (!ChatCopyOption.PARTY_MAGICAL_POWER.enabled()
+                    || client.getConnection() != requestedConnection || client.level != request.level()
                     || !account.equals(client.getUser().getProfileId())) return;
             if (!profile.equals(currentProfile(client))) {
                 reply(client, requestedConnection);

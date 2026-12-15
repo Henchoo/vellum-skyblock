@@ -1,6 +1,7 @@
 package dev.vellum.client;
 
 import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.skyblocklevel.SkyBlockLevel;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,7 +18,7 @@ public final class SkyBlockLevelClient {
 
     public static void observeChat(String message) {
         var client = Minecraft.getInstance();
-        if (!SkyBlockLevel.requested(message)) return;
+        if (!SkyBlockLevel.requested(message) || !ChatCopyOption.PARTY_LEVEL.enabled()) return;
 
         var connection = client.getConnection();
         var server = connection == null ? null : connection.getServerData();

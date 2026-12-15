@@ -48,6 +48,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         TRANSFORM(HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
         SWING(HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
         CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT),
+        PARTY(SETTINGS + "party_commands", ChatCopyOption.PARTY_COMMANDS),
+        PETS(SETTINGS + "active_pet_highlight", ChatCopyOption.ACTIVE_PET_HIGHLIGHT),
         SLOT_LOCKING(SETTINGS + "slot_locking", ChatCopyOption.SLOT_LOCKING),
         SLOT_BINDING(SETTINGS + "slot_binding", ChatCopyOption.SLOT_BINDING),
         MISSING_ENCHANTS(SETTINGS + "missing_enchants", ChatCopyOption.MISSING_ENCHANTS),
@@ -121,7 +123,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         });
 
         int y = CONTENT_TOP + 26;
-        int step = Math.clamp((height - y - 42) / (Section.values().length + 3), 12, 22);
+        int step = Math.clamp((height - y - 30) / (Section.values().length + 3), 9, 22);
         newFeaturesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "new_features"), button -> {
             newFeaturesOnly = !newFeaturesOnly;
             resetSearch();
@@ -209,6 +211,15 @@ public final class SettingsScreen extends SliderSettingsScreen {
             }
         });
         addSection(options, Section.CHAT, this::addChatOptions);
+        addSection(options, Section.PARTY, body -> {
+            for (var option : ChatCopyOption.PARTY_REPLIES) {
+                Component label = optionLabel(SETTINGS + "party_commands.", option);
+                if (matches(Section.PARTY, label)) {
+                    addRow(body, Section.PARTY, option, label, () -> chatToggle(label, option), Section.PARTY.master::enabled);
+                }
+            }
+        });
+        addSection(options, Section.PETS, body -> {});
         addSection(options, Section.SLOT_LOCKING, body -> {});
         addSection(options, Section.SLOT_BINDING, body -> {});
         addSection(options, Section.MISSING_ENCHANTS, body -> {
@@ -315,6 +326,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 continue;
             }
             switch (option) {
+                case CHAT_ARCHIVE -> addRow(body, Section.CHAT, option, label, () -> chatToggle(label, option),
+                        () -> true);
                 case COPY_SINGLE_LINE -> addRow(body, Section.CHAT, option, label,
                         () -> chatToggle(label, option), ChatCopyOption.CTRL_CLICK_COPY::enabled);
                 case DUPLICATE_DISTANCE -> addRow(body, Section.CHAT, option, label,
@@ -331,7 +344,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
         return switch (option) {
             case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT, DUNGEONS,
                     GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT,
-                    SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT -> true;
+                    SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT,
+                    ACTIVE_PET_HIGHLIGHT, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
+                    PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER -> true;
             default -> false;
         };
     }

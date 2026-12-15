@@ -32,20 +32,25 @@ abstract class ChatHistoryMixin implements dev.vellum.chat.ChatHistory {
     @Shadow private Predicate<GuiMessage> visibleMessageFilter;
     @Shadow public abstract void rescaleChat();
     @Unique private boolean vellum$loaded;
+    @Unique private boolean vellum$checkedArchive;
 
     @Unique private Path vellum$path() {
         return minecraft.gameDirectory.toPath().resolve("vellum-chat-history.json");
     }
 
     @Override public void vellum$load() {
-        if (vellum$loaded) return;
+        if (vellum$checkedArchive) return;
+        vellum$checkedArchive = true;
+        if (!ChatCopyOption.CHAT_ARCHIVE.enabled()) return;
         vellum$loaded = true;
         ChatArchive.load(vellum$path(), allMessages, recentChat);
         rescaleChat();
     }
 
     @Override public void vellum$save() {
-        if (vellum$loaded) ChatArchive.save(vellum$path(), allMessages, recentChat);
+        if (vellum$loaded && ChatCopyOption.CHAT_ARCHIVE.enabled()) {
+            ChatArchive.save(vellum$path(), allMessages, recentChat);
+        }
     }
 
     @ModifyExpressionValue(method = {"addMessageToQueue", "addMessageToDisplayQueue"}, at = @At(value = "CONSTANT", args = "intValue=100"))

@@ -12,6 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class PartyCommandsTest {
     @Test
+    void helpListsOnlyEnabledReplyGroups() {
+        assertEquals("[Vellum] !vhelp, !level, !glossy, !minerals.",
+                PartyCommands.helpReply(false, true, false, false, true, false));
+    }
+
+    @Test
     void usesEachRandomPickForSleepRepliesInPartyChat() {
         var picks = List.of(29, 0, 29).iterator();
         java.util.function.IntUnaryOperator choose = bound -> {

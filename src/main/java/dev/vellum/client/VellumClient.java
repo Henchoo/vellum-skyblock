@@ -112,6 +112,7 @@ public final class VellumClient implements ClientModInitializer {
     private static void tickPartyRejoin(Minecraft client) {
         var connection = partyConnection(client);
         if (connection == null) return;
+        if (!ChatCopyOption.PARTY_MAGICAL_POWER.enabled()) AccessoryPowerClient.cancelLookup();
         String command = PARTY_REJOIN.tick(PARTY_SLEEP.isLeader(client.getUser().getName()),
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
         if (command != null) connection.sendCommand(command);
@@ -125,17 +126,33 @@ public final class VellumClient implements ClientModInitializer {
             long now = TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
             String localPlayer = client.getUser().getName();
             var sleep = PARTY_SLEEP.observe(message, localPlayer);
-            PartyChat.reply(connection, sleep.partyMessage());
-            if (!sleep.localMessage().isEmpty()) {
-                client.gui.hud.setOverlayMessage(Component.literal(sleep.localMessage()), false);
+            if (ChatCopyOption.PARTY_SLEEP.enabled()) {
+                PartyChat.reply(connection, sleep.partyMessage());
+                if (!sleep.localMessage().isEmpty()) {
+                    client.gui.hud.setOverlayMessage(Component.literal(sleep.localMessage()), false);
+                }
             }
             if (PartyCommands.changesParty(message)) AccessoryPowerClient.cancelLookup();
-            if (PartyCommands.requestsMagicalPower(message)) {
+            if (ChatCopyOption.PARTY_MAGICAL_POWER.enabled() && PartyCommands.requestsMagicalPower(message)) {
                 AccessoryPowerClient.reply(client, connection);
-            } else {
-                PartyChat.reply(connection, PartyCommands.reply(message, version()));
             }
-            String command = PARTY_REJOIN.observe(message, localPlayer, PARTY_SLEEP.isLeader(localPlayer), now);
+            String request = ChatChannel.partyMessage(message).strip().toLowerCase(java.util.Locale.ROOT);
+            switch (request) {
+                case "!sleep" -> {
+                    if (ChatCopyOption.PARTY_SLEEP.enabled()) PartyChat.reply(connection, PartyCommands.reply(message, version()));
+                }
+                case "!vellum" -> {
+                    if (ChatCopyOption.PARTY_VERSION.enabled()) PartyChat.reply(connection, PartyCommands.reply(message, version()));
+                }
+                case "!vhelp" -> {
+                    if (ChatCopyOption.PARTY_HELP.enabled()) PartyChat.reply(connection, PartyCommands.helpReply(
+                            ChatCopyOption.PARTY_VERSION.enabled(), ChatCopyOption.PARTY_LEVEL.enabled(),
+                            ChatCopyOption.PARTY_MAGICAL_POWER.enabled(), ChatCopyOption.PARTY_SLEEP.enabled(),
+                            ChatCopyOption.PARTY_FIESTA.enabled(), ChatCopyOption.PARTY_SLAYER.enabled()));
+                }
+            }
+            String command = PARTY_REJOIN.observe(message, localPlayer, PARTY_SLEEP.isLeader(localPlayer), now,
+                    ChatCopyOption.PARTY_REJOIN.enabled());
             if (command != null) connection.sendCommand(command);
         }
     }

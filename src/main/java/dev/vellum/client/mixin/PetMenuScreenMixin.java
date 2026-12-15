@@ -1,6 +1,7 @@
 package dev.vellum.client.mixin;
 
 import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.petmenu.PetMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,6 +21,7 @@ abstract class PetMenuScreenMixin {
     @Inject(method = "extractSlot", at = @At("TAIL"))
     private void vellum$highlightActivePet(GuiGraphicsExtractor graphics, Slot slot, int x, int y, CallbackInfo ci) {
         if (!((Object) this instanceof ContainerScreen screen)
+                || !ChatCopyOption.ACTIVE_PET_HIGHLIGHT.enabled()
                 || slot.index >= screen.getMenu().getRowCount() * 9
                 || !PetMenu.isPets(screen.getTitle().getString())) return;
 

@@ -7,6 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PartyRejoinTest {
     @Test
+    void disablingRejoinBlocksNewKicksAndCompletesAnExistingRejoin() {
+        var rejoin = new PartyRejoin();
+        assertNull(rejoin.observe("Party > Alex: !67", "Host", true, 0, false));
+        assertEquals("party kick Alex", rejoin.observe("Party > Alex: !67", "Host", true, 1, true));
+        rejoin.observe("Alex has been removed from the party.", "Host", true, 2, false);
+        assertEquals("party invite Alex", rejoin.tick(true, 2_001));
+        assertNull(rejoin.observe("Party > Alex: !67", "Host", true, 2_002, false));
+    }
+
+    @Test
     void nonLeaderCannotKickAndLossOfLeadershipCancelsTheInvite() {
         var rejoin = new PartyRejoin();
         assertNull(rejoin.observe("Party > Alex: !67", "Host", false, 0));

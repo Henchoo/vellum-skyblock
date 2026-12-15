@@ -6,43 +6,44 @@ import dev.vellum.dungeons.PositionalMessages;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
-import net.minecraft.world.scores.PlayerTeam;
 
-final class PositionalMessagesClient {
+public final class PositionalMessagesClient {
     private static final PositionalMessages TRACKER = new PositionalMessages();
     private static ClientLevel level;
 
     private PositionalMessagesClient() {}
 
-    static void tick(Minecraft client) {
-        if (level != client.level) {
-            TRACKER.reset();
-            level = client.level;
+    public static void observeChat(String message) {
+        var client = Minecraft.getInstance();
+        updateLevel(client.level);
+        var server = client.getCurrentServer();
+        if (level != null && server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
+            TRACKER.observeChat(message);
         }
-        if (!ChatCopyOption.POSITIONAL_MESSAGES.enabled() || client.player == null
-                || client.player.isSpectator() || level == null) {
+    }
+
+    static void tick(Minecraft client) {
+        updateLevel(client.level);
+        if (!ChatCopyOption.POSITIONAL_MESSAGES.enabled() || !TRACKER.inBossRun()
+                || client.player == null || client.player.isSpectator()) {
             TRACKER.reset();
             return;
         }
 
         var connection = client.getConnection();
-        var server = connection == null ? null : connection.getServerData();
-        if (server == null) return;
-        String host = ServerAddress.parseString(server.ip).getHost();
-        var sidebar = SkyBlockChatTabs.sidebar(client);
-        if (sidebar == null || !ChatChannel.isSkyBlock(host, sidebar.getDisplayName().getString())) return;
-
-        var scoreboard = level.getScoreboard();
-        boolean floorSeven = scoreboard.listPlayerScores(sidebar).stream()
-                .filter(entry -> !entry.isHidden())
-                .map(entry -> PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(entry.owner()), entry.ownerName()))
-                .anyMatch(line -> PositionalMessages.floorSeven(line.getString()));
-        if (!floorSeven) return;
+        if (connection == null) return;
 
         var route = PositionalMessages.Route.values()[ChatCopyOption.POSITIONAL_MESSAGE_ROUTE.value()];
         var messages = VellumClient.positionMessages();
         for (var trigger : TRACKER.enter(route, client.player.getX(), client.player.getY(), client.player.getZ())) {
             PartyChat.announce(connection, messages.messageToSend(trigger));
+        }
+    }
+
+    private static void updateLevel(ClientLevel currentLevel) {
+        if (level != currentLevel) {
+            TRACKER.resetRun();
+            level = currentLevel;
         }
     }
 }

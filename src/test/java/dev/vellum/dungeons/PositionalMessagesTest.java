@@ -36,11 +36,37 @@ class PositionalMessagesTest {
     }
 
     @Test
-    void recognizesFloorSevenAndMasterSevenOnly() {
-        assertTrue(PositionalMessages.floorSeven("The Catacombs (F7)"));
-        assertTrue(PositionalMessages.floorSeven(" ⏣ The Catacombs (M7)"));
-        assertFalse(PositionalMessages.floorSeven("The Catacombs (M6)"));
-        assertFalse(PositionalMessages.floorSeven("Dungeon Hub"));
+    void recognizesBossPhasesWithoutASidebarAndStopsAfterTheRun() {
+        var tracker = new PositionalMessages();
+        assertFalse(tracker.inBossRun());
+        tracker.observeChat("[BOSS] Sadan: I am the ruler of these lands.");
+        assertFalse(tracker.inBossRun());
+        tracker.observeChat("Party > Player: [BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!");
+        assertFalse(tracker.inBossRun());
+
+        tracker.observeChat("[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!");
+        assertTrue(tracker.inBossRun());
+        assertEquals(List.of(Trigger.I4), tracker.enter(Route.DEVICES, 63.5, 127, 35.5));
+        tracker.observeChat("[BOSS] Storm: Pathetic Maxor, just like expected.");
+        assertTrue(tracker.inBossRun());
+        assertEquals(List.of(Trigger.SS), tracker.enter(Route.DEVICES, 108, 120, 94));
+        tracker.observeChat("[BOSS] Goldor: Who dares trespass into my domain?");
+        assertTrue(tracker.inBossRun());
+        assertEquals(List.of(Trigger.EE2), tracker.enter(Route.DEVICES, 58, 109, 131));
+        tracker.observeChat("[BOSS] Necron: You went further than any human before, congratulations.");
+        assertTrue(tracker.inBossRun());
+        assertEquals(List.of(Trigger.MID), tracker.enter(Route.DEVICES, 54.5, 65, 76.5));
+
+        tracker.observeChat("   Team Score: 307 (S+)");
+        tracker.observeChat("[BOSS] Necron: All this, for nothing...");
+        assertFalse(tracker.inBossRun());
+        tracker.resetRun();
+        assertFalse(tracker.inBossRun());
+        tracker.observeChat("[BOSS] Wither King: You... again?");
+        assertTrue(tracker.inBossRun());
+        assertEquals(List.of(Trigger.P5_MID), tracker.enter(Route.DEVICES, 54.5, 5, 76.5));
+        tracker.observeChat("[NPC] Mort: Here, I found this map when I first entered the dungeon.");
+        assertFalse(tracker.inBossRun());
     }
 
     @Test

@@ -9,6 +9,7 @@
   "screen.vellum.release.enchantment_sources": "REI enchantment books show the sources for their specific tier.",
   "screen.vellum.release.party_dropdowns": "Choose multiple party commands in each dropdown. Slayer replies have a single on/off switch.",
   "screen.vellum.release.party_mp": "Type !mp in party chat to look up your current SkyBlock profile's highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",
+  "screen.vellum.release.positional_boss_detection": "F7 and M7 positional callouts use Hypixel boss messages to recognize the run, so they work with the sidebar hidden or changed.",
   "screen.vellum.release.positional_message_toggles": "Turn individual F7 and M7 positional callouts on or off in Dungeons without losing their saved text.",
   "screen.vellum.release.slayer_early_drops": "Slayer rare drops count when the drop announcement arrives before the XP line that confirms the kill.",
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",

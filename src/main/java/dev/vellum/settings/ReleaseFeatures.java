@@ -16,7 +16,8 @@ final class ReleaseFeatures {
             "screen.vellum.release.enchantment_sources",
             "screen.vellum.release.party_dropdowns",
             "screen.vellum.release.slayer_early_drops",
-            "screen.vellum.release.positional_message_toggles");
+            "screen.vellum.release.positional_message_toggles",
+            "screen.vellum.release.positional_boss_detection");
 
     private ReleaseFeatures() {}
 

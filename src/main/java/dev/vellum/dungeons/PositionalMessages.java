@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public final class PositionalMessages {
-    private static final Pattern FLOOR_SEVEN = Pattern.compile("(?i)(?:The )?Catacombs\\s*\\([FM]7\\)");
+    private static final Pattern FLOOR_SEVEN_BOSS = Pattern.compile(
+            "\\[BOSS\\] (?:Maxor|Storm|Goldor|Necron|Wither King): ");
+
+    private enum BossRun { WAITING, ACTIVE, ENDED }
 
     public enum Route { PREDEV, DEVICES }
 
@@ -75,9 +78,27 @@ public final class PositionalMessages {
 
     private final EnumSet<Trigger> inside = EnumSet.noneOf(Trigger.class);
     private Route previousRoute;
+    private BossRun bossRun = BossRun.WAITING;
 
-    public static boolean floorSeven(String scoreboardLine) {
-        return FLOOR_SEVEN.matcher(scoreboardLine).find();
+    public void observeChat(String message) {
+        String line = message.strip();
+        if (line.startsWith("Team Score:")) {
+            bossRun = BossRun.ENDED;
+            reset();
+        } else if (line.equals("[NPC] Mort: Here, I found this map when I first entered the dungeon.")) {
+            resetRun();
+        } else if (bossRun == BossRun.WAITING && FLOOR_SEVEN_BOSS.matcher(line).lookingAt()) {
+            bossRun = BossRun.ACTIVE;
+        }
+    }
+
+    public boolean inBossRun() {
+        return bossRun == BossRun.ACTIVE;
+    }
+
+    public void resetRun() {
+        bossRun = BossRun.WAITING;
+        reset();
     }
 
     public List<Trigger> enter(Route route, double x, double y, double z) {

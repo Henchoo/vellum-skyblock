@@ -5,3 +5,13 @@
 /logs/
 /.idea/
 *.iml
+
+# Local AI agent instructions and workspace settings
+AGENTS.md
+CLAUDE.md
+.codex/
+.agents/
+.claude/
+.cursor/
+/.github/copilot-instructions.md
+/.github/instructions/*.instructions.md

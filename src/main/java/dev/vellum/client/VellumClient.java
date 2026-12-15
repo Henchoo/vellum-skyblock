@@ -148,7 +148,8 @@ public final class VellumClient implements ClientModInitializer {
                     if (ChatCopyOption.PARTY_HELP.enabled()) PartyChat.reply(connection, PartyCommands.helpReply(
                             ChatCopyOption.PARTY_VERSION.enabled(), ChatCopyOption.PARTY_LEVEL.enabled(),
                             ChatCopyOption.PARTY_MAGICAL_POWER.enabled(), ChatCopyOption.PARTY_SLEEP.enabled(),
-                            ChatCopyOption.PARTY_FIESTA.enabled(), ChatCopyOption.PARTY_SLAYER.enabled()));
+                            ChatCopyOption.PARTY_GLOSSY.enabled(), ChatCopyOption.PARTY_MINERALS.enabled(),
+                            ChatCopyOption.PARTY_SLAYER.enabled()));
                 }
             }
             String command = PARTY_REJOIN.observe(message, localPlayer, PARTY_SLEEP.isLeader(localPlayer), now,

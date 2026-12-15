@@ -37,11 +37,13 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     PARTY_REJOIN(0, 1, 1),
     PARTY_LEVEL(0, 1, 1),
     PARTY_MAGICAL_POWER(0, 1, 1),
-    PARTY_FIESTA(0, 1, 1),
-    PARTY_SLAYER(0, 1, 1);
+    PARTY_FIESTA(0, 1, 1), // Legacy preset and settings key.
+    PARTY_SLAYER(0, 1, 1),
+    PARTY_GLOSSY(0, 1, 1),
+    PARTY_MINERALS(0, 1, 1);
 
     public static final List<ChatCopyOption> PARTY_REPLIES = List.of(PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
-            PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER);
+            PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER, PARTY_GLOSSY, PARTY_MINERALS);
 
     private final int min;
     private final int max;
@@ -62,7 +64,8 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     }
 
     public static Map<ChatCopyOption, ChatCopyOption> previousOptions() {
-        return Map.of(SLOT_BINDING, SLOT_LOCKING, ENCHANTMENT_UPGRADES, MISSING_ENCHANTS);
+        return Map.of(SLOT_BINDING, SLOT_LOCKING, ENCHANTMENT_UPGRADES, MISSING_ENCHANTS,
+                PARTY_GLOSSY, PARTY_FIESTA, PARTY_MINERALS, PARTY_FIESTA);
     }
 
     public boolean enabled() {
@@ -72,7 +75,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
             case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
             case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.enabled() || ENCHANTMENT_UPGRADES.enabled();
             case PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER,
-                    PARTY_FIESTA, PARTY_SLAYER -> PARTY_COMMANDS.value() == 1;
+                    PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> PARTY_COMMANDS.value() == 1;
             default -> true;
         };
     }

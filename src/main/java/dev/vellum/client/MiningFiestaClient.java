@@ -50,7 +50,9 @@ public final class MiningFiestaClient {
         String text = message.getString();
         String command = ChatChannel.partyMessage(text);
         boolean sackMessage = text.startsWith("[Sacks]");
-        if (!sackMessage && (!command.startsWith("!") || !ChatCopyOption.PARTY_FIESTA.enabled())) return;
+        boolean glossy = ChatCopyOption.PARTY_GLOSSY.enabled();
+        boolean minerals = ChatCopyOption.PARTY_MINERALS.enabled();
+        if (!sackMessage && (!command.startsWith("!") || !(glossy || minerals))) return;
 
         var sidebar = SkyBlockChatTabs.sidebar(client);
         boolean skyBlock = sidebar != null && ChatChannel.isSkyBlock(host, sidebar.getDisplayName().getString());
@@ -66,7 +68,7 @@ public final class MiningFiestaClient {
                 LOGGER.warn("Could not save Mining Fiesta totals", exception);
             }
         } else {
-            String reply = tracker.reply(command, timestamp, skyBlock);
+            String reply = tracker.reply(command, timestamp, skyBlock, glossy, minerals);
             PartyChat.reply(connection, reply);
         }
     }

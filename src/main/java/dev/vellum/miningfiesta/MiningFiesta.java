@@ -54,9 +54,13 @@ public final class MiningFiesta {
     }
 
     public String reply(String command, long timestamp, boolean scoreboardAvailable) {
+        return reply(command, timestamp, scoreboardAvailable, true, true);
+    }
+
+    public String reply(String command, long timestamp, boolean scoreboardAvailable, boolean glossy, boolean minerals) {
         Counter counter = switch (command.strip().toLowerCase(Locale.ROOT)) {
-            case "!glossy" -> Counter.GLOSSY;
-            case "!minerals", "!mineral" -> Counter.MINERALS;
+            case "!glossy" -> glossy ? Counter.GLOSSY : null;
+            case "!minerals", "!mineral" -> minerals ? Counter.MINERALS : null;
             default -> null;
         };
         if (counter == null) return "";

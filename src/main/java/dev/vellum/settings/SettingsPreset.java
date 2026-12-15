@@ -123,7 +123,6 @@ final class SettingsPreset {
         seen.add("chat.COPY_SINGLE_LINE");
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         seen.addAll(List.of("chat.CHAT_ARCHIVE", "chat.ACTIVE_PET_HIGHLIGHT", "chat.PARTY_COMMANDS"));
-        ChatCopyOption.PARTY_REPLIES.forEach(option -> seen.add("chat." + option.name()));
         ChatCopyOption.previousOptions().forEach((option, previous) -> {
             String key = "chat." + option.name();
             Integer previousValue = imported.get("chat." + previous.name());
@@ -131,6 +130,7 @@ final class SettingsPreset {
                 changes.add(() -> settings.get(key).write().accept(previousValue));
             }
         });
+        ChatCopyOption.PARTY_REPLIES.forEach(option -> seen.add("chat." + option.name()));
         if (seen.size() != settings.size()) {
             throw new IllegalArgumentException("Preset settings do not match this Vellum version");
         }

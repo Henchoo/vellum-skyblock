@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class PartyCommandsTest {
     @Test
     void helpListsOnlyEnabledReplyGroups() {
-        assertEquals("[Vellum] !vhelp, !level, !glossy, !minerals.",
-                PartyCommands.helpReply(false, true, false, false, true, false));
+        assertEquals("[Vellum] !vhelp, !level, !glossy.",
+                PartyCommands.helpReply(false, true, false, false, true, false, false));
     }
 
     @Test

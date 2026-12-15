@@ -12,7 +12,8 @@ final class ReleaseFeatures {
             "screen.vellum.release.party_roster",
             "screen.vellum.release.rei_special_pets",
             "screen.vellum.release.active_pet",
-            "screen.vellum.release.enchantment_sources");
+            "screen.vellum.release.enchantment_sources",
+            "screen.vellum.release.party_dropdowns");
 
     private ReleaseFeatures() {}
 
@@ -20,7 +21,7 @@ final class ReleaseFeatures {
         if (!version.equals(CURRENT_RELEASE) || !(option instanceof ChatCopyOption setting)) return false;
         return switch (setting) {
             case ACTIVE_PET_HIGHLIGHT, CHAT_ARCHIVE, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
-                    PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER -> true;
+                    PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> true;
             default -> false;
         };
     }

@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 public final class SettingFavorites {
     static final String REMOVED_DYNAMIC_CHAT_FAVORITE = "screen.vellum.chat.dynamic_position";
@@ -24,7 +25,7 @@ public final class SettingFavorites {
         if (Files.exists(this.path)) {
             try {
                 for (String key : Files.readAllLines(this.path)) {
-                    String normalized = key.replaceFirst("^screen[.][a-z0-9_]+[.]", "screen.vellum.");
+                    String normalized = partyGroup(key.replaceFirst("^screen[.][a-z0-9_]+[.]", "screen.vellum."));
                     keys.add(normalized);
                     dirty |= !key.equals(normalized);
                 }
@@ -49,11 +50,23 @@ public final class SettingFavorites {
     }
 
     void replace(Set<String> replacement) {
-        if (!keys.equals(replacement)) {
+        var normalized = replacement.stream().map(SettingFavorites::partyGroup).collect(Collectors.toSet());
+        if (!keys.equals(normalized)) {
             keys.clear();
-            keys.addAll(replacement);
+            keys.addAll(normalized);
             dirty = true;
         }
+    }
+
+    private static String partyGroup(String key) {
+        String prefix = "screen.vellum.settings.party_commands.";
+        if (!key.startsWith(prefix)) return key;
+        return switch (key.substring(prefix.length())) {
+            case "party_help", "party_version", "party_sleep", "party_rejoin" -> prefix + "general";
+            case "party_level", "party_magical_power" -> prefix + "profile";
+            case "party_fiesta" -> prefix + "mining_fiesta";
+            default -> key;
+        };
     }
 
     void toggle(String key) {

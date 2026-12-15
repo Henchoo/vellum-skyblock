@@ -132,23 +132,47 @@ class SettingsPresetTest {
 
     @Test
     void legacyCombinedSettingsCarryOverAndExplicitNewValuesWin(@TempDir Path directory) throws IOException {
-        Files.writeString(directory.resolve("chat.properties"), "slot_locking=1\nmissing_enchants=1\nslot_binding=0\n");
+        Files.writeString(directory.resolve("chat.properties"),
+                "slot_locking=1\nmissing_enchants=1\nslot_binding=0\nparty_fiesta=0\nparty_glossy=1\n");
         var profile = new Profile(directory);
         assertEquals(0, profile.chat.get(ChatCopyOption.SLOT_BINDING));
         assertEquals(1, profile.chat.get(ChatCopyOption.ENCHANTMENT_UPGRADES));
+        assertEquals(1, profile.chat.get(ChatCopyOption.PARTY_GLOSSY));
+        assertEquals(0, profile.chat.get(ChatCopyOption.PARTY_MINERALS));
 
         String code = profile.preset.copyCode();
         String payload = new String(Base64.getUrlDecoder().decode(code.substring("VELLUM1:".length())),
                 StandardCharsets.UTF_8).replace("chat.SLOT_BINDING=0\n", "")
-                .replace("chat.ENCHANTMENT_UPGRADES=1\n", "");
+                .replace("chat.ENCHANTMENT_UPGRADES=1\n", "")
+                .replace("chat.PARTY_GLOSSY=1\n", "").replace("chat.PARTY_MINERALS=0\n", "");
         profile.chat.set(ChatCopyOption.ENCHANTMENT_UPGRADES, 0);
         profile.preset.readCode("VELLUM1:" +
                 Base64.getUrlEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8))).run();
         assertEquals(1, profile.chat.get(ChatCopyOption.SLOT_BINDING));
         assertEquals(1, profile.chat.get(ChatCopyOption.ENCHANTMENT_UPGRADES));
+        assertEquals(0, profile.chat.get(ChatCopyOption.PARTY_GLOSSY));
+        assertEquals(0, profile.chat.get(ChatCopyOption.PARTY_MINERALS));
 
         profile.preset.readCode(code).run();
         assertEquals(0, profile.chat.get(ChatCopyOption.SLOT_BINDING));
+        assertEquals(1, profile.chat.get(ChatCopyOption.PARTY_GLOSSY));
+    }
+
+    @Test
+    void oldPartyFavoritesMoveToTheMatchingDropdowns(@TempDir Path directory) throws IOException {
+        String prefix = "screen.vellum.settings.party_commands.";
+        Files.writeString(directory.resolve("favorites.txt"), prefix + "party_level\n" + prefix + "party_fiesta\n");
+        var profile = new Profile(directory);
+        assertEquals(java.util.Set.of(prefix + "profile", prefix + "mining_fiesta"), profile.favorites.snapshot());
+
+        String payload = new String(Base64.getUrlDecoder().decode(
+                SettingsPreset.BUILT_IN_CODE.substring("VELLUM1:".length())), StandardCharsets.UTF_8);
+        payload += "favorite=settings.party_commands.party_help\n";
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(java.util.Set.of("screen.vellum.held_item.size_and_position.scale",
+                "screen.vellum.held_item.size_and_position.x", "screen.vellum.held_item.size_and_position.y",
+                "screen.vellum.held_item.swing", prefix + "general"), profile.favorites.snapshot());
     }
 
     @Test

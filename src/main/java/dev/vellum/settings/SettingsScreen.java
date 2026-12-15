@@ -9,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
@@ -20,6 +21,8 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
@@ -38,6 +41,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private static final String SETTINGS = "screen.vellum.settings.";
     private static final String HELD_ITEM = "screen.vellum.held_item.";
     private static final String CHAT = "screen.vellum.chat";
+    private static final String PARTY = SETTINGS + "party_commands.";
     private static final int INSET = 12;
     private static final int CONTENT_TOP = 36;
     private static final int STAR_WIDTH = 20;
@@ -82,6 +86,13 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private final EnumMap<Section, LinearLayout> sections = new EnumMap<>(Section.class);
     private final List<FrameLayout> rows = new ArrayList<>();
     private final List<Runnable> refreshControls = new ArrayList<>();
+    private PartyDropdown partyDropdown;
+
+    private record PartyDropdown(int x, int y, int width, int height, List<Checkbox> choices) {
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+        }
+    }
     private EditBox search;
     private Button favoritesLink;
     private Button newFeaturesLink;
@@ -105,6 +116,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     @Override
     protected void init() {
+        closePartyDropdown();
         double previousScroll = pane == null ? 0 : pane.scrollAmount();
         pane = null;
         sidebarWidth = Math.clamp(width / 4, 114, 164);
@@ -168,6 +180,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
     }
 
     private void rebuildOptions() {
+        closePartyDropdown();
         if (pane != null) {
             if (getFocused() == pane) {
                 clearFocus();
@@ -212,11 +225,14 @@ public final class SettingsScreen extends SliderSettingsScreen {
         });
         addSection(options, Section.CHAT, this::addChatOptions);
         addSection(options, Section.PARTY, body -> {
-            for (var option : ChatCopyOption.PARTY_REPLIES) {
-                Component label = optionLabel(SETTINGS + "party_commands.", option);
-                if (matches(Section.PARTY, label)) {
-                    addRow(body, Section.PARTY, option, label, () -> chatToggle(label, option), Section.PARTY.master::enabled);
-                }
+            addPartyGroup(body, "general", List.of(ChatCopyOption.PARTY_HELP, ChatCopyOption.PARTY_VERSION,
+                    ChatCopyOption.PARTY_SLEEP, ChatCopyOption.PARTY_REJOIN));
+            addPartyGroup(body, "profile", List.of(ChatCopyOption.PARTY_LEVEL, ChatCopyOption.PARTY_MAGICAL_POWER));
+            addPartyGroup(body, "mining_fiesta", List.of(ChatCopyOption.PARTY_GLOSSY, ChatCopyOption.PARTY_MINERALS));
+            var slayer = ChatCopyOption.PARTY_SLAYER;
+            Component label = optionLabel(PARTY, slayer);
+            if (matches(Section.PARTY, label)) {
+                addRow(body, Section.PARTY, slayer, label, () -> chatToggle(label, slayer), Section.PARTY.master::enabled);
             }
         });
         addSection(options, Section.PETS, body -> {});
@@ -272,6 +288,99 @@ public final class SettingsScreen extends SliderSettingsScreen {
         scrollable.setX(contentLeft);
         scrollable.setY(CONTENT_TOP);
         scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
+    }
+
+    private void addPartyGroup(LinearLayout body, String group, List<ChatCopyOption> choices) {
+        Component title = Component.translatable(PARTY + group);
+        if (newFeaturesOnly && choices.stream().noneMatch(option -> ReleaseFeatures.includes(version, option))) return;
+        if (!matches(Section.PARTY, title) && choices.stream().noneMatch(option -> matches(Section.PARTY,
+                optionLabel(PARTY, option)))) return;
+        addSetting(body, PARTY + group, title, () -> {
+            var button = Button.builder(Component.empty(), anchor -> openPartyDropdown(anchor, choices))
+                    .size(Math.min(controlWidth, 82), 20).build();
+            refreshControls.add(() -> {
+                long selected = choices.stream().filter(option -> chatCopy.get(option) == 1).count();
+                button.setMessage(Component.translatable(PARTY + "group", selected, choices.size()));
+            });
+            return button;
+        }, Section.PARTY.master::enabled, TEXT);
+    }
+
+    private void openPartyDropdown(Button anchor, List<ChatCopyOption> options) {
+        int padding = 6;
+        int popupWidth = Math.min(width - 2 * padding, Math.max(anchor.getWidth(), 180));
+        int x = Math.clamp(anchor.getX(), padding, width - popupWidth - padding);
+        var choices = new ArrayList<Checkbox>();
+        int popupHeight = padding;
+        for (var option : options) {
+            Component label = optionLabel(PARTY, option);
+            var choice = Checkbox.builder(label, font).maxWidth(popupWidth - 2 * padding)
+                    .selected(chatCopy.get(option) == 1)
+                    .onValueChange((checkbox, checked) -> {
+                        chatCopy.set(option, checked ? 1 : 0);
+                        refresh();
+                        queueAutosave();
+                    }).build();
+            choice.setTooltip(Tooltip.create(Component.translatable(PARTY
+                    + option.name().toLowerCase(Locale.ROOT) + ".tooltip")));
+            choices.add(choice);
+            popupHeight += choice.getHeight() + padding;
+        }
+        int below = anchor.getY() + anchor.getHeight() + 2;
+        int y = below + popupHeight <= height - padding ? below : anchor.getY() - popupHeight - 2;
+        y = Math.clamp(y, padding, Math.max(padding, height - popupHeight - padding));
+        int choiceY = y + padding;
+        for (var choice : choices) {
+            choice.setPosition(x + padding, choiceY);
+            choiceY += choice.getHeight() + padding;
+            addWidget(choice);
+        }
+        partyDropdown = new PartyDropdown(x, y, popupWidth, popupHeight, choices);
+    }
+
+    private void closePartyDropdown() {
+        if (partyDropdown == null) return;
+        if (partyDropdown.choices().contains(getFocused())) clearFocus();
+        partyDropdown.choices().forEach(this::removeWidget);
+        partyDropdown = null;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (partyDropdown == null) return super.mouseClicked(event, doubleClick);
+        if (!partyDropdown.contains(event.x(), event.y())) {
+            closePartyDropdown();
+        } else {
+            for (var choice : partyDropdown.choices()) {
+                if (choice.mouseClicked(event, doubleClick)) {
+                    setFocused(choice);
+                    break;
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        return partyDropdown != null || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (partyDropdown == null) return super.keyPressed(event);
+        var choices = partyDropdown.choices();
+        if (event.isEscape()) {
+            closePartyDropdown();
+        } else if (event.isCycleFocus()) {
+            int current = choices.indexOf(getFocused());
+            int next = current < 0 ? (event.hasShiftDown() ? choices.size() - 1 : 0)
+                    : Math.floorMod(current + (event.hasShiftDown() ? -1 : 1), choices.size());
+            setFocused(choices.get(next));
+        } else if (getFocused() instanceof Checkbox choice) {
+            choice.keyPressed(event);
+        }
+        return true;
     }
 
     private boolean addReleaseHighlights(LinearLayout options) {
@@ -346,7 +455,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                     GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT,
                     SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT,
                     ACTIVE_PET_HIGHLIGHT, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
-                    PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER -> true;
+                    PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> true;
             default -> false;
         };
     }
@@ -509,12 +618,23 @@ public final class SettingsScreen extends SliderSettingsScreen {
             graphics.fill(contentLeft + 6, row.getY(), contentLeft + rowWidth - 6, row.getY() + 1, 0xFF473834);
         }
         graphics.disableScissor();
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics, partyDropdown == null ? mouseX : -1,
+                partyDropdown == null ? mouseY : -1, delta);
         if (hasSaveFailure()) {
             graphics.text(font, Component.translatable(SETTINGS + "save_failed"), INSET, height - 19, 0xFFFF8B81);
         } else {
             graphics.text(font, font.plainSubstrByWidth(presetStatus.getString(), Math.max(0, width - 3 * INSET - 64)),
                     INSET, height - 19, TEXT);
+        }
+        if (partyDropdown != null) {
+            graphics.nextStratum();
+            int x = partyDropdown.x();
+            int y = partyDropdown.y();
+            int w = partyDropdown.width();
+            int h = partyDropdown.height();
+            graphics.fill(x, y, x + w, y + h, 0xFF292320);
+            graphics.outline(x, y, w, h, 0xFF634539);
+            for (var choice : partyDropdown.choices()) choice.extractRenderState(graphics, mouseX, mouseY, delta);
         }
     }
 

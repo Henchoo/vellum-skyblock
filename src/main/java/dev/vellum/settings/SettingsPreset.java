@@ -31,6 +31,7 @@ final class SettingsPreset {
     private static final String FAVORITE_PREFIX = "screen.vellum.";
     private static final String LEGACY_DYNAMIC_CHAT = "chat.DYNAMIC_POSITION";
     private static final String LEGACY_SLAYER_KILL_TIME = "chat.SLAYER_KILL_TIME";
+    private static final String LEGACY_POSITION_ROUTE = "chat.POSITIONAL_MESSAGE_ROUTE";
     private static final String CHAT_TABS = "chat.TABS";
     private static final int MAX_LENGTH = 8192;
 
@@ -91,12 +92,13 @@ final class SettingsPreset {
             if (key.equals("favorite") && value.matches("[a-z0-9_.]+")) {
                 String favorite = FAVORITE_PREFIX + value;
                 if (!favorite.equals(SettingFavorites.REMOVED_DYNAMIC_CHAT_FAVORITE)
-                        && !favorite.equals(SettingFavorites.REMOVED_SLAYER_KILL_TIME_FAVORITE)) {
+                        && !favorite.equals(SettingFavorites.REMOVED_SLAYER_KILL_TIME_FAVORITE)
+                        && !favorite.equals(SettingFavorites.REMOVED_POSITION_ROUTE_FAVORITE)) {
                     favoriteKeys.add(favorite);
                 }
                 continue;
             }
-            if ((key.equals(LEGACY_DYNAMIC_CHAT) || key.equals(LEGACY_SLAYER_KILL_TIME))
+            if ((key.equals(LEGACY_DYNAMIC_CHAT) || key.equals(LEGACY_SLAYER_KILL_TIME) || key.equals(LEGACY_POSITION_ROUTE))
                     && (value.equals("0") || value.equals("1")) && seen.add(key)) {
                 continue;
             }
@@ -115,6 +117,7 @@ final class SettingsPreset {
             changes.add(() -> settings.get(CHAT_TABS).write().accept(ChatCopyOption.TABS.defaultValue()));
         }
         seen.remove(LEGACY_SLAYER_KILL_TIME);
+        seen.remove(LEGACY_POSITION_ROUTE);
         // Older presets predate the Dungeons section. Preserve the current dungeon choices.
         var dungeonKeys = List.of("chat.DUNGEONS", "chat.GLOWING_DRAGONS", "chat.DRAGON_AIM_WAYPOINTS",
                 "chat.ARROW_STACK_WAYPOINTS");
@@ -124,7 +127,7 @@ final class SettingsPreset {
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         seen.addAll(List.of("chat.CHAT_ARCHIVE", "chat.ACTIVE_PET_HIGHLIGHT", "chat.PARTY_COMMANDS"));
         seen.add("chat.PET_HIGHLIGHT_COLOR");
-        seen.addAll(List.of("chat.POSITIONAL_MESSAGES", "chat.POSITIONAL_MESSAGE_ROUTE"));
+        seen.add("chat.POSITIONAL_MESSAGES");
         ChatCopyOption.previousOptions().forEach((option, previous) -> {
             String key = "chat." + option.name();
             Integer previousValue = imported.get("chat." + previous.name());

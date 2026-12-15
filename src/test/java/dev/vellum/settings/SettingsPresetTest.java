@@ -131,6 +131,23 @@ class SettingsPresetTest {
     }
 
     @Test
+    void olderPresetsKeepPositionalMessagesWithoutTheRoute(@TempDir Path directory) throws IOException {
+        Files.writeString(directory.resolve("favorites.txt"), SettingFavorites.REMOVED_POSITION_ROUTE_FAVORITE + "\n");
+        var profile = new Profile(directory);
+        assertFalse(profile.favorites.hasFavorites());
+        String code = profile.preset.copyCode();
+        String payload = new String(Base64.getUrlDecoder().decode(code.substring("VELLUM1:".length())),
+                StandardCharsets.UTF_8);
+        assertFalse(payload.contains("chat.POSITIONAL_MESSAGE_ROUTE"));
+        String legacy = payload.replace("chat.POSITIONAL_MESSAGES=0", "chat.POSITIONAL_MESSAGES=1")
+                + "chat.POSITIONAL_MESSAGE_ROUTE=1\nfavorite=settings.dungeons.positional_message_route\n";
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(legacy.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(1, profile.chat.get(ChatCopyOption.POSITIONAL_MESSAGES));
+        assertFalse(profile.favorites.hasFavorites());
+    }
+
+    @Test
     void legacyCombinedSettingsCarryOverAndExplicitNewValuesWin(@TempDir Path directory) throws IOException {
         Files.writeString(directory.resolve("chat.properties"),
                 "slot_locking=1\nmissing_enchants=1\nslot_binding=0\nparty_fiesta=0\nparty_glossy=1\n");

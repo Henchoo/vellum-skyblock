@@ -205,6 +205,8 @@ public final class VellumClient implements ClientModInitializer {
             return Command.SINGLE_SUCCESS;
         }));
         root.then(ClientCommands.literal("reloadrei").executes(context -> ReiReloadClient.reload(context.getSource())));
+        root.then(ClientCommands.literal("test").then(ClientCommands.literal("positional")
+                .executes(context -> PositionalMessagesClient.togglePreview(context.getSource()))));
         SlayerClient.registerCommands(root);
         var vellum = dispatcher.register(root);
         dispatcher.register(ClientCommands.literal("vel").executes(vellum.getCommand()).redirect(vellum));

@@ -52,7 +52,7 @@ class VellumCommandsTest {
         VellumClient.registerCommands(dispatcher);
         var source = mock(FabricClientCommandSource.class);
         for (String root : List.of("vel", "vellum")) {
-            assertEquals(List.of("boss", "burrow", "drop", "fiesta", "party", "reloadrei", "slayer"),
+            assertEquals(List.of("boss", "burrow", "drop", "fiesta", "party", "reloadrei", "slayer", "test"),
                     suggestions(dispatcher, source, root + " "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " mobs", source));
             assertEquals(List.of("blaze", "enderman", "spider", "sven", "vampire", "wolf", "zombie"),
@@ -69,9 +69,22 @@ class VellumCommandsTest {
                 }
             }
             assertNotNull(dispatcher.parse(root + " drop add hw 68 4", source).getContext().getCommand());
+            assertEquals(List.of("positional"), suggestions(dispatcher, source, root + " test "));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test", source));
             assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(root + " test dragon", source));
         }
+    }
+
+    @Test
+    void positionalPreviewTogglesWithLocalFeedback() throws Exception {
+        var dispatcher = new CommandDispatcher<FabricClientCommandSource>();
+        VellumClient.registerCommands(dispatcher);
+        var source = mock(FabricClientCommandSource.class);
+        assertEquals(1, dispatcher.execute("vellum test positional", source));
+        assertEquals(1, dispatcher.execute("vel test positional", source));
+        var feedback = inOrder(source);
+        feedback.verify(source).sendFeedback(Component.translatable("command.vellum.test.positional.on"));
+        feedback.verify(source).sendFeedback(Component.translatable("command.vellum.test.positional.off"));
     }
 
     @Test

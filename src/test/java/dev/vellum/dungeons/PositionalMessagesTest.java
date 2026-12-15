@@ -1,6 +1,5 @@
 package dev.vellum.dungeons;
 
-import dev.vellum.dungeons.PositionalMessages.Route;
 import dev.vellum.dungeons.PositionalMessages.Trigger;
 import java.nio.file.Path;
 import java.util.List;
@@ -13,26 +12,60 @@ class PositionalMessagesTest {
     @Test
     void triggersOnEntryAndRearmsWhenLeavingOrChangingWorlds() {
         var tracker = new PositionalMessages();
-        assertEquals(List.of(), tracker.enter(Route.PREDEV, 63.5, 129.01, 35.5));
-        assertEquals(List.of(Trigger.I4), tracker.enter(Route.PREDEV, 63.5, 129, 35.5));
-        assertEquals(List.of(), tracker.enter(Route.PREDEV, 63.5, 127, 35.5));
-        assertEquals(List.of(), tracker.enter(Route.PREDEV, 63.5, 129.01, 35.5));
-        assertEquals(List.of(Trigger.I4), tracker.enter(Route.PREDEV, 63.5, 127, 35.5));
+        assertEquals(List.of(), enter(tracker, 63.5, 129.01, 35.5));
+        assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 129, 35.5));
+        assertEquals(List.of(), enter(tracker, 63.5, 127, 35.5));
+        assertEquals(List.of(), enter(tracker, 63.5, 129.01, 35.5));
+        assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 127, 35.5));
         tracker.reset();
-        assertEquals(List.of(Trigger.I4), tracker.enter(Route.PREDEV, 63.5, 127, 35.5));
-        assertEquals(List.of(Trigger.SS), tracker.enter(Route.PREDEV, 108, 120, 94));
-        assertEquals(List.of(Trigger.P5_MID), tracker.enter(Route.PREDEV, 54.5, 5, 76.5));
+        assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 127, 35.5));
+        assertEquals(List.of(Trigger.SS), enter(tracker, 108, 120, 94));
+        assertEquals(List.of(Trigger.P5_MID), enter(tracker, 54.5, 5, 76.5));
     }
 
     @Test
-    void routeKeepsItsOwnRadiiAndAdditionalPositions() {
+    void triggersAtSpotsFromBothFormerRoutesInTheSameRun() {
         var tracker = new PositionalMessages();
-        assertEquals(List.of(Trigger.SS), tracker.enter(Route.PREDEV, 109.8, 120, 94));
-        assertEquals(List.of(), tracker.enter(Route.DEVICES, 109.8, 120, 94));
-        assertEquals(List.of(Trigger.EE2_SAFE), tracker.enter(Route.DEVICES, 69.5, 109, 121.5));
-        assertEquals(List.of(Trigger.EE3_SAFE), tracker.enter(Route.DEVICES, 18.5, 121.5, 99.5));
-        assertEquals(List.of(Trigger.MID), tracker.enter(Route.DEVICES, 54.5, 65, 76.5));
-        assertEquals(List.of(Trigger.P5_MID), tracker.enter(Route.DEVICES, 54.5, 5, 76.5));
+        assertEquals(List.of(Trigger.SS), enter(tracker, 109.8, 120, 94));
+        assertEquals(List.of(Trigger.EE2_SAFE), enter(tracker, 69.5, 109, 121.5));
+        assertEquals(List.of(Trigger.EE3_SAFE), enter(tracker, 18.5, 121.5, 99.5));
+        assertEquals(List.of(Trigger.OUTSIDE_CORE), enter(tracker, 54.5, 115, 52.5));
+        assertEquals(List.of(Trigger.P4), enter(tracker, 54.5, 64, 114.5));
+        assertEquals(List.of(Trigger.MID), enter(tracker, 54.5, 65, 76.5));
+    }
+
+    @Test
+    void announcesOnceWhileMovingThroughOverlappingSpotsForOneCallout() {
+        var tracker = new PositionalMessages();
+        assertEquals(List.of(Trigger.ARROWS), enter(tracker, 0, 120, 77.5));
+        assertEquals(List.of(), enter(tracker, -2, 120, 77.5));
+        assertEquals(List.of(), enter(tracker, -3, 120, 77.5));
+        assertEquals(List.of(Trigger.ARROWS), enter(tracker, -2, 120, 77.5));
+    }
+
+    @Test
+    void overlappingCoreSpotsChooseTheNearestCallout() {
+        var tracker = new PositionalMessages();
+        assertEquals(List.of(Trigger.OUTSIDE_CORE), enter(tracker, 54.5, 115, 51.75));
+        assertEquals(List.of(Trigger.CORE), enter(tracker, 54.5, 115, 51.4));
+        assertEquals(List.of(), enter(tracker, 54.5, 115, 50.5));
+    }
+
+    @Test
+    void overlappingCoreSpotsSkipMutedCallouts(@TempDir Path directory) {
+        var tracker = new PositionalMessages();
+        var settings = new PositionMessageSettings(directory.resolve("position.properties"));
+        settings.setEnabled(Trigger.OUTSIDE_CORE, false);
+        assertEquals(List.of(Trigger.CORE), tracker.enter(54.5, 115, 51.75,
+                trigger -> !settings.messageToSend(trigger).isBlank()));
+        assertEquals(List.of(), tracker.enter(54.5, 115, 51.75,
+                trigger -> !settings.messageToSend(trigger).isBlank()));
+
+        tracker.reset();
+        settings.setEnabled(Trigger.OUTSIDE_CORE, true);
+        settings.set(Trigger.OUTSIDE_CORE, "");
+        assertEquals(List.of(Trigger.CORE), tracker.enter(54.5, 115, 51.75,
+                trigger -> !settings.messageToSend(trigger).isBlank()));
     }
 
     @Test
@@ -46,16 +79,16 @@ class PositionalMessagesTest {
 
         tracker.observeChat("[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!");
         assertTrue(tracker.inBossRun());
-        assertEquals(List.of(Trigger.I4), tracker.enter(Route.DEVICES, 63.5, 127, 35.5));
+        assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 127, 35.5));
         tracker.observeChat("[BOSS] Storm: Pathetic Maxor, just like expected.");
         assertTrue(tracker.inBossRun());
-        assertEquals(List.of(Trigger.SS), tracker.enter(Route.DEVICES, 108, 120, 94));
+        assertEquals(List.of(Trigger.SS), enter(tracker, 108, 120, 94));
         tracker.observeChat("[BOSS] Goldor: Who dares trespass into my domain?");
         assertTrue(tracker.inBossRun());
-        assertEquals(List.of(Trigger.EE2), tracker.enter(Route.DEVICES, 58, 109, 131));
+        assertEquals(List.of(Trigger.EE2), enter(tracker, 58, 109, 131));
         tracker.observeChat("[BOSS] Necron: You went further than any human before, congratulations.");
         assertTrue(tracker.inBossRun());
-        assertEquals(List.of(Trigger.MID), tracker.enter(Route.DEVICES, 54.5, 65, 76.5));
+        assertEquals(List.of(Trigger.MID), enter(tracker, 54.5, 65, 76.5));
 
         tracker.observeChat("   Team Score: 307 (S+)");
         tracker.observeChat("[BOSS] Necron: All this, for nothing...");
@@ -64,9 +97,13 @@ class PositionalMessagesTest {
         assertFalse(tracker.inBossRun());
         tracker.observeChat("[BOSS] Wither King: You... again?");
         assertTrue(tracker.inBossRun());
-        assertEquals(List.of(Trigger.P5_MID), tracker.enter(Route.DEVICES, 54.5, 5, 76.5));
+        assertEquals(List.of(Trigger.P5_MID), enter(tracker, 54.5, 5, 76.5));
         tracker.observeChat("[NPC] Mort: Here, I found this map when I first entered the dungeon.");
         assertFalse(tracker.inBossRun());
+    }
+
+    private static List<Trigger> enter(PositionalMessages tracker, double x, double y, double z) {
+        return tracker.enter(x, y, z, trigger -> true);
     }
 
     @Test
@@ -97,12 +134,12 @@ class PositionalMessagesTest {
         var tracker = new PositionalMessages();
         assertFalse(reloaded.enabled(Trigger.I4));
         assertEquals("Ready at I4", reloaded.get(Trigger.I4));
-        assertEquals("", reloaded.messageToSend(tracker.enter(Route.PREDEV, 63.5, 127, 35.5).getFirst()));
-        assertEquals("At SS", reloaded.messageToSend(tracker.enter(Route.PREDEV, 108, 120, 94).getFirst()));
+        assertEquals("", reloaded.messageToSend(enter(tracker, 63.5, 127, 35.5).getFirst()));
+        assertEquals("At SS", reloaded.messageToSend(enter(tracker, 108, 120, 94).getFirst()));
 
         reloaded.setEnabled(Trigger.I4, true);
         reloaded.save();
         var enabledAgain = new PositionMessageSettings(path);
-        assertEquals("Ready at I4", enabledAgain.messageToSend(tracker.enter(Route.PREDEV, 63.5, 127, 35.5).getFirst()));
+        assertEquals("Ready at I4", enabledAgain.messageToSend(enter(tracker, 63.5, 127, 35.5).getFirst()));
     }
 }

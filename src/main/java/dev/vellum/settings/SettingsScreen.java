@@ -3,7 +3,6 @@ package dev.vellum.settings;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.client.VellumClient;
 import dev.vellum.dungeons.PositionMessageSettings;
-import dev.vellum.dungeons.PositionalMessages.Route;
 import dev.vellum.dungeons.PositionalMessages.Trigger;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.modelscale.ModelScales;
@@ -310,21 +309,6 @@ public final class SettingsScreen extends SliderSettingsScreen {
             addRow(body, Section.DUNGEONS, option, title, () -> chatToggle(title, option),
                     Section.DUNGEONS.master::enabled);
         }
-        var route = ChatCopyOption.POSITIONAL_MESSAGE_ROUTE;
-        Component routeLabel = optionLabel(prefix, route);
-        if (matchesTitle || matches(Section.DUNGEONS, routeLabel)) {
-            addRow(body, Section.DUNGEONS, route, routeLabel, () -> {
-                var button = CycleButton.builder(value -> optionLabel(prefix + "route.", value), Route.PREDEV)
-                        .withValues(Route.values()).displayOnlyValue().create(0, 0, controlWidth, 20, routeLabel,
-                                (widget, value) -> {
-                                    chatCopy.set(route, value.ordinal());
-                                    refresh();
-                                    queueAutosave();
-                                });
-                refreshControls.add(() -> button.setValue(Route.values()[chatCopy.get(route)]));
-                return button;
-            }, option::enabled);
-        }
         for (var trigger : Trigger.values()) {
             Component label = optionLabel(prefix, trigger);
             if (matchesTitle || matches(Section.DUNGEONS, label)) {
@@ -523,7 +507,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                     SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT,
                     ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
                     PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER,
-                    POSITIONAL_MESSAGES, POSITIONAL_MESSAGE_ROUTE -> true;
+                    POSITIONAL_MESSAGES -> true;
             default -> false;
         };
     }

@@ -17,7 +17,9 @@ final class ReleaseFeatures {
             "screen.vellum.release.party_dropdowns",
             "screen.vellum.release.slayer_early_drops",
             "screen.vellum.release.positional_message_toggles",
-            "screen.vellum.release.positional_boss_detection");
+            "screen.vellum.release.positional_boss_detection",
+            "screen.vellum.release.positional_all_spots",
+            "screen.vellum.release.positional_preview");
 
     private ReleaseFeatures() {}
 
@@ -28,7 +30,7 @@ final class ReleaseFeatures {
         return switch (setting) {
             case ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, CHAT_ARCHIVE, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
                     PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER,
-                    POSITIONAL_MESSAGES, POSITIONAL_MESSAGE_ROUTE -> true;
+                    POSITIONAL_MESSAGES -> true;
             default -> false;
         };
     }

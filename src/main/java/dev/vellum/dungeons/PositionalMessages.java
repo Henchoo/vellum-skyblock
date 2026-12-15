@@ -1,8 +1,8 @@
 package dev.vellum.dungeons;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public final class PositionalMessages {
@@ -10,8 +10,6 @@ public final class PositionalMessages {
             "\\[BOSS\\] (?:Maxor|Storm|Goldor|Necron|Wither King): ");
 
     private enum BossRun { WAITING, ACTIVE, ENDED }
-
-    public enum Route { PREDEV, DEVICES }
 
     public enum Trigger {
         I4("At I4"), SS("At SS"), HIGH_EE2("At HEE2"), EE2("At EE2"),
@@ -31,43 +29,42 @@ public final class PositionalMessages {
 
     }
 
-    private record Zone(Trigger trigger, double x, double y, double z, double radius) {
-        boolean contains(double playerX, double playerY, double playerZ) {
+    public record Zone(Trigger trigger, double x, double y, double z, double radius) {
+        public double distanceSquared(double playerX, double playerY, double playerZ) {
             double dx = playerX - x;
             double dy = playerY - y;
             double dz = playerZ - z;
-            return dx * dx + dy * dy + dz * dz <= radius * radius;
+            return dx * dx + dy * dy + dz * dz;
         }
     }
 
-    // Predev route: https://www.youtube.com/watch?v=IJkkO7MBhrA
-    private static final List<Zone> PREDEV = List.of(
-            new Zone(Trigger.SS, 108, 120, 94, 2),
-            new Zone(Trigger.HIGH_EE2, 60.5, 132, 140.5, 2),
-            new Zone(Trigger.EE2, 58, 109, 131, 1),
-            new Zone(Trigger.EE2_SAFE, 48.5, 109, 121.5, 1),
-            new Zone(Trigger.ARROWS, 0.5, 120, 77.5, 2),
-            new Zone(Trigger.I4, 63.5, 127, 35.5, 2),
-            new Zone(Trigger.OUTSIDE_CORE, 54.5, 115, 52.5, 1),
-            new Zone(Trigger.CORE, 54.5, 114, 62.5, 2),
-            new Zone(Trigger.P4, 54.5, 64, 114.5, 2),
-            new Zone(Trigger.P5_MID, 54.5, 5, 76.5, 2.5));
-    // Device presets: https://www.youtube.com/watch?v=VbyEps3gGVc
-    private static final List<Zone> DEVICES = deviceZones();
+    // Position references: https://www.youtube.com/watch?v=IJkkO7MBhrA
+    // and https://www.youtube.com/watch?v=VbyEps3gGVc
+    private static final List<Zone> ZONES = createZones();
 
-    private static List<Zone> deviceZones() {
+    public static List<Zone> zones() {
+        return ZONES;
+    }
+
+    private static List<Zone> createZones() {
         var zones = new ArrayList<>(List.of(
-                new Zone(Trigger.SS, 108, 120, 94, 1.5),
-                new Zone(Trigger.EE2, 58, 109, 131, 1.5),
+                new Zone(Trigger.I4, 63.5, 127, 35.5, 2),
+                new Zone(Trigger.SS, 108, 120, 94, 2),
+                new Zone(Trigger.HIGH_EE2, 60.5, 132, 140.5, 2),
                 new Zone(Trigger.HIGH_EE2, 60.5, 132, 139.5, 1.5),
+                new Zone(Trigger.EE2, 58, 109, 131, 1.5),
+                new Zone(Trigger.EE2_SAFE, 48.5, 109, 121.5, 1),
                 new Zone(Trigger.EE3, 2, 109, 104, 1.5),
+                new Zone(Trigger.ARROWS, 0.5, 120, 77.5, 2),
                 new Zone(Trigger.ARROWS, -0.5, 120, 77.5, 1.5),
                 new Zone(Trigger.ENTERING_CORE, 58.5, 123, 122.5, 0.3),
+                new Zone(Trigger.OUTSIDE_CORE, 54.5, 115, 52.5, 1),
+                new Zone(Trigger.CORE, 54.5, 114, 62.5, 2),
                 new Zone(Trigger.CORE, 54.5, 115, 50.5, 1.5),
-                new Zone(Trigger.I4, 63.5, 127, 35.5, 1.5),
+                new Zone(Trigger.P4, 54.5, 64, 114.5, 2),
                 new Zone(Trigger.MID, 54.5, 65, 76.5, 7.5),
                 new Zone(Trigger.P5_MID, 54.5, 5, 76.5, 3)));
-        for (double x : new double[] {69.5, 67.5, 48.5, 46.5}) {
+        for (double x : new double[] {69.5, 67.5, 46.5}) {
             zones.add(new Zone(Trigger.EE2_SAFE, x, 109, 121.5, 0.4999));
         }
         for (double z = 91.5; z <= 99.5; z++) {
@@ -76,8 +73,7 @@ public final class PositionalMessages {
         return List.copyOf(zones);
     }
 
-    private final EnumSet<Trigger> inside = EnumSet.noneOf(Trigger.class);
-    private Route previousRoute;
+    private Trigger inside;
     private BossRun bossRun = BossRun.WAITING;
 
     public void observeChat(String message) {
@@ -101,23 +97,22 @@ public final class PositionalMessages {
         reset();
     }
 
-    public List<Trigger> enter(Route route, double x, double y, double z) {
-        if (route != previousRoute) {
-            inside.clear();
-            previousRoute = route;
+    public List<Trigger> enter(double x, double y, double z, Predicate<Trigger> canSend) {
+        Trigger current = null;
+        double closestDistance = Double.POSITIVE_INFINITY;
+        for (var zone : ZONES) {
+            double distance = zone.distanceSquared(x, y, z);
+            if (distance <= zone.radius() * zone.radius() && distance < closestDistance && canSend.test(zone.trigger())) {
+                current = zone.trigger();
+                closestDistance = distance;
+            }
         }
-        var current = EnumSet.noneOf(Trigger.class);
-        for (var zone : route == Route.PREDEV ? PREDEV : DEVICES) {
-            if (zone.contains(x, y, z)) current.add(zone.trigger());
-        }
-        var entered = current.clone();
-        entered.removeAll(inside);
-        inside.clear();
-        inside.addAll(current);
-        return List.copyOf(entered);
+        boolean entered = current != null && current != inside;
+        inside = current;
+        return entered ? List.of(current) : List.of();
     }
 
     public void reset() {
-        inside.clear();
+        inside = null;
     }
 }

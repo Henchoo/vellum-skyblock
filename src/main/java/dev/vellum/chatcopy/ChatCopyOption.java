@@ -42,8 +42,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     PARTY_SLAYER(0, 1, 1),
     PARTY_GLOSSY(0, 1, 1),
     PARTY_MINERALS(0, 1, 1),
-    POSITIONAL_MESSAGES,
-    POSITIONAL_MESSAGE_ROUTE(0, dev.vellum.dungeons.PositionalMessages.Route.values().length - 1, 0);
+    POSITIONAL_MESSAGES;
 
     public static final List<ChatCopyOption> PARTY_REPLIES = List.of(PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
             PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER, PARTY_GLOSSY, PARTY_MINERALS);

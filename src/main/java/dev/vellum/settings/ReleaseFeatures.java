@@ -11,7 +11,8 @@ final class ReleaseFeatures {
             "screen.vellum.release.party_rejoin",
             "screen.vellum.release.party_roster",
             "screen.vellum.release.rei_special_pets",
-            "screen.vellum.release.active_pet");
+            "screen.vellum.release.active_pet",
+            "screen.vellum.release.enchantment_sources");
 
     private ReleaseFeatures() {}
 

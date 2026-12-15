@@ -15,6 +15,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SkyBlockCatalogTest {
     @Test
+    void enchantmentBooksShowOnlySourcesForTheirTier() throws IOException {
+        var archive = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(archive)) {
+            write(zip, "constants/parents.json", "{\"GIANT_KILLER;5\":[]}");
+            for (int level : List.of(5, 6, 7, 8)) {
+                write(zip, "items/GIANT_KILLER;" + level + ".json", """
+                        {"internalname":"GIANT_KILLER;%d","itemid":"minecraft:enchanted_book",
+                        "lore":["","§6Sources:"," §7- Enchantment Table (§aI-V§7)",
+                        " §7- Dark Auction (§aVI§7)"," §7- Experiments (§aVI-VII§7)",
+                        " §7- Catacombs (§aVII§7)","","§6Applied To:"," §7- §fSword"],
+                        "recipe":{"A1":"PAPER"}}
+                        """.formatted(level));
+            }
+        }
+        var items = SkyBlockCatalog.read(new ByteArrayInputStream(archive.toByteArray()), 0).items();
+        assertEquals(List.of("", "§6Sources:", " §7- Enchantment Table (§aI-V§7)", "",
+                "§6Applied To:", " §7- §fSword"), items.get("GIANT_KILLER;5").lore());
+        assertEquals(List.of("", "§6Sources:", " §7- Dark Auction (§aVI§7)", " §7- Experiments (§aVI-VII§7)",
+                "", "§6Applied To:", " §7- §fSword"), items.get("GIANT_KILLER;6").lore());
+        assertEquals(List.of("", "§6Sources:", " §7- Experiments (§aVI-VII§7)", " §7- Catacombs (§aVII§7)",
+                "", "§6Applied To:", " §7- §fSword"), items.get("GIANT_KILLER;7").lore());
+        assertEquals(List.of("", "§6Applied To:", " §7- §fSword"), items.get("GIANT_KILLER;8").lore());
+    }
+
+    @Test
     void loadsKatUpgradesWithRaritySpecificPetsAndOptionalCosts() throws IOException {
         var archive = new ByteArrayOutputStream();
         try (var zip = new ZipOutputStream(archive)) {

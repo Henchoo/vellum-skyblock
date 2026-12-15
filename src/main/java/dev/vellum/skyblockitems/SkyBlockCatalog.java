@@ -233,8 +233,10 @@ public record SkyBlockCatalog(Map<String, Item> items, Map<String, List<String>>
                 ? json.getAsJsonArray("lore").asList().stream().filter(JsonElement::isJsonPrimitive)
                         .map(JsonElement::getAsString).toList()
                 : List.of();
-        items.put(id, new Item(id, string(json, "itemid", "minecraft:paper"), number(json, "damage", 0),
-                string(json, "displayname", id), lore, string(json, "nbttag", "")));
+        String material = string(json, "itemid", "minecraft:paper");
+        items.put(id, new Item(id, material, number(json, "damage", 0),
+                string(json, "displayname", id), EnchantmentSources.forBook(material, id, lore),
+                string(json, "nbttag", "")));
         String requirement = string(json, "crafttext", "");
         if (json.has("recipe") && json.get("recipe").isJsonObject()) {
             addRecipe(json.getAsJsonObject("recipe"), id, requirement, false, recipes);

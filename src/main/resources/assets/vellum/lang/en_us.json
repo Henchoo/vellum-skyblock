@@ -6,6 +6,7 @@
   "screen.vellum.release.party_sleep": "Type !sleep in party chat for a random SkyBlock good-night. Add the start of a name and your Vellum sends a bedtime announcement for the first matching party member it knows. If no name matches, you see a private notice.",
   "screen.vellum.release.rei_special_pets": "REI shows level, stat, and ability ranges for Special and Very Special pets.",
   "screen.vellum.release.active_pet": "The Pets menu outlines your active pet in green.",
+  "screen.vellum.release.enchantment_sources": "REI enchantment books show the sources for their specific tier.",
   "screen.vellum.release.party_mp": "Type !mp in party chat to look up your current SkyBlock profile's highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
   "screen.vellum.release.slayer_drop_rates": "Party commands like !jc and !hw show how often the item dropped from tracked Slayer bosses. A stack counts as one boss with a drop.",

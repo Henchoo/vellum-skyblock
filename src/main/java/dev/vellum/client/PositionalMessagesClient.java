@@ -40,16 +40,10 @@ public final class PositionalMessagesClient {
 
     static void tick(Minecraft client) {
         updateLevel(client.level);
-        if (!TRACKER.inBossRun() || client.player == null) {
-            TRACKER.reset();
-            return;
-        }
+        if (!TRACKER.inBossRun() || client.player == null) return;
 
         if (previewEnabled) drawPreview(client, client.player.position());
-        if (!ChatCopyOption.POSITIONAL_MESSAGES.enabled() || client.player.isSpectator()) {
-            TRACKER.reset();
-            return;
-        }
+        if (!ChatCopyOption.POSITIONAL_MESSAGES.enabled() || client.player.isSpectator()) return;
 
         var connection = client.getConnection();
         if (connection == null) return;

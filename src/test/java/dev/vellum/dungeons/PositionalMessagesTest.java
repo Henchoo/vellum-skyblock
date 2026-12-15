@@ -10,14 +10,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PositionalMessagesTest {
     @Test
-    void triggersOnEntryAndRearmsWhenLeavingOrChangingWorlds() {
+    void triggersOncePerRunAndRearmsWhenTheRunResets() {
         var tracker = new PositionalMessages();
         assertEquals(List.of(), enter(tracker, 63.5, 129.01, 35.5));
         assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 129, 35.5));
         assertEquals(List.of(), enter(tracker, 63.5, 127, 35.5));
         assertEquals(List.of(), enter(tracker, 63.5, 129.01, 35.5));
-        assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 127, 35.5));
-        tracker.reset();
+        assertEquals(List.of(), enter(tracker, 63.5, 127, 35.5));
+        tracker.resetRun();
         assertEquals(List.of(Trigger.I4), enter(tracker, 63.5, 127, 35.5));
         assertEquals(List.of(Trigger.SS), enter(tracker, 108, 120, 94));
         assertEquals(List.of(Trigger.P5_MID), enter(tracker, 54.5, 5, 76.5));
@@ -40,14 +40,24 @@ class PositionalMessagesTest {
         assertEquals(List.of(Trigger.ARROWS), enter(tracker, 0, 120, 77.5));
         assertEquals(List.of(), enter(tracker, -2, 120, 77.5));
         assertEquals(List.of(), enter(tracker, -3, 120, 77.5));
-        assertEquals(List.of(Trigger.ARROWS), enter(tracker, -2, 120, 77.5));
+        assertEquals(List.of(), enter(tracker, -2, 120, 77.5));
+    }
+
+    @Test
+    void sharesOneAnnouncementAcrossSeparateSpotsForTheSameCallout() {
+        var tracker = new PositionalMessages();
+        assertEquals(List.of(Trigger.EE2_SAFE), enter(tracker, 69.5, 109, 121.5));
+        assertEquals(List.of(), enter(tracker, 67.5, 109, 121.5));
+        assertEquals(List.of(), enter(tracker, 48.5, 109, 121.5));
     }
 
     @Test
     void overlappingCoreSpotsChooseTheNearestCallout() {
         var tracker = new PositionalMessages();
         assertEquals(List.of(Trigger.OUTSIDE_CORE), enter(tracker, 54.5, 115, 51.75));
+        assertEquals(List.of(), enter(tracker, 54.5, 115, 51.75));
         assertEquals(List.of(Trigger.CORE), enter(tracker, 54.5, 115, 51.4));
+        assertEquals(List.of(), enter(tracker, 54.5, 115, 51.75));
         assertEquals(List.of(), enter(tracker, 54.5, 115, 50.5));
     }
 
@@ -61,7 +71,7 @@ class PositionalMessagesTest {
         assertEquals(List.of(), tracker.enter(54.5, 115, 51.75,
                 trigger -> !settings.messageToSend(trigger).isBlank()));
 
-        tracker.reset();
+        tracker.resetRun();
         settings.setEnabled(Trigger.OUTSIDE_CORE, true);
         settings.set(Trigger.OUTSIDE_CORE, "");
         assertEquals(List.of(Trigger.CORE), tracker.enter(54.5, 115, 51.75,
@@ -134,7 +144,8 @@ class PositionalMessagesTest {
         var tracker = new PositionalMessages();
         assertFalse(reloaded.enabled(Trigger.I4));
         assertEquals("Ready at I4", reloaded.get(Trigger.I4));
-        assertEquals("", reloaded.messageToSend(enter(tracker, 63.5, 127, 35.5).getFirst()));
+        assertEquals(List.of(), tracker.enter(63.5, 127, 35.5,
+                trigger -> !reloaded.messageToSend(trigger).isBlank()));
         assertEquals("At SS", reloaded.messageToSend(enter(tracker, 108, 120, 94).getFirst()));
 
         reloaded.setEnabled(Trigger.I4, true);

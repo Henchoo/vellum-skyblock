@@ -12,7 +12,7 @@
   "screen.vellum.release.party_dropdowns": "Choose multiple party commands in each dropdown. Slayer replies have a single on/off switch.",
   "screen.vellum.release.party_mp": "Type !mp in party chat to look up your current SkyBlock profile's highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",
   "screen.vellum.release.positional_preview": "Run /vellum test positional to toggle outlines for nearby callout areas during F7 and M7 boss phases.",
-  "screen.vellum.release.positional_all_spots": "Positional Messages watches all callout spots in F7 and M7. Turn individual callouts on or off in Dungeons.",
+  "screen.vellum.release.positional_all_spots": "Each F7 or M7 positional callout sends at most once per dungeon run, even if it has several spots. Turn individual callouts on or off in Dungeons.",
   "screen.vellum.release.positional_boss_detection": "F7 and M7 positional callouts use Hypixel boss messages to recognize the run, so they work with the sidebar hidden or changed.",
   "screen.vellum.release.positional_message_toggles": "Turn individual F7 and M7 positional callouts on or off in Dungeons without losing their saved text.",
   "screen.vellum.release.slayer_early_drops": "Slayer rare drops count when the drop announcement arrives before the XP line that confirms the kill.",

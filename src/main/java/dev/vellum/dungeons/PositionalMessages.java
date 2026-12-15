@@ -1,6 +1,7 @@
 package dev.vellum.dungeons;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -73,14 +74,13 @@ public final class PositionalMessages {
         return List.copyOf(zones);
     }
 
-    private Trigger inside;
+    private final EnumSet<Trigger> announced = EnumSet.noneOf(Trigger.class);
     private BossRun bossRun = BossRun.WAITING;
 
     public void observeChat(String message) {
         String line = message.strip();
         if (line.startsWith("Team Score:")) {
             bossRun = BossRun.ENDED;
-            reset();
         } else if (line.equals("[NPC] Mort: Here, I found this map when I first entered the dungeon.")) {
             resetRun();
         } else if (bossRun == BossRun.WAITING && FLOOR_SEVEN_BOSS.matcher(line).lookingAt()) {
@@ -94,7 +94,7 @@ public final class PositionalMessages {
 
     public void resetRun() {
         bossRun = BossRun.WAITING;
-        reset();
+        announced.clear();
     }
 
     public List<Trigger> enter(double x, double y, double z, Predicate<Trigger> canSend) {
@@ -107,12 +107,6 @@ public final class PositionalMessages {
                 closestDistance = distance;
             }
         }
-        boolean entered = current != null && current != inside;
-        inside = current;
-        return entered ? List.of(current) : List.of();
-    }
-
-    public void reset() {
-        inside = null;
+        return current != null && announced.add(current) ? List.of(current) : List.of();
     }
 }

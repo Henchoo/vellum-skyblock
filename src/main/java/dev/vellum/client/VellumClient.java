@@ -8,6 +8,7 @@ import dev.vellum.chat.PartyRejoin;
 import dev.vellum.chat.PartySleep;
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.chattabs.ChatChannel;
+import dev.vellum.dungeons.PositionMessageSettings;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.modelscale.ModelScales;
 import dev.vellum.settings.IntegerSettings;
@@ -63,6 +64,15 @@ public final class VellumClient implements ClientModInitializer {
                 ChatCopyOption.class, ChatCopyOption.previousOptions());
     }
 
+    public static PositionMessageSettings positionMessages() {
+        return PositionMessageConfig.INSTANCE;
+    }
+
+    private static final class PositionMessageConfig {
+        private static final PositionMessageSettings INSTANCE = new PositionMessageSettings(
+                FabricLoader.getInstance().getConfigDir().resolve("vellum-positional-messages.properties"));
+    }
+
     public static SettingFavorites settingFavorites() {
         return FavoritesConfig.INSTANCE;
     }
@@ -78,6 +88,7 @@ public final class VellumClient implements ClientModInitializer {
         SlotLockingClient.register();
         MissingEnchantsClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(DungeonsClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(PositionalMessagesClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockChatTabs::update);
         ClientTickEvents.END_CLIENT_TICK.register(MiningFiestaClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SlayerClient::tickDrops);

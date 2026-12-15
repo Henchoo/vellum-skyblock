@@ -8,6 +8,10 @@ final class PartyChat {
 
     static void reply(ClientPacketListener connection, String message) {
         if (message == null || message.isBlank()) return;
-        connection.sendCommand("pchat " + PartyCommands.formatReply(message));
+        announce(connection, PartyCommands.formatReply(message));
+    }
+
+    static void announce(ClientPacketListener connection, String message) {
+        if (!message.isBlank()) connection.sendCommand("pchat " + message);
     }
 }

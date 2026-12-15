@@ -2,6 +2,9 @@ package dev.vellum.settings;
 
 import dev.vellum.chatcopy.ChatCopyOption;
 import dev.vellum.client.VellumClient;
+import dev.vellum.dungeons.PositionMessageSettings;
+import dev.vellum.dungeons.PositionalMessages.Route;
+import dev.vellum.dungeons.PositionalMessages.Trigger;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.modelscale.ModelScales;
 import dev.vellum.modelscale.ModelScales.Target;
@@ -263,6 +266,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                             Section.DUNGEONS.master::enabled);
                 }
             }
+            addPositionalMessages(body);
         });
         addSection(options, Section.ALWAYS_NIGHT, body -> {});
         boolean hasHighlights = newFeaturesOnly && addReleaseHighlights(options);
@@ -295,6 +299,56 @@ public final class SettingsScreen extends SliderSettingsScreen {
         scrollable.setX(contentLeft);
         scrollable.setY(CONTENT_TOP);
         scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
+    }
+
+    private void addPositionalMessages(LinearLayout body) {
+        var option = ChatCopyOption.POSITIONAL_MESSAGES;
+        String prefix = SETTINGS + "dungeons.";
+        Component title = optionLabel(prefix, option);
+        boolean matchesTitle = matches(Section.DUNGEONS, title);
+        if (matchesTitle) {
+            addRow(body, Section.DUNGEONS, option, title, () -> chatToggle(title, option),
+                    Section.DUNGEONS.master::enabled);
+        }
+        var route = ChatCopyOption.POSITIONAL_MESSAGE_ROUTE;
+        Component routeLabel = optionLabel(prefix, route);
+        if (matchesTitle || matches(Section.DUNGEONS, routeLabel)) {
+            addRow(body, Section.DUNGEONS, route, routeLabel, () -> {
+                var button = CycleButton.builder(value -> optionLabel(prefix + "route.", value), Route.PREDEV)
+                        .withValues(Route.values()).displayOnlyValue().create(0, 0, controlWidth, 20, routeLabel,
+                                (widget, value) -> {
+                                    chatCopy.set(route, value.ordinal());
+                                    refresh();
+                                    queueAutosave();
+                                });
+                refreshControls.add(() -> button.setValue(Route.values()[chatCopy.get(route)]));
+                return button;
+            }, option::enabled);
+        }
+        for (var trigger : Trigger.values()) {
+            Component label = optionLabel(prefix, trigger);
+            if (matchesTitle || matches(Section.DUNGEONS, label)) {
+                addRow(body, Section.DUNGEONS, trigger, label, () -> positionMessage(trigger, label), option::enabled);
+            }
+        }
+    }
+
+    private EditBox positionMessage(Trigger trigger, Component label) {
+        var messages = VellumClient.positionMessages();
+        var field = new EditBox(font, 0, 0, controlWidth, 20, label);
+        field.setMaxLength(PositionMessageSettings.MAX_MESSAGE_LENGTH);
+        field.setValue(messages.get(trigger));
+        field.setResponder(value -> {
+            messages.set(trigger, value);
+            refresh();
+            queueAutosave();
+        });
+        refreshControls.add(() -> {
+            field.setEditable(ChatCopyOption.POSITIONAL_MESSAGES.enabled());
+            String saved = messages.get(trigger);
+            if (!field.isFocused() && !saved.equals(field.getValue())) field.setValue(saved);
+        });
+        return field;
     }
 
     private void addPartyGroup(LinearLayout body, String group, List<ChatCopyOption> choices) {
@@ -462,7 +516,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
                     GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT,
                     SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT,
                     ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
-                    PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> true;
+                    PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER,
+                    POSITIONAL_MESSAGES, POSITIONAL_MESSAGE_ROUTE -> true;
             default -> false;
         };
     }
@@ -683,6 +738,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         scales.save();
         heldItems.save();
         chatCopy.save();
+        VellumClient.positionMessages().save();
         favorites.save();
     }
 

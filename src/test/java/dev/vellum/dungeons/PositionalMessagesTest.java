@@ -1,0 +1,58 @@
+package dev.vellum.dungeons;
+
+import dev.vellum.dungeons.PositionalMessages.Route;
+import dev.vellum.dungeons.PositionalMessages.Trigger;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PositionalMessagesTest {
+    @Test
+    void triggersOnEntryAndRearmsWhenLeavingOrChangingWorlds() {
+        var tracker = new PositionalMessages();
+        assertEquals(List.of(), tracker.enter(Route.PREDEV, 63.5, 129.01, 35.5));
+        assertEquals(List.of(Trigger.I4), tracker.enter(Route.PREDEV, 63.5, 129, 35.5));
+        assertEquals(List.of(), tracker.enter(Route.PREDEV, 63.5, 127, 35.5));
+        assertEquals(List.of(), tracker.enter(Route.PREDEV, 63.5, 129.01, 35.5));
+        assertEquals(List.of(Trigger.I4), tracker.enter(Route.PREDEV, 63.5, 127, 35.5));
+        tracker.reset();
+        assertEquals(List.of(Trigger.I4), tracker.enter(Route.PREDEV, 63.5, 127, 35.5));
+        assertEquals(List.of(Trigger.SS), tracker.enter(Route.PREDEV, 108, 120, 94));
+        assertEquals(List.of(Trigger.P5_MID), tracker.enter(Route.PREDEV, 54.5, 5, 76.5));
+    }
+
+    @Test
+    void routeKeepsItsOwnRadiiAndAdditionalPositions() {
+        var tracker = new PositionalMessages();
+        assertEquals(List.of(Trigger.SS), tracker.enter(Route.PREDEV, 109.8, 120, 94));
+        assertEquals(List.of(), tracker.enter(Route.DEVICES, 109.8, 120, 94));
+        assertEquals(List.of(Trigger.EE2_SAFE), tracker.enter(Route.DEVICES, 69.5, 109, 121.5));
+        assertEquals(List.of(Trigger.EE3_SAFE), tracker.enter(Route.DEVICES, 18.5, 121.5, 99.5));
+        assertEquals(List.of(Trigger.MID), tracker.enter(Route.DEVICES, 54.5, 65, 76.5));
+        assertEquals(List.of(Trigger.P5_MID), tracker.enter(Route.DEVICES, 54.5, 5, 76.5));
+    }
+
+    @Test
+    void recognizesFloorSevenAndMasterSevenOnly() {
+        assertTrue(PositionalMessages.floorSeven("The Catacombs (F7)"));
+        assertTrue(PositionalMessages.floorSeven(" ⏣ The Catacombs (M7)"));
+        assertFalse(PositionalMessages.floorSeven("The Catacombs (M6)"));
+        assertFalse(PositionalMessages.floorSeven("Dungeon Hub"));
+    }
+
+    @Test
+    void savesEditedTextAndMuteChoices(@TempDir Path directory) throws Exception {
+        Path path = directory.resolve("position.properties");
+        var settings = new PositionMessageSettings(path);
+        assertEquals("At I4", settings.get(Trigger.I4));
+        settings.set(Trigger.I4, " Leap to I4! ");
+        settings.set(Trigger.SS, "");
+        settings.save();
+        var reloaded = new PositionMessageSettings(path);
+        assertEquals("Leap to I4!", reloaded.get(Trigger.I4));
+        assertEquals("", reloaded.get(Trigger.SS));
+    }
+}

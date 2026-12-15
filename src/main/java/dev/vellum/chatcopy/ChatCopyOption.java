@@ -41,7 +41,9 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     PARTY_FIESTA(0, 1, 1), // Legacy preset and settings key.
     PARTY_SLAYER(0, 1, 1),
     PARTY_GLOSSY(0, 1, 1),
-    PARTY_MINERALS(0, 1, 1);
+    PARTY_MINERALS(0, 1, 1),
+    POSITIONAL_MESSAGES,
+    POSITIONAL_MESSAGE_ROUTE(0, dev.vellum.dungeons.PositionalMessages.Route.values().length - 1, 0);
 
     public static final List<ChatCopyOption> PARTY_REPLIES = List.of(PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
             PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_SLAYER, PARTY_GLOSSY, PARTY_MINERALS);
@@ -73,7 +75,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
         return value() == 1 && switch (this) {
             case CTRL_CLICK_COPY, SEARCH, COMPACT_DUPLICATES, TABS -> CHAT.value() == 1;
             case COPY_SINGLE_LINE -> CTRL_CLICK_COPY.enabled();
-            case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS -> DUNGEONS.value() == 1;
+            case GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, POSITIONAL_MESSAGES -> DUNGEONS.value() == 1;
             case ENCHANTS_REQUIRE_SHIFT -> MISSING_ENCHANTS.enabled() || ENCHANTMENT_UPGRADES.enabled();
             case PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER,
                     PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> PARTY_COMMANDS.value() == 1;

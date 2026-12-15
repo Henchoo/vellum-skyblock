@@ -1,6 +1,7 @@
 package dev.vellum.settings;
 
 import dev.vellum.chatcopy.ChatCopyOption;
+import dev.vellum.dungeons.PositionalMessages.Trigger;
 import java.util.List;
 
 final class ReleaseFeatures {
@@ -18,10 +19,13 @@ final class ReleaseFeatures {
     private ReleaseFeatures() {}
 
     static boolean includes(String version, Enum<?> option) {
-        if (!version.equals(CURRENT_RELEASE) || !(option instanceof ChatCopyOption setting)) return false;
+        if (!version.equals(CURRENT_RELEASE)) return false;
+        if (option instanceof Trigger) return true;
+        if (!(option instanceof ChatCopyOption setting)) return false;
         return switch (setting) {
             case ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, CHAT_ARCHIVE, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
-                    PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> true;
+                    PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER,
+                    POSITIONAL_MESSAGES, POSITIONAL_MESSAGE_ROUTE -> true;
             default -> false;
         };
     }

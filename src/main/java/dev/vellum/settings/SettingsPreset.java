@@ -123,6 +123,7 @@ final class SettingsPreset {
         seen.add("chat.COPY_SINGLE_LINE");
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         seen.addAll(List.of("chat.CHAT_ARCHIVE", "chat.ACTIVE_PET_HIGHLIGHT", "chat.PARTY_COMMANDS"));
+        seen.add("chat.PET_HIGHLIGHT_COLOR");
         ChatCopyOption.previousOptions().forEach((option, previous) -> {
             String key = "chat." + option.name();
             Integer previousValue = imported.get("chat." + previous.name());

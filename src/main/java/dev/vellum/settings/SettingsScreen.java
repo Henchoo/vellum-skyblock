@@ -29,6 +29,7 @@ import net.minecraft.network.chat.Component;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
@@ -235,7 +236,13 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 addRow(body, Section.PARTY, slayer, label, () -> chatToggle(label, slayer), Section.PARTY.master::enabled);
             }
         });
-        addSection(options, Section.PETS, body -> {});
+        addSection(options, Section.PETS, body -> {
+            var option = ChatCopyOption.PET_HIGHLIGHT_COLOR;
+            Component label = optionLabel(Section.PETS.labelKey + ".", option);
+            if (matches(Section.PETS, label)) {
+                addRow(body, Section.PETS, option, label, () -> petHighlightColor(label), Section.PETS.master::enabled);
+            }
+        });
         addSection(options, Section.SLOT_LOCKING, body -> {});
         addSection(options, Section.SLOT_BINDING, body -> {});
         addSection(options, Section.MISSING_ENCHANTS, body -> {
@@ -454,7 +461,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
             case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT, DUNGEONS,
                     GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT,
                     SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT,
-                    ACTIVE_PET_HIGHLIGHT, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
+                    ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
                     PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> true;
             default -> false;
         };
@@ -489,6 +496,33 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 : CycleButton.onOffBuilder(false);
         return toggle(label, builder, () -> chatCopy.get(option) == 1,
                 enabled -> chatCopy.set(option, enabled ? 1 : 0));
+    }
+
+    private EditBox petHighlightColor(Component label) {
+        var option = ChatCopyOption.PET_HIGHLIGHT_COLOR;
+        var field = new EditBox(font, 0, 0, Math.min(controlWidth, 82), 20, label);
+        field.setMaxLength(7);
+        field.setValue("#" + HexFormat.of().withUpperCase().toHexDigits(chatCopy.get(option), 6));
+        field.setResponder(value -> {
+            String digits = value.startsWith("#") ? value.substring(1) : value;
+            boolean valid = digits.matches("[0-9a-fA-F]{6}");
+            field.setTextColor(valid ? 0xFFFFFF : 0xFF9A9A);
+            if (!valid) return;
+            int color = Integer.parseInt(digits, 16);
+            if (color == chatCopy.get(option)) return;
+            chatCopy.set(option, color);
+            refresh();
+            queueAutosave();
+        });
+        refreshControls.add(() -> {
+            field.setEditable(Section.PETS.master.enabled());
+            if (field.isFocused()) return;
+            String color = "#" + HexFormat.of().withUpperCase().toHexDigits(chatCopy.get(option), 6);
+            if (!color.equals(field.getValue())) {
+                field.setValue(color);
+            }
+        });
+        return field;
     }
 
     private CycleButton<Boolean> toggle(Component label, CycleButton.Builder<Boolean> builder,

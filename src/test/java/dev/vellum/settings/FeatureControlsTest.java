@@ -18,6 +18,34 @@ import static org.mockito.Mockito.*;
 
 class FeatureControlsTest extends HeadlessScreenTest {
     @Test
+    void petHighlightColorAppliesOnlyAfterSixHexDigits() {
+        var settings = VellumClient.chatCopySettings();
+        var option = ChatCopyOption.PET_HIGHLIGHT_COLOR;
+        int original = settings.get(option);
+        try {
+            settings.set(option, option.defaultValue());
+            var screen = new SettingsScreen(null);
+            screen.init(650, 400);
+            var search = screen.children().stream().filter(EditBox.class::isInstance)
+                    .map(EditBox.class::cast).findFirst().orElseThrow();
+            search.setValue("pet_highlight_color");
+            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
+                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var field = pane.children().stream().filter(EditBox.class::isInstance)
+                    .map(EditBox.class::cast).findFirst().orElseThrow();
+            assertEquals("#65E0A6", field.getValue());
+            field.setValue("#FF");
+            assertEquals(option.defaultValue(), settings.get(option));
+            field.setValue("#FF8040");
+            assertEquals(0xFF8040, settings.get(option));
+            field.setValue("#XYZXYZ");
+            assertEquals(0xFF8040, settings.get(option));
+        } finally {
+            settings.set(option, original);
+        }
+    }
+
+    @Test
     void partyMasterSwitchDisablesRepliesAndPreservesIndividualChoices() {
         var settings = VellumClient.chatCopySettings();
         var master = ChatCopyOption.PARTY_COMMANDS;

@@ -20,7 +20,7 @@ final class ReleaseFeatures {
     static boolean includes(String version, Enum<?> option) {
         if (!version.equals(CURRENT_RELEASE) || !(option instanceof ChatCopyOption setting)) return false;
         return switch (setting) {
-            case ACTIVE_PET_HIGHLIGHT, CHAT_ARCHIVE, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
+            case ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, CHAT_ARCHIVE, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP,
                     PARTY_REJOIN, PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER -> true;
             default -> false;
         };

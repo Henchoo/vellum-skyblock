@@ -30,6 +30,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     ENCHANTMENT_UPGRADES,
     CHAT_ARCHIVE(0, 1, 1),
     ACTIVE_PET_HIGHLIGHT(0, 1, 1),
+    PET_HIGHLIGHT_COLOR(0, 0xFFFFFF, 0x65E0A6),
     PARTY_COMMANDS(0, 1, 1),
     PARTY_HELP(0, 1, 1),
     PARTY_VERSION(0, 1, 1),

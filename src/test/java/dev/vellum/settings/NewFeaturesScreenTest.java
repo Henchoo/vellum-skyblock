@@ -34,9 +34,10 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
         assertFalse(labels.contains("screen.vellum.release.slayer_stack_units"));
-        assertTrue(labels.contains("screen.vellum.release.active_pet"));
-        assertFalse(labels.contains("screen.vellum.release.party_rejoin"));
-        assertFalse(labels.contains("screen.vellum.release.party_mp"));
+        assertTrue(labels.contains("screen.vellum.release.party_rejoin"));
+        assertTrue(labels.contains("screen.vellum.release.party_mp"));
+        assertTrue(labels.contains("screen.vellum.release.party_sleep"));
+        assertTrue(labels.contains("screen.vellum.release.rei_special_pets"));
         assertFalse(labels.contains("screen.vellum.release.slayer_drop_rates"));
         assertFalse(labels.contains("screen.vellum.release.slayer_since"));
         assertFalse(labels.contains("screen.vellum.release.forge_background"));
@@ -46,15 +47,13 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();
         search.setValue("party_mp");
-        assertFalse(labels(screen).contains("screen.vellum.release.active_pet"));
-        assertTrue(labels(screen).contains("screen.vellum.settings.no_results"));
-        search.setValue("active_pet");
-        assertTrue(labels(screen).contains("screen.vellum.release.active_pet"));
+        assertTrue(labels(screen).contains("screen.vellum.release.party_mp"));
+        assertFalse(labels(screen).contains("screen.vellum.release.party_sleep"));
         assertFalse(labels(screen).contains("screen.vellum.settings.no_results"));
 
         click(screen, button(screen, "screen.vellum.settings.all_settings"));
         assertTrue(labels(screen).contains("screen.vellum.settings.player_sizing"));
-        assertFalse(labels(screen).contains("screen.vellum.release.active_pet"));
+        assertFalse(labels(screen).contains("screen.vellum.release.party_sleep"));
     }
 
     private static Button button(SettingsScreen screen, String key) {

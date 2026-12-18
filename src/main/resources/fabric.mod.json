@@ -6,12 +6,17 @@
   "icon": "assets/vellum/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.vellum.client.VellumClient"],
+    "client": ["dev.vellum.client.VellumClient", "dev.vellum.client.DungeonExtrasClient"],
+    "vellum_dungeon_settings": [
+      "dev.vellum.dungeonextras.DungeonExtrasSettings::BLAZE_OVERLAP",
+      "dev.vellum.dungeonextras.DungeonExtrasSettings::BLAZE_OVERLAP_COLOR",
+      "dev.vellum.dungeonextras.DungeonExtrasSettings::RNG_METER"
+    ],
     "modmenu": ["dev.vellum.client.ModMenuIntegration"],
     "rei_common": ["dev.vellum.skyblockitems.SkyBlockReiEntries"],
     "rei_client": ["dev.vellum.skyblockitems.SkyBlockReiPlugin"]
   },
-  "mixins": ["vellum.mixins.json"],
+  "mixins": ["vellum.mixins.json", "vellum-dungeon-extras.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-command-api-v2": "*",

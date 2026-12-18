@@ -20,3 +20,14 @@ Vellum is a client-side Fabric mod for **Hypixel SkyBlock on Minecraft 26.3**. T
 | **Player view** | Shrink or hide other players, reposition held items, and adjust swing speed. |
 
 With **[Roughly Enough Items](https://modrinth.com/mod/rei)** installed, you can also browse SkyBlock crafting and Forge recipes and see where to find each enchantment tier.
+
+## Development
+
+Feature branches start from the patch branch. Vellum uses one build for feature testing and releases.
+
+## Credits and sources
+
+- [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) supplies the bundled [enchantment data](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/blob/master/constants/enchants.json) used for missing-enchantment tooltips and the item catalog downloaded for REI. The bundled data includes the [MIT license notice](src/main/resources/assets/vellum/missingenchants/NEU-LICENSE.txt), copyright 2020 Moulberry. Catalog data is fetched from the upstream repository at runtime.
+- The [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Slayer) is a reference for Slayer loot tables. The positional callout reference videos are linked in `PositionalMessages.java`.
+
+REI and Fabric are integration and platform dependencies. SBO compatibility reserves certain party commands, including `!core`. These relationships do not establish that their code or assets are bundled with Vellum. The history records when the launcher icon was added, but does not establish its original source or authorship.

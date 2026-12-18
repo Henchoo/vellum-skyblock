@@ -483,6 +483,26 @@ class SlayerDropsTest {
     }
 
     @Test
+    void creditsOnlyRecentMatchingDropsWhenTheSpawnAnnouncementIsMissing() {
+        var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
+        String announcement = "CRAZY RARE DROP! (Etherwarp Merger) (+124\uE01A Magic Find)";
+        String request = "Party > Player: !merger";
+        drops.observeChat("SLAYER QUEST STARTED!", 1_000);
+        drops.observeChat(announcement, 2_000);
+        drops.observeChat("YOU COCOONED YOUR SLAYER BOSS", 3_000);
+        drops.observeChat(announcement, 4_000);
+        drops.observeChat("RARE DROP! (Summoning Eye)", 8_000);
+        drops.observeChat("CRAZY RARE DROP! (Warden Heart)", 9_000);
+        drops.observeChat("SLAYER QUEST COMPLETE!", 18_000);
+        assertEquals("[Vellum] Etherwarp Merger: 0", drops.partyReply(request));
+        drops.observeChat("CRAZY RARE DROP! (Warden Heart)", 20_000);
+        assertTrue(drops.observeChat("Enderman Slayer LVL 9 - LVL MAXED OUT!", 20_001));
+        assertEquals("[Vellum] Etherwarp Merger: 1 (100% - 1/1)", drops.partyReply(request));
+        assertEquals("[Vellum] Warden Heart: 0", drops.partyReply("Party > Player: !heart"));
+        assertEquals("[Vellum] Summoning Eye: 0 (0%)", drops.partyReply("Party > Player: !summoningeye"));
+    }
+
+    @Test
     void countsMaxedWolfSlayerCompletionsWithAndWithoutASpawn() {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         String xp = "   Wolf Slayer LVL 9 - LVL MAXED OUT!";
@@ -558,9 +578,10 @@ class SlayerDropsTest {
     void ignoresSboCommandsAndSinceAliasesFromTheHelpList() {
         var drops = new SlayerDrops(directory.resolve("slayer-drops.properties"));
         for (String command : ("help chim chimls stick relic dye feathers profit playtime mobs burrows mf stats "
-                + "since inq king manti core corels wool woolls").split(" ")) {
+                + "since inq king manti core corels wool woolls brain BRAIN").split(" ")) {
             assertNull(drops.partyReply("Party > Player: !" + command), command);
         }
+        assertEquals("[Vellum] Big Brain III: 0", drops.partyReply("Party > Player: !Big Brain III"));
     }
 
     @Test

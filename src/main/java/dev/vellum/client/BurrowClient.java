@@ -1,7 +1,6 @@
 package dev.vellum.client;
 
 import dev.vellum.burrow.BurrowTracker;
-import dev.vellum.burrow.SboBurrowSummary;
 import dev.vellum.chattabs.ChatChannel;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
@@ -54,31 +53,19 @@ public final class BurrowClient {
     static void show(FabricClientCommandSource source) {
         updateAccount(source.getClient());
         var summary = tracker.summarize(now());
+        SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
+        showSummary(source::sendFeedback, summary);
+    }
+
+    static void showSummary(java.util.function.Consumer<Component> feedback, BurrowTracker.Summary summary) {
         String rate = summary.count() > 0 && summary.elapsedMillis() < Duration.ofMinutes(1).toMillis()
                 ? "rate available after 1 minute of active time"
                 : formatRate(summary.perHour());
-        SkyBlockChatTabs.select(source.getClient(), ChatChannel.ALL);
-        source.sendFeedback(burrowLine("[Vellum]", summary.count(), rate));
-        showSbo(source);
+        feedback.accept(burrowLine(summary.count(), rate));
     }
 
-    private static void showSbo(FabricClientCommandSource source) {
-        if (!FabricLoader.getInstance().isModLoaded("sbo")) return;
-        try {
-            var summary = SboBurrowSummary.read();
-            if (summary.isPresent()) {
-                var sbo = summary.get();
-                source.sendFeedback(burrowLine("[SBO]", sbo.count(), formatRate(sbo.perHour())));
-                return;
-            }
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
-            LOGGER.debug("Could not read the SBO Diana tracker", exception);
-        }
-        source.sendFeedback(Component.literal("SBO Diana tracker unavailable").withStyle(ChatFormatting.GRAY));
-    }
-
-    private static Component burrowLine(String tag, int count, String rate) {
-        return Component.literal(tag).withStyle(ChatFormatting.GOLD)
+    private static Component burrowLine(int count, String rate) {
+        return Component.literal("[Vellum]").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(String.format(Locale.ROOT, " Burrows: %,d (%s)", count, rate))
                         .withStyle(ChatFormatting.GRAY));
     }

@@ -29,16 +29,22 @@ export function createMpHandler(key, fetchProfile = fetch, allowedPlayers = new 
     const requests = [];
 
     async function fetchPower(uuid) {
+        let failureCategory = 'fetch_failed';
         try {
             const response = await fetchProfile('https://api.hypixel.net/v2/skyblock/profiles?uuid=' + uuid, {
                 headers: { 'API-Key': key, 'User-Agent': 'Vellum-MP/1' },
                 redirect: 'manual',
                 signal: AbortSignal.timeout(7000),
             });
-            if (!response.ok) return { status: response.status === 429 ? 429 : 502 };
+            if (!response.ok) {
+                console.warn('Hypixel profiles HTTP status', response.status);
+                return { status: response.status === 429 ? 429 : 502 };
+            }
+            failureCategory = 'profile_payload_failed';
             const powers = profilePowers(await response.json(), uuid);
             return { status: powers.profiles.size || powers.selected !== undefined ? 200 : 404, ...powers };
         } catch {
+            console.warn('Hypixel profiles error', failureCategory);
             return { status: 502 };
         }
     }

@@ -127,6 +127,10 @@ final class SettingsPreset {
         seen.addAll(List.of("chat.SLOT_LOCKING", "chat.MISSING_ENCHANTS", "chat.ENCHANTS_REQUIRE_SHIFT"));
         seen.addAll(List.of("chat.CHAT_ARCHIVE", "chat.ACTIVE_PET_HIGHLIGHT", "chat.PARTY_COMMANDS"));
         seen.add("chat.PET_HIGHLIGHT_COLOR");
+        if (imported.containsKey("chat.PET_HIGHLIGHT_COLOR") && !seen.contains("chat.PET_HIGHLIGHT_ALPHA")) {
+            changes.add(() -> settings.get("chat.PET_HIGHLIGHT_ALPHA").write().accept(ChatCopyOption.PET_HIGHLIGHT_ALPHA.defaultValue()));
+        }
+        seen.add("chat.PET_HIGHLIGHT_ALPHA");
         seen.add("chat.POSITIONAL_MESSAGES");
         ChatCopyOption.previousOptions().forEach((option, previous) -> {
             String key = "chat." + option.name();

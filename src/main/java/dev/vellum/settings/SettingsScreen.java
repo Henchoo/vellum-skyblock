@@ -16,6 +16,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
@@ -31,7 +32,6 @@ import net.minecraft.network.chat.Component;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
@@ -62,6 +62,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         MISSING_ENCHANTS(SETTINGS + "missing_enchants", ChatCopyOption.MISSING_ENCHANTS),
         ENCHANTMENT_UPGRADES(SETTINGS + "enchantment_upgrades", ChatCopyOption.ENCHANTMENT_UPGRADES),
         DUNGEONS(SETTINGS + "dungeons", ChatCopyOption.DUNGEONS),
+        DUNGEON_EXTRAS(SETTINGS + "dungeon_extras", null),
         ALWAYS_NIGHT(SETTINGS + "always_night", ChatCopyOption.ALWAYS_NIGHT);
 
         private final String labelKey;
@@ -89,6 +90,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private final EnumMap<Section, LinearLayout> sections = new EnumMap<>(Section.class);
     private final List<FrameLayout> rows = new ArrayList<>();
     private final List<Runnable> refreshControls = new ArrayList<>();
+    private final List<HexColorField> colorFields = new ArrayList<>();
+    private final List<DungeonSetting> dungeonExtras =
+            FabricLoader.getInstance().getEntrypoints("vellum_dungeon_settings", DungeonSetting.class);
     private PartyDropdown partyDropdown;
 
     private record PartyDropdown(int x, int y, int width, int height, List<Checkbox> choices) {
@@ -138,7 +142,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         });
 
         int y = CONTENT_TOP + 26;
-        int step = Math.clamp((height - y - 30) / (Section.values().length + 3), 9, 22);
+        int sectionCount = Section.values().length - (dungeonExtras.isEmpty() ? 1 : 0);
+        int step = Math.clamp((height - y - 30) / (sectionCount + 3), 9, 22);
         newFeaturesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "new_features"), button -> {
             newFeaturesOnly = !newFeaturesOnly;
             resetSearch();
@@ -152,6 +157,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         }).bounds(INSET, y, navigationWidth, step).build());
         y += step;
         for (Section section : Section.values()) {
+            if (section == Section.DUNGEON_EXTRAS && dungeonExtras.isEmpty()) continue;
             if (section == Section.ROTATION) {
                 heldItemLabelY = y + (step - font.lineHeight) / 2;
                 y += step;
@@ -193,6 +199,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         sections.clear();
         rows.clear();
         refreshControls.clear();
+        colorFields.clear();
         LinearLayout options = LinearLayout.vertical();
         options.defaultCellSetting().alignHorizontallyLeft();
         favoriteRows = LinearLayout.vertical();
@@ -266,6 +273,19 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 }
             }
             addPositionalMessages(body);
+        });
+        addSection(options, Section.DUNGEON_EXTRAS, body -> {
+            for (var setting : dungeonExtras) {
+                String key = setting.translationKey();
+                Component label = Component.translatable(key);
+                if (matches(Section.DUNGEON_EXTRAS, label) && (!newFeaturesOnly || version.equals(setting.addedInVersion()))) {
+                    addSetting(body, key, label, () -> switch (setting.control()) {
+                        case TOGGLE -> toggle(label, CycleButton.onOffBuilder(false),
+                                () -> setting.value().getAsInt() == 1, enabled -> setting.update().accept(enabled ? 1 : 0));
+                        case COLOR -> hexColor(label, setting.value(), setting.update(), () -> true);
+                    }, () -> true, TEXT);
+                }
+            }
         });
         addSection(options, Section.ALWAYS_NIGHT, body -> {});
         boolean hasHighlights = newFeaturesOnly && addReleaseHighlights(options);
@@ -414,7 +434,13 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        return partyDropdown != null || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+        if (partyDropdown != null) return true;
+        if (pane != null && pane.isMouseOver(mouseX, mouseY)) {
+            for (var field : colorFields) {
+                if (field.mouseScrolled(mouseX, mouseY, horizontal, vertical)) return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
     }
 
     @Override
@@ -454,12 +480,16 @@ public final class SettingsScreen extends SliderSettingsScreen {
         LinearLayout body = LinearLayout.vertical();
         int previousRows = rows.size();
         populate.accept(body);
-        if (rows.size() != previousRows || matches(section, section.label())
+        if (rows.size() != previousRows || section.master != null && matches(section, section.label())
                 && (!newFeaturesOnly || ReleaseFeatures.includes(version, section.master))) {
             LinearLayout group = LinearLayout.vertical();
             Component title = section.label();
-            addSetting(group, section.labelKey, title, () -> toggle(title, CycleButton.onOffBuilder(false),
-                    section.master::enabled, enabled -> chatCopy.set(section.master, enabled ? 1 : 0)), () -> true, COPPER);
+            if (section.master == null) {
+                group.addChild(label(title.copy().withStyle(ChatFormatting.BOLD), rowWidth - 12, COPPER), cell -> cell.padding(6));
+            } else {
+                addSetting(group, section.labelKey, title, () -> toggle(title, CycleButton.onOffBuilder(false),
+                        section.master::enabled, enabled -> chatCopy.set(section.master, enabled ? 1 : 0)), () -> true, COPPER);
+            }
             group.addChild(body);
             options.addChild(group, cell -> cell.paddingBottom(8));
             sections.put(section, group);
@@ -505,7 +535,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
             case PLAYER_SIZING, ITEM_ROTATION, ITEM_TRANSFORM, ITEM_SWING, CHAT, DUNGEONS,
                     GLOWING_DRAGONS, DRAGON_AIM_WAYPOINTS, ARROW_STACK_WAYPOINTS, ALWAYS_NIGHT,
                     SLOT_LOCKING, SLOT_BINDING, MISSING_ENCHANTS, ENCHANTMENT_UPGRADES, ENCHANTS_REQUIRE_SHIFT,
-                    ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
+                    ACTIVE_PET_HIGHLIGHT, PET_HIGHLIGHT_COLOR, PET_HIGHLIGHT_ALPHA, PARTY_COMMANDS, PARTY_HELP, PARTY_VERSION, PARTY_SLEEP, PARTY_REJOIN,
                     PARTY_LEVEL, PARTY_MAGICAL_POWER, PARTY_FIESTA, PARTY_GLOSSY, PARTY_MINERALS, PARTY_SLAYER,
                     POSITIONAL_MESSAGES -> true;
             default -> false;
@@ -543,31 +573,43 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 enabled -> chatCopy.set(option, enabled ? 1 : 0));
     }
 
-    private EditBox petHighlightColor(Component label) {
-        var option = ChatCopyOption.PET_HIGHLIGHT_COLOR;
-        var field = new EditBox(font, 0, 0, Math.min(controlWidth, 82), 20, label);
-        field.setMaxLength(7);
-        field.setValue("#" + HexFormat.of().withUpperCase().toHexDigits(chatCopy.get(option), 6));
-        field.setResponder(value -> {
-            String digits = value.startsWith("#") ? value.substring(1) : value;
-            boolean valid = digits.matches("[0-9a-fA-F]{6}");
-            field.setTextColor(valid ? 0xFFFFFF : 0xFF9A9A);
-            if (!valid) return;
-            int color = Integer.parseInt(digits, 16);
-            if (color == chatCopy.get(option)) return;
-            chatCopy.set(option, color);
+    private LayoutElement petHighlightColor(Component label) {
+        return hexColor(label, ChatCopyOption::petHighlightArgb, color -> {
+            chatCopy.set(ChatCopyOption.PET_HIGHLIGHT_COLOR, color & 0xFFFFFF);
+            chatCopy.set(ChatCopyOption.PET_HIGHLIGHT_ALPHA, color >>> 24);
+        }, Section.PETS.master::enabled);
+    }
+
+    private LayoutElement hexColor(Component label, IntSupplier read, IntConsumer update, BooleanSupplier enabled) {
+        var swatch = new StringWidget(14, 14, Component.empty(), font) {
+            @Override
+            public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+                int x = getX();
+                int y = getY();
+                graphics.fill(x, y, x + 14, y + 14, 0xFFA89384);
+                graphics.fill(x + 1, y + 1, x + 13, y + 13, 0xFF555555);
+                graphics.fill(x + 1, y + 1, x + 7, y + 7, 0xFF999999);
+                graphics.fill(x + 7, y + 7, x + 13, y + 13, 0xFF999999);
+                graphics.fill(x + 1, y + 1, x + 13, y + 13, read.getAsInt());
+            }
+        };
+        int fieldWidth = Math.max(font.width("00000000") + 9, Math.min(controlWidth, 82) - 16);
+        var field = new HexColorField(font, fieldWidth, label, read.getAsInt(), color -> {
+            if (color == read.getAsInt()) return;
+            update.accept(color);
             refresh();
             queueAutosave();
         });
+        colorFields.add(field);
         refreshControls.add(() -> {
-            field.setEditable(Section.PETS.master.enabled());
-            if (field.isFocused()) return;
-            String color = "#" + HexFormat.of().withUpperCase().toHexDigits(chatCopy.get(option), 6);
-            if (!color.equals(field.getValue())) {
-                field.setValue(color);
-            }
+            field.setEditable(enabled.getAsBoolean());
+            field.setColor(read.getAsInt());
         });
-        return field;
+        var control = LinearLayout.horizontal().spacing(2);
+        control.defaultCellSetting().alignVerticallyMiddle();
+        control.addChild(swatch);
+        control.addChild(field);
+        return control;
     }
 
     private CycleButton<Boolean> toggle(Component label, CycleButton.Builder<Boolean> builder,
@@ -606,7 +648,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
                                    BooleanSupplier enabled, int color) {
         Tooltip help = Tooltip.create(Component.translatable(key + ".tooltip"));
         control.visitWidgets(widget -> widget.setTooltip(help));
-        refreshControls.add(() -> control.visitWidgets(widget -> widget.active = enabled.getAsBoolean()));
+        refreshControls.add(() -> control.visitWidgets(widget -> {
+            if (!(widget instanceof StringWidget)) widget.active = enabled.getAsBoolean();
+        }));
         return rowLayout(title, control, star(key, label), color, help);
     }
 

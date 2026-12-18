@@ -5,6 +5,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $replaceJar = $Task -in @('replacejar', '/replacejar')
+
+function Get-InstalledVellumJar($directory, $minecraftVersion) {
+    $escapedVersion = [regex]::Escape($minecraftVersion)
+    Get-ChildItem -LiteralPath $directory -File | Where-Object {
+        $_.Name -match "^(?:vellum|skyblock-companion)-\d+\.\d+\.\d+(?:-mc$escapedVersion)?\.jar$"
+    }
+}
+
 $localJdk = Get-ChildItem -LiteralPath "$PSScriptRoot/.tooling" -Directory -Filter 'jdk-25*' -ErrorAction SilentlyContinue |
     Where-Object { Test-Path -LiteralPath "$($_.FullName)/bin/javac.exe" } |
     Sort-Object Name -Descending |
@@ -14,6 +22,26 @@ $previousJavaHome = $env:JAVA_HOME
 $previousGradleHome = $env:GRADLE_USER_HOME
 Push-Location -LiteralPath $PSScriptRoot
 try {
+    if ($replaceJar) {
+        $properties = ConvertFrom-StringData (Get-Content -LiteralPath "$PSScriptRoot/gradle.properties" -Raw)
+        $jarName = "vellum-$($properties.mod_version)-mc$($properties.minecraft_version).jar"
+        $modsDirectory = Join-Path $env:APPDATA "PrismLauncher/instances/$($properties.minecraft_version)/minecraft/mods"
+        $destination = Join-Path $modsDirectory $jarName
+        if (Test-Path -LiteralPath $modsDirectory -PathType Container) {
+            $installed = @(Get-InstalledVellumJar $modsDirectory $properties.minecraft_version)
+            if ($installed.Count -eq 1) {
+                try {
+                    [IO.File]::Open($installed[0].FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None).Dispose()
+                } catch [IO.IOException] {
+                    $fileError = $_.Exception.GetBaseException().HResult -band 0xFFFF
+                    if ($fileError -notin @(32, 33)) { throw }
+                    Write-Warning "Prism's installed JAR is locked. Close Minecraft and rerun /replacejar when ready."
+                    exit 3
+                }
+            }
+        }
+    }
+
     if ($localJdk) {
         $env:JAVA_HOME = $localJdk.FullName
     }
@@ -33,8 +61,6 @@ try {
         exit $gradleExitCode
     }
 
-    $properties = ConvertFrom-StringData (Get-Content -LiteralPath "$PSScriptRoot/gradle.properties" -Raw)
-    $jarName = "vellum-$($properties.mod_version)-mc$($properties.minecraft_version).jar"
     $source = Join-Path $PSScriptRoot "build/libs/$jarName"
     $sourceHash = (Get-FileHash -LiteralPath $source).Hash
     $downloadsDirectory = Join-Path $env:USERPROFILE 'Downloads'
@@ -58,15 +84,11 @@ try {
     }
     Write-Output "Ready in Downloads: $download"
 
-    $modsDirectory = Join-Path $env:APPDATA "PrismLauncher/instances/$($properties.minecraft_version)/minecraft/mods"
-    $destination = Join-Path $modsDirectory $jarName
-    $minecraftVersion = [regex]::Escape($properties.minecraft_version)
-    $installed = @(Get-ChildItem -LiteralPath $modsDirectory -File | Where-Object {
-        $_.Name -match "^(?:vellum|skyblock-companion)-\d+\.\d+\.\d+(?:-mc$minecraftVersion)?\.jar$"
-    })
+    $installed = @(Get-InstalledVellumJar $modsDirectory $properties.minecraft_version)
     if ($installed.Count -ne 1) {
         throw "Expected exactly one Vellum JAR in $modsDirectory. Found $($installed.Count)."
     }
+    $installedJar = $installed[0].FullName
 
     # Carry settings forward when upgrading an existing Prism instance.
     $configDirectory = Join-Path (Split-Path $modsDirectory) 'config'
@@ -78,7 +100,6 @@ try {
             Copy-Item -LiteralPath $oldConfig -Destination $newConfig
         }
     }
-    $installedJar = $installed[0].FullName
     $stagedJar = Join-Path $modsDirectory "vellum-$([guid]::NewGuid()).tmp"
     try {
         Copy-Item -LiteralPath $source -Destination $stagedJar

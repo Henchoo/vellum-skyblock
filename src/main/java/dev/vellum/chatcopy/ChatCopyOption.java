@@ -31,6 +31,7 @@ public enum ChatCopyOption implements IntegerSettings.Option {
     CHAT_ARCHIVE(0, 1, 1),
     ACTIVE_PET_HIGHLIGHT(0, 1, 1),
     PET_HIGHLIGHT_COLOR(0, 0xFFFFFF, 0x65E0A6),
+    PET_HIGHLIGHT_ALPHA(0, 0xFF, 0xFF),
     PARTY_COMMANDS(0, 1, 1),
     PARTY_HELP(0, 1, 1),
     PARTY_VERSION(0, 1, 1),
@@ -63,6 +64,10 @@ public enum ChatCopyOption implements IntegerSettings.Option {
 
     public int value() {
         return VellumClient.chatCopySettings().get(this);
+    }
+
+    public static int petHighlightArgb() {
+        return PET_HIGHLIGHT_ALPHA.value() << 24 | PET_HIGHLIGHT_COLOR.value();
     }
 
     public static Map<ChatCopyOption, ChatCopyOption> previousOptions() {

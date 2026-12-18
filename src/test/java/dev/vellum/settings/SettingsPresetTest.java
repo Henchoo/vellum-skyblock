@@ -100,6 +100,22 @@ class SettingsPresetTest {
     }
 
     @Test
+    void legacyPetColorBecomesOpaqueAndNewPresetPreservesAlpha(@TempDir Path directory) {
+        var profile = new Profile(directory);
+        profile.chat.set(ChatCopyOption.PET_HIGHLIGHT_COLOR, 0x4080C0);
+        profile.chat.set(ChatCopyOption.PET_HIGHLIGHT_ALPHA, 0x7E);
+        String current = profile.preset.copyCode();
+        String legacy = new String(Base64.getUrlDecoder().decode(current.substring("VELLUM1:".length())),
+                StandardCharsets.UTF_8).replace("chat.PET_HIGHLIGHT_ALPHA=126\n", "");
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(legacy.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(0x4080C0, profile.chat.get(ChatCopyOption.PET_HIGHLIGHT_COLOR));
+        assertEquals(0xFF, profile.chat.get(ChatCopyOption.PET_HIGHLIGHT_ALPHA));
+        profile.preset.readCode(current).run();
+        assertEquals(0x7E, profile.chat.get(ChatCopyOption.PET_HIGHLIGHT_ALPHA));
+    }
+
+    @Test
     void loadsLegacyPresetWithDynamicPosition(@TempDir Path directory) {
         var profile = new Profile(directory);
         profile.chat.set(ChatCopyOption.TABS, 0);

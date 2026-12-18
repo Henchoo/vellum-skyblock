@@ -1,0 +1,4 @@
+The bundled enchants.json data is from NotEnoughUpdates-REPO:
+https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/blob/master/constants/enchants.json
+
+See NEU-LICENSE.txt for the upstream MIT license and copyright notice.

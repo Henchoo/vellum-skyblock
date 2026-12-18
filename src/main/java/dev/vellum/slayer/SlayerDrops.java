@@ -156,6 +156,7 @@ public final class SlayerDrops {
                     "Bubba Blister", "Fang-tastic Chocolate Chip"));
     private static final long DROP_WINDOW_MILLIS = 5_000;
     private static final long BEFORE_COMPLETION_MILLIS = 1_000;
+    private static final long ANNOUNCEMENT_GRACE_MILLIS = 15_000;
     private static final long SACK_WINDOW_MILLIS = 60_000;
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final Pattern KEY_SEPARATORS = Pattern.compile("[^a-z0-9]+");
@@ -236,7 +237,8 @@ public final class SlayerDrops {
     private Long pendingCompletion;
     private boolean cocooned;
 
-    private record PendingDrop(String name, long amount, long time, boolean announcedDuringCocoon) {}
+    private record PendingDrop(String name, long amount, long time, boolean announcedDuringCocoon,
+                               boolean highRarityAnnouncement) {}
 
     private static final class SackTransfers {
         long inventoryRemoved;
@@ -276,7 +278,9 @@ public final class SlayerDrops {
             String name = REQUEST_ALIASES.get(key(since.group(1)));
             return name == null ? null : sinceReply(name);
         }
-        String name = REQUEST_ALIASES.get(key(request.substring(1)));
+        String alias = key(request.substring(1));
+        if (alias.equals("brain")) return null; // SBO handles this party command.
+        String name = REQUEST_ALIASES.get(alias);
         return name == null ? null : dropReply(name);
     }
 
@@ -651,6 +655,7 @@ public final class SlayerDrops {
 
     public boolean observeChat(String message, long now) {
         String line = FORMATTING.matcher(message).replaceAll("").strip();
+        if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
         if (line.equals("SLAYER QUEST STARTED!")) {
             if (completion == null) clearFight();
             awaitingSpawn = true;
@@ -681,13 +686,13 @@ public final class SlayerDrops {
             pending.clear();
             return true;
         } else if (line.equals("SLAYER QUEST COMPLETE!") && awaitingSpawn) {
-            clearFight();
+            if (completion != null) clearFight();
+            discardStalePendingDrops(now);
             awaitingSpawn = false;
             pendingCompletion = now;
         }
         if (confirmCompletion(line, now)) return true;
-        if (completion != null && now - completion > DROP_WINDOW_MILLIS) clearFight();
-        if (boss == null && pendingCompletion == null) return false;
+        if (boss == null && !awaitingSpawn && pendingCompletion == null) return false;
 
         var announcement = ANNOUNCEMENT.matcher(line);
         if (!announcement.matches()) return false;
@@ -705,11 +710,8 @@ public final class SlayerDrops {
         if (book.matches()) item = book.group(1) == null ? book.group(2) : book.group(1);
         String name = NAMES.get(key(item));
         if (name == null || (boss != null && !DROPS.get(boss).contains(name))) return false;
-        var drop = new PendingDrop(name, amount, now, cocooned);
-        if (boss == null) {
-            pending.add(drop);
-            return false;
-        }
+        var drop = new PendingDrop(name, amount, now, cocooned,
+                line.startsWith("CRAZY RARE DROP!") || line.startsWith("INSANE"));
         return recordDrop(drop);
     }
 
@@ -805,7 +807,7 @@ public final class SlayerDrops {
         if (!canCreditLoot || boss == null) return changed;
         for (String name : COMMON_DROPS.get(boss)) {
             int increase = snapshot.getOrDefault(name, 0) - previous.getOrDefault(name, 0);
-            if (increase > 0) changed |= recordDrop(new PendingDrop(name, increase, now, false));
+            if (increase > 0) changed |= recordDrop(new PendingDrop(name, increase, now, false, false));
         }
         return changed;
     }
@@ -858,7 +860,7 @@ public final class SlayerDrops {
 
     private boolean recordDrop(PendingDrop drop) {
         if (completion == null) {
-            discardStalePendingDrops(drop.time());
+            if (pendingCompletion == null) discardStalePendingDrops(drop.time());
             pending.add(drop);
             return false;
         }
@@ -867,8 +869,9 @@ public final class SlayerDrops {
     }
 
     private void discardStalePendingDrops(long now) {
-        pending.removeIf(drop -> now - drop.time() > BEFORE_COMPLETION_MILLIS
-                && !drop.announcedDuringCocoon());
+        pending.removeIf(drop -> !drop.announcedDuringCocoon()
+                && now - drop.time() > (boss == null && drop.highRarityAnnouncement()
+                        ? ANNOUNCEMENT_GRACE_MILLIS : BEFORE_COMPLETION_MILLIS));
     }
 
     private void addFightDrop(PendingDrop drop) {

@@ -30,7 +30,7 @@ abstract class PetMenuScreenMixin {
 
         var server = Minecraft.getInstance().getCurrentServer();
         if (server != null && ChatChannel.isHypixel(ServerAddress.parseString(server.ip).getHost())) {
-            int color = 0xFF000000 | ChatCopyOption.PET_HIGHLIGHT_COLOR.value();
+            int color = ChatCopyOption.petHighlightArgb();
             graphics.outline(slot.x - 1, slot.y - 1, 18, 18, color);
         }
     }

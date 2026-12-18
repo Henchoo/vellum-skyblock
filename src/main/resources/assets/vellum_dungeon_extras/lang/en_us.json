@@ -1,0 +1,13 @@
+{
+  "command.vellum_dungeon_extras.test.blaze.enabled": "Blaze overlap test enabled for all Blazes until you toggle it off or disconnect.",
+  "command.vellum_dungeon_extras.test.blaze.disabled": "Blaze overlap test disabled. Your dungeon highlight setting still applies.",
+  "screen.vellum_dungeon_extras.release.blaze_test": "Blaze Overlap Highlight now fills only the shared area where Blazes overlap, counting their floating rods. Use /vel test blaze to try it with Blazes anywhere. Turning the test off restores the normal dungeon behavior.",
+  "screen.vellum_dungeon_extras.release.rng_meter": "Dungeon RNG Meter Notice shows a title when the dungeon RNG Meter awards an item.",
+  "screen.vellum.settings.dungeon_extras": "Dungeon Extras",
+  "screen.vellum_dungeon_extras.settings.blaze_overlap": "Blaze Overlap Highlight",
+  "screen.vellum_dungeon_extras.settings.blaze_overlap.tooltip": "Fill only the shared area where Blazes overlap in dungeons, including their floating rods. Use /vel test blaze to try it anywhere.",
+  "screen.vellum_dungeon_extras.settings.blaze_overlap_color": "Blaze Overlap Color",
+  "screen.vellum_dungeon_extras.settings.blaze_overlap_color.tooltip": "Enter eight hex digits in AARRGGBB order. Scroll over a pair to adjust that channel.",
+  "screen.vellum_dungeon_extras.settings.rng_meter": "Dungeon RNG Meter Notice",
+  "screen.vellum_dungeon_extras.settings.rng_meter.tooltip": "Show a title when the dungeon RNG Meter awards an item."
+}

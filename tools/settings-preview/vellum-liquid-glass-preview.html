@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vellum Settings — Liquid Glass Preview</title>
+<style>
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --text: #f9f4ed;
+  --muted: #ded3ca;
+  --copper: #ffcdac;
+  --line: #f5dace38;
+  --reflection: #fff2e840;
+  --surface: #30212b80;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 2.8vw, 38px);
+  background: #343742 url("minecraft-panorama.png") center 55% / cover fixed no-repeat;
+  color: var(--text);
+  font: 15px/1.35 system-ui, sans-serif;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(145deg, #24152222, #15121b73);
+}
+.app {
+  width: min(100%, 1350px);
+  height: min(900px, calc(100dvh - 2 * clamp(10px, 2.8vw, 38px)));
+  min-height: 430px;
+  display: grid;
+  grid-template-columns: clamp(174px, 24%, 258px) minmax(0, 1fr);
+  grid-template-rows: 62px minmax(0, 1fr) 52px;
+  grid-template-areas: "header header" "sidebar content" "footer footer";
+  gap: 12px;
+}
+header, footer, nav, main {
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at 10% 0%, #ffe3d227, transparent 63%),
+    linear-gradient(144deg, #51404b8a, var(--surface) 56%, #1719259c);
+  box-shadow: inset 0 1px 0 var(--reflection), 0 8px 28px #140f1d50;
+  backdrop-filter: blur(19px) saturate(138%);
+  border-radius: 23px;
+}
+header, footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 17px;
+}
+header { grid-area: header; }
+header strong { font-size: clamp(20px, 3vw, 27px); font-weight: 650; letter-spacing: -.025em; }
+footer { grid-area: footer; }
+footer small { color: var(--muted); text-align: center; font-size: 12px; }
+nav {
+  grid-area: sidebar;
+  min-height: 0;
+  overflow: auto;
+  padding: 13px 12px;
+  background-color: #24192350;
+  scrollbar-width: thin;
+  scrollbar-color: #f0cdb080 transparent;
+}
+nav input { width: 100%; margin-bottom: 10px; }
+main {
+  grid-area: content;
+  overflow: auto;
+  padding: 0 13px;
+  scroll-padding-top: 10px;
+  border-color: #f5dace45;
+  background-color: #30263b35;
+  scrollbar-width: thin;
+  scrollbar-color: #f0cdb080 transparent;
+}
+main > :first-child { margin-top: 10px; }
+main > :last-child { margin-bottom: 10px; }
+section {
+  margin: 0 0 10px;
+  padding: 0 12px;
+  border: 1px solid #fff0ea24;
+  border-radius: 15px;
+  background: linear-gradient(114deg, #fff0e21c, #a07e8412 45%, #160e1d39);
+  box-shadow: inset 0 1px #fff2ea19;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid #fff1e61b;
+}
+.row:first-child { border-top: 0; }
+.row-label { overflow-wrap: anywhere; }
+.heading { color: var(--copper); font-weight: 650; }
+.actions { display: flex; align-items: center; justify-content: flex-end; width: clamp(126px, 42%, 374px); flex: none; gap: 6px; }
+.control { flex: 1; min-width: 0; }
+button, input { font: inherit; color: inherit; min-width: 0; }
+button, details > summary {
+  min-height: 32px;
+  padding: 4px 12px;
+  background: linear-gradient(158deg, #f8e5e539, #f4dbed0d 65%, #0e0a171c);
+  border: 1px solid #fff0e73d;
+  border-radius: 999px;
+  box-shadow: inset 0 1px #fff4ec33, 0 2px 5px #10081934;
+  cursor: pointer;
+}
+button:not(:disabled):hover, details > summary:hover { background-color: #fbe1e930; border-color: #fff7f1a1; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #ffd1ac; outline-offset: 2px; }
+button:disabled, input:disabled { opacity: .54; cursor: default; }
+button[aria-pressed="true"]:not(.star) {
+  background: linear-gradient(152deg, #ffc09768, #f1a56c2b 65%, #ad4d2a21);
+  border-color: #ffd4b681;
+  color: #fff2e5;
+}
+input[type="search"], input[type="text"] {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid #fae0d54d;
+  border-radius: 10px;
+  background: #1b182670;
+  box-shadow: inset 0 1px 4px #0a061b32;
+}
+input::placeholder { color: var(--muted); }
+.nav-button, .nav-heading { display: block; width: 100%; text-align: left; }
+.nav-button {
+  min-height: 32px;
+  padding: 4px 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.nav-button.current {
+  color: var(--copper);
+  border-color: #ffc9aa66;
+  background: linear-gradient(109deg, #ffa77f55, #f9d1bc12);
+  box-shadow: inset 0 1px #fff5e13c;
+  font-weight: 640;
+}
+.nav-heading { color: var(--muted); padding: 7px 9px 3px; font-size: .86em; }
+.indent { padding-left: 18px; }
+.star { width: 32px; flex: none; padding: 0; font-size: 18px; }
+.star[aria-pressed="true"] { color: #ffce83; border-color: #ffce8377; }
+.range {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  min-width: 32px;
+  border: 1px solid #fff3ea30;
+  border-radius: 999px;
+  background: #17132168;
+}
+.range input { width: 100%; margin: 0; accent-color: #fac09b; }
+.range output { position: absolute; padding: 0 4px; border-radius: 7px; background: #201628bd; color: #fff7ef; font-size: .8em; pointer-events: none; }
+.compound { display: flex; align-items: center; gap: 5px; }
+.compound input { flex: 1; }
+.swatch { flex: none; width: 22px; height: 22px; border: 1px solid #fff3ea80; border-radius: 6px; }
+details { position: relative; text-align: right; }
+details > summary { display: inline-flex; align-items: center; }
+details fieldset { margin: 4px 0 0; padding: 7px; min-width: 0; text-align: left; background: #281f2ce3; border: 1px solid var(--line); border-radius: 12px; }
+details label { display: block; padding: 3px; }
+h2 { margin: 0; padding: 10px 0; color: var(--copper); font-size: 1em; }
+section p { margin: 0; padding: 0 0 9px; line-height: 1.45; }
+.app.other nav { display: none; }
+.app.other main { grid-column: 1 / -1; }
+.preset-form { display: grid; gap: 7px; grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
+.preset-form input { grid-column: 1 / -1; }
+[hidden] { display: none !important; }
+@media (max-width: 650px) {
+  body { font-size: 13px; }
+  .app { grid-template-columns: clamp(104px, 29%, 174px) minmax(0, 1fr); gap: 7px; }
+  nav, main, header, footer { padding-inline: 7px; border-radius: 16px; }
+  section { padding-inline: 7px; }
+  .row { flex-wrap: wrap; gap: 4px; }
+  .actions { width: 100%; }
+  .nav-button { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  header, footer, nav, main { background-color: #271f2aee; }
+}
+</style>
+<div class="app" id="app">
+  <header><strong id="title">Vellum</strong><button id="top">Presets</button></header>
+  <nav aria-label="Settings sections">
+    <input id="search" type="search" aria-label="Search settings" placeholder="Search settings">
+    <div id="navigation"></div>
+  </nav>
+  <main id="content" aria-label="Settings"></main>
+  <footer>
+    <button id="keybinds">Key Binds</button>
+    <small>Liquid glass preview · Minecraft panorama</small>
+    <button id="done">Done</button>
+  </footer>
+</div>
+<script type="application/json" id="source">
+{
+  "labels": {
+    "screen.vellum.release.burrow_local": "Use /vel burrow to see Vellum's own Diana burrow totals and rate.",
+    "command.vellum.test.positional.on": "Positional preview on. Nearby callout areas are outlined during F7 and M7 boss phases.",
+    "command.vellum.test.positional.off": "Positional preview off.",
+    "command.vellum.party.empty": "[Vellum] No party members observed yet.",
+    "command.vellum.party.roster": "[Vellum] Known party members (%s) — %s",
+    "command.vellum.party.leader": "%s (leader)",
+    "screen.vellum.release.party_roster": "Use /vel party to see who Vellum has observed in your current party.",
+    "screen.vellum.release.party_sleep": "Type !sleep in party chat for a random SkyBlock good-night. Add the start of a name and your Vellum sends a bedtime announcement for the first matching party member it knows. If no name matches, you see a private notice.",
+    "screen.vellum.release.rei_special_pets": "REI shows level, stat, and ability ranges for Special and Very Special pets.",
+    "screen.vellum.release.active_pet": "Use Active Pet Highlight in Vellum settings to toggle or recolor the full slot outline in the Pets menu.",
+    "screen.vellum.release.enchantment_sources": "REI enchantment books show the sources for their specific tier.",
+    "screen.vellum.release.party_dropdowns": "Choose multiple party commands in each dropdown. Slayer replies have a single on/off switch.",
+    "screen.vellum.release.party_mp": "Type !mp in party chat to look up your current SkyBlock profile's highest recorded Magical Power. If Vellum reads the value in-game, it labels the result with its source, Accessory Bag or Maxwell.",
+    "screen.vellum.release.positional_preview": "Run /vellum test positional to toggle outlines for nearby callout areas during F7 and M7 boss phases.",
+    "screen.vellum.release.positional_all_spots": "Each F7 or M7 positional callout sends at most once per dungeon run, even if it has several spots. Turn individual callouts on or off in Dungeons.",
+    "screen.vellum.release.positional_boss_detection": "F7 and M7 positional callouts use Hypixel boss messages to recognize the run, so they work with the sidebar hidden or changed.",
+    "screen.vellum.release.positional_message_toggles": "Turn individual F7 and M7 positional callouts on or off in Dungeons without losing their saved text.",
+    "screen.vellum.release.slayer_early_drops": "If the boss spawn message is missing, Vellum can count Crazy Rare and Insane drops announced up to 15 seconds before the confirmed Slayer quest completion.",
+    "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
+    "screen.vellum.release.slayer_drop_rates": "Party commands like !jc and !hw show how often the item dropped from tracked Slayer bosses. A stack counts as one boss with a drop.",
+    "screen.vellum.release.slayer_rate_history": "Slayer drop rates use saved recap kills when available. !since uses recap kills until the first recorded drop.",
+    "screen.vellum.release.slayer_wheel_reply": "When the Wolf recap shows only Tier V, !hw uses four wheels per historical drop and shows the rate and odds.",
+    "screen.vellum.release.slayer_stack_units": "Manual drop counts are item quantities. For an unknown stack size, use /vel drop add \"item\" count itemsPerDrop. Nature Spirit rates also use saved historical drops.",
+    "screen.vellum.release.slayer_short_replies": "Party replies show one drop rate and its odds. Boss commands suggest short names, such as wolf in /vel boss add wolf 100.",
+    "screen.vellum.release.slayer_maxed_completion": "Slayer drop rates now count max-level quest completions even when the boss spawn message is missing.",
+    "screen.vellum.release.mob_tracker_removed": "The SkyBlock Mob Tracker and its tracers have been removed.",
+    "screen.vellum.release.packmaster_soul": "The Sven Slayer recap now tracks Tier V Packmaster Soul fights.",
+    "screen.vellum.release.party_help": "Type !vhelp in party chat for a short list of Vellum commands with one example per featured Slayer drop.",
+    "screen.vellum.release.party_version": "Type !vellum in party chat to show the installed Vellum version.",
+    "screen.vellum.release.cocoon_drops": "Slayer drops announced while your boss is cocooned now count when the quest completes.",
+    "command.vellum.slayer.pick": "Choose a Slayer recap",
+    "command.vellum.slayer.unknown": "Unknown Slayer type: %s. Run /vel slayer to choose one.",
+    "command.vellum.drop.unknown": "Unknown Slayer drop: %s.",
+    "command.vellum.drop.added": "Added %s × %s to Slayer history.",
+    "command.vellum.drop.removed": "Removed %s × %s from Slayer history.",
+    "command.vellum.boss.added": "Added %s %s kills.",
+    "command.vellum.boss.added_one": "Added %s %s kill.",
+    "command.vellum.boss.removed": "Removed %s %s kills.",
+    "command.vellum.boss.removed_one": "Removed %s %s kill.",
+    "command.vellum.drop.not_enough_kills": "There are too few tracked kills to add that many drops.",
+    "command.vellum.drop.not_enough_manual": "You can only remove drops you added manually.",
+    "command.vellum.drop.stack_size": "Use /vel drop add \"item\" count itemsPerDrop. Remove existing manual items first to change their stack size.",
+    "command.vellum.drop.save_failed": "Could not save the manual Slayer change.",
+    "screen.vellum.release.slayer_first_drop": "Use /vel drop add plasma 1 first to record a first drop on your latest eligible kill and start !since at zero. For stacks, put the items per drop before first. For shared drops, you can put the boss name after first.",
+    "command.vellum.boss.invalid_total": "This would remove more kills than you added or leave more drops than kills.",
+    "command.vellum.boss.emblem_total": "This kill total comes from your Slayer Emblems menu. Reopen it to refresh the count.",
+    "screen.vellum.release.slayer_emblem_totals": "Open /emblem and choose Slayer to use the menu’s highest-tier kill counts for drop rates and !since before the first drop.",
+    "screen.vellum.release.slayer_party_totals": "Slayer party commands include earlier boss kills in drop rates and recognize INSANE DROP! announcements.",
+    "screen.vellum.release.slayer_single_drop_rates": "Party replies show item totals for stack drops, Slayer tokens, and upgraded tokens. Other single-item drops keep their rates.",
+    "screen.vellum.release.party_rejoin": "Only the known Hypixel party leader responds to !67. Vellum kicks the sender and waits for Hypixel to confirm before inviting them back.",
+    "screen.vellum.release.slayer_manual_drops": "Adjust Slayer history with /vel drop add/remove \"item\" count or /vel boss add/remove wolf count. Drop commands accept party aliases, Slayer types autocomplete, and successful changes show a colored confirmation.",
+    "key.category.vellum.vellum": "Vellum",
+    "key.vellum.slot_edit": "Slot Edit",
+    "key.vellum.slot_swap": "Swap Bound Slots (Hold)",
+    "key.vellum.enchant_reveal": "Reveal Enchantment Hints (Hold)",
+    "key.vellum.crafting_guide": "Show Crafting Guide (Hold)",
+    "key.vellum.chat_copy": "Copy Chat Message",
+    "key.vellum.chat_timestamp": "Show Chat Timestamp (Hold)",
+    "screen.vellum.keybinds": "Vellum Key Binds",
+    "screen.vellum.settings.slot_locking": "Slot Locking",
+    "screen.vellum.settings.slot_binding": "Slot Binding",
+    "screen.vellum.settings.missing_enchants": "Missing Enchants",
+    "screen.vellum.settings.enchantment_upgrades": "Enchantment Upgrades",
+    "screen.vellum.settings.enchants_require_shift": "Require Reveal Key for Enchantment Hints",
+    "tooltip.vellum.enchants.missing": "Missing enchantments",
+    "tooltip.vellum.enchants.upgrades": "Enchantment upgrades",
+    "vellum.controls.unbind": "Unbind",
+    "vellum.narrator.controls.unbind": "Unbind %s",
+    "screen.vellum.settings.new_features": "New Features",
+    "screen.vellum.settings.all_settings": "All Settings",
+    "screen.vellum.release.highlights": "Commands & Controls",
+    "screen.vellum.release.color_input": "Outline colors have a live preview. Enter eight hex digits or scroll over a pair to adjust opacity, red, green, or blue.",
+    "screen.vellum.release.keybinds": "Vellum Key Binds lets you remap shortcuts. You can also find them under Vellum in Minecraft’s Key Binds, which now has an Unbind button.",
+    "screen.vellum.release.slayer": "Use /vel slayer to pick a recap, or add a boss name or initial, such as /vel slayer e for Enderman.",
+    "screen.vellum.release.sven": "Use /vel slayer sven for your Wolf Slayer recap, including Tier IV Sven Packmaster and Tier V Packmaster Soul.",
+    "screen.vellum.release.fiesta": "Use /vel fiesta for your Mining Fiesta totals. When anyone in your Hypixel party uses !glossy or !minerals, Vellum replies with your count or says if no current-term total is available.",
+    "screen.vellum.release.burrow": "Use /vel burrow for Diana totals, including your burrow rate over the last three hours of active play.",
+    "screen.vellum.release.slot_unbind": "In your inventory, hold Slot Edit and left-click either slot in a bound pair to unlink them.",
+    "screen.vellum.release.skyblock_level": "When anyone in your Hypixel party uses !level, Vellum replies with your SkyBlock level and XP progress or says the level is unavailable.",
+    "screen.vellum.release.reloadrei": "Use /vellum reloadrei to refresh SkyBlock items, icons, and recipes in REI.",
+    "screen.vellum.release.mob_previews": "See 3D mob previews in REI’s Mob Drops tab when a model is available.",
+    "screen.vellum.release.mob_drop_tables": "Browse the full loot table for each mob form in REI and hover over an item for its drop chance.",
+    "screen.vellum.release.mob_preview_recovery": "If a mob preview fails in REI, a red square appears in its place. Details are saved to latest.log.",
+    "screen.vellum.rei.mob_level": "[Lv %s] %s",
+    "screen.vellum.rei.kat": "Kat Pet Upgrade",
+    "screen.vellum.rei.kat_time": "Upgrade time %s",
+    "screen.vellum.rei.kat_base_cost": "Base upgrade cost",
+    "screen.vellum.release.kat_upgrades": "Open a pet’s recipes or uses in REI to see Kat upgrades, materials, base coin costs, and upgrade times.",
+    "screen.vellum.release.forge_layout": "Open the SkyBlock Forge tab in REI to see the ingredients, result, and forge time in a dedicated layout.",
+    "screen.vellum.release.forge_background": "SkyBlock Forge recipes now use REI’s standard recipe background.",
+    "screen.vellum.release.slayer_since": "Type !since \u003cdrop> in party chat to see how many Slayer bosses you’ve completed. The counter starts at zero and resets when Vellum tracks the drop.",
+    "command.vellum.reloadrei.missing": "Roughly Enough Items is required to use this command.",
+    "command.vellum.reloadrei.busy": "REI is already reloading. Try again when it finishes.",
+    "command.vellum.reloadrei.downloading": "Downloading the SkyBlock item catalog…",
+    "command.vellum.reloadrei.failed": "Could not download the SkyBlock item catalog. The current catalog is still in use.",
+    "command.vellum.reloadrei.started": "SkyBlock catalog refreshed. REI is updating its items and recipes.",
+    "toast.vellum.skyblock_level.unavailable": "SkyBlock level unavailable",
+    "toast.vellum.skyblock_level.enable_widget": "Enable SB Level in /tab",
+    "screen.vellum.settings.slot_locking.tooltip": "Tap Slot Edit over a slot to toggle its lock.",
+    "screen.vellum.settings.slot_binding.tooltip": "In your inventory, hold Slot Edit and left-click an inventory slot, then a hotbar slot, to bind them. Left-click either bound slot with Slot Edit held to unlink the pair.",
+    "screen.vellum.settings.missing_enchants.tooltip": "List missing enchantments above the rarity line in SkyBlock item tooltips.",
+    "screen.vellum.settings.enchantment_upgrades.tooltip": "List available enchantment upgrades above the rarity line in SkyBlock item tooltips.",
+    "screen.vellum.settings.missing_enchants.enchants_require_shift.tooltip": "Show enabled enchantment hints only while holding Reveal Enchantment Hints.",
+    "screen.vellum.settings.dungeons": "Dungeons",
+    "screen.vellum.settings.always_night": "Always Night",
+    "screen.vellum.settings.dungeons.glowing_dragons": "M7 · Glowing Dragons",
+    "screen.vellum.settings.dungeons.dragon_aim_waypoints": "M7 · Dragon Aim Waypoints",
+    "screen.vellum.settings.dungeons.arrow_stack_waypoints": "M7 · Arrow Stack Waypoints",
+    "screen.vellum.settings": "Vellum",
+    "screen.vellum.settings.player_sizing": "Player Sizing",
+    "screen.vellum.settings.scale.self": "My player model",
+    "screen.vellum.settings.scale.players": "Other players",
+    "screen.vellum.settings.scale.npcs": "NPCs",
+    "screen.vellum.held_item.rotation": "Rotation",
+    "screen.vellum.held_item.size_and_position": "Size & Position",
+    "screen.vellum.held_item.swing": "Swing",
+    "screen.vellum.held_item.roll": "Roll",
+    "screen.vellum.held_item.yaw": "Yaw",
+    "screen.vellum.held_item.pitch": "Pitch",
+    "screen.vellum.held_item.scale": "Scale",
+    "screen.vellum.held_item.x": "Horizontal offset",
+    "screen.vellum.held_item.y": "Vertical offset",
+    "screen.vellum.held_item.z": "Depth offset",
+    "screen.vellum.held_item.swing_speed": "Swing speed",
+    "screen.vellum.held_item.ignore_haste": "Ignore Haste",
+    "screen.vellum.chat": "Chat",
+    "screen.vellum.chat.ctrl_click_copy": "Copy Chat Messages",
+    "screen.vellum.chat.copy_single_line": "Copy Single Chat Line",
+    "screen.vellum.chat.clock_time": "Hover timestamp",
+    "screen.vellum.chat.search": "Chat Search",
+    "screen.vellum.chat.persistent_history": "Persistent Chat History",
+    "screen.vellum.chat.compact_duplicates": "Compact Duplicate Messages",
+    "screen.vellum.chat.duplicate_distance": "Duplicate lookback (messages)",
+    "screen.vellum.chat.tabs": "Chat Tabs",
+    "screen.vellum.settings.player_sizing.tooltip": "Enable custom player and NPC model sizes.",
+    "screen.vellum.settings.player_sizing.self.tooltip": "Resize your own player model.",
+    "screen.vellum.settings.player_sizing.players.tooltip": "Resize other player models.",
+    "screen.vellum.settings.player_sizing.npcs.tooltip": "Resize NPC models.",
+    "screen.vellum.held_item.rotation.tooltip": "Enable custom held-item angles.",
+    "screen.vellum.held_item.rotation.roll.tooltip": "Tilt the item side to side.",
+    "screen.vellum.held_item.rotation.yaw.tooltip": "Turn the item left or right.",
+    "screen.vellum.held_item.rotation.pitch.tooltip": "Tilt the item up or down.",
+    "screen.vellum.held_item.size_and_position.tooltip": "Enable custom held-item size and position.",
+    "screen.vellum.held_item.size_and_position.scale.tooltip": "Resize the held item in first person.",
+    "screen.vellum.held_item.size_and_position.x.tooltip": "Move the item left or right.",
+    "screen.vellum.held_item.size_and_position.y.tooltip": "Move the item up or down.",
+    "screen.vellum.held_item.size_and_position.z.tooltip": "Move the item closer or farther away.",
+    "screen.vellum.held_item.swing.tooltip": "Enable custom swing animation settings.",
+    "screen.vellum.held_item.swing.swing_speed.tooltip": "Speed up or slow down swings.",
+    "screen.vellum.held_item.swing.ignore_haste.tooltip": "Keep Haste from speeding up swings.",
+    "screen.vellum.chat.tooltip": "Enable Vellum’s chat features.",
+    "screen.vellum.chat.chat_archive": "Save Chat History",
+    "screen.vellum.chat.chat_archive.tooltip": "Save and restore chat across launches. Turning this off stops writes. Restart Minecraft after enabling it to resume saving.",
+    "screen.vellum.settings.active_pet_highlight": "Active Pet Highlight",
+    "screen.vellum.settings.active_pet_highlight.tooltip": "Outline the active pet in Hypixel’s Pets menu.",
+    "screen.vellum.settings.dungeons.positional_messages": "Positional Messages",
+    "screen.vellum.settings.dungeons.positional_messages.tooltip": "Announce when you enter a configured position in F7 or M7.",
+    "screen.vellum.settings.dungeons.i4": "I4",
+    "screen.vellum.settings.dungeons.i4.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.ss": "Simon Says (SS)",
+    "screen.vellum.settings.dungeons.ss.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.high_ee2": "High Early Enter 2 / Levers",
+    "screen.vellum.settings.dungeons.high_ee2.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.ee2": "Early Enter 2",
+    "screen.vellum.settings.dungeons.ee2.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.ee2_safe": "Early Enter 2 Safe Spot",
+    "screen.vellum.settings.dungeons.ee2_safe.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.ee3": "Early Enter 3",
+    "screen.vellum.settings.dungeons.ee3.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.ee3_safe": "Early Enter 3 Safe Spot",
+    "screen.vellum.settings.dungeons.ee3_safe.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.arrows": "Arrows Align",
+    "screen.vellum.settings.dungeons.arrows.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.entering_core": "Entering Core",
+    "screen.vellum.settings.dungeons.entering_core.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.outside_core": "Outside Core",
+    "screen.vellum.settings.dungeons.outside_core.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.core": "In Core",
+    "screen.vellum.settings.dungeons.core.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.p4": "Phase 4",
+    "screen.vellum.settings.dungeons.p4.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.mid": "Middle",
+    "screen.vellum.settings.dungeons.mid.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.dungeons.p5_mid": "Phase 5 Middle",
+    "screen.vellum.settings.dungeons.p5_mid.tooltip": "Turn this callout on or off and edit its party message.",
+    "screen.vellum.settings.active_pet_highlight.pet_highlight_color": "Outline Color",
+    "screen.vellum.settings.active_pet_highlight.pet_highlight_color.tooltip": "Enter eight hex digits in AARRGGBB order. Scroll over a pair to adjust that channel.",
+    "screen.vellum.settings.party_commands.tooltip": "Allow Vellum to respond to party chat commands. Your roster and local trackers stay available.",
+    "screen.vellum.settings.party_commands": "Party Commands",
+    "screen.vellum.settings.party_commands.group": "%s/%s ▾",
+    "screen.vellum.settings.party_commands.general": "General",
+    "screen.vellum.settings.party_commands.general.tooltip": "Choose commands for help, version, bedtime messages, and party rejoin.",
+    "screen.vellum.settings.party_commands.profile": "SkyBlock Profile",
+    "screen.vellum.settings.party_commands.profile.tooltip": "Choose commands that share your SkyBlock level or Magical Power.",
+    "screen.vellum.settings.party_commands.mining_fiesta": "Mining Fiesta",
+    "screen.vellum.settings.party_commands.mining_fiesta.tooltip": "Choose which Mining Fiesta totals to share.",
+    "screen.vellum.settings.party_commands.party_help": "Command List (!vhelp)",
+    "screen.vellum.settings.party_commands.party_help.tooltip": "Reply with the enabled party commands and Slayer examples.",
+    "screen.vellum.settings.party_commands.party_version": "Vellum Version (!vellum)",
+    "screen.vellum.settings.party_commands.party_version.tooltip": "Reply with your installed version of Vellum.",
+    "screen.vellum.settings.party_commands.party_sleep": "Bedtime Replies (!sleep)",
+    "screen.vellum.settings.party_commands.party_sleep.tooltip": "Send good-night messages and allow your own targeted bedtime announcements.",
+    "screen.vellum.settings.party_commands.party_rejoin": "Party Rejoin (!67)",
+    "screen.vellum.settings.party_commands.party_rejoin.tooltip": "When you are party leader, allow a party member to request a kick and reinvite. Turning this off lets any kick already sent finish with an invite.",
+    "screen.vellum.settings.party_commands.party_level": "SkyBlock Level (!level)",
+    "screen.vellum.settings.party_commands.party_level.tooltip": "Share the SkyBlock level and XP progress from your tab list.",
+    "screen.vellum.settings.party_commands.party_magical_power": "Magical Power (!mp)",
+    "screen.vellum.settings.party_commands.party_magical_power.tooltip": "Look up and share your profile’s Magical Power.",
+    "screen.vellum.settings.party_commands.party_glossy": "Glossy Gemstones (!glossy)",
+    "screen.vellum.settings.party_commands.party_glossy.tooltip": "Share your current Mining Fiesta Glossy Gemstone total.",
+    "screen.vellum.settings.party_commands.party_minerals": "Refined Minerals (!minerals)",
+    "screen.vellum.settings.party_commands.party_minerals.tooltip": "Share your current Mining Fiesta Refined Mineral total.",
+    "screen.vellum.settings.party_commands.party_slayer": "Slayer Drops (!since and drop names)",
+    "screen.vellum.settings.party_commands.party_slayer.tooltip": "Share tracked Slayer drop totals, rates, and kills since a drop.",
+    "screen.vellum.chat.ctrl_click_copy.tooltip": "Hover a message and use the Copy Chat Message binding.",
+    "screen.vellum.chat.copy_single_line.tooltip": "Highlight and copy only the chat line under the pointer, including lines that wrap.",
+    "screen.vellum.chat.clock_time.tooltip": "Choose how timestamps appear while holding the Show Chat Timestamp binding over a message.",
+    "screen.vellum.chat.search.tooltip": "Add a search field to chat. Closing chat clears the search.",
+    "screen.vellum.chat.compact_duplicates.tooltip": "Combine repeated messages into one line.",
+    "screen.vellum.chat.duplicate_distance.tooltip": "How many recent messages to check for duplicates.",
+    "screen.vellum.chat.tabs.tooltip": "Show channel tabs on Hypixel SkyBlock and mark where unread messages begin.",
+    "screen.vellum.settings.held_item": "Held Item",
+    "screen.vellum.settings.search": "Search settings",
+    "screen.vellum.settings.copy_saved_preset": "Copy",
+    "screen.vellum.settings.presets": "Presets",
+    "screen.vellum.settings.preset_name": "Preset name",
+    "screen.vellum.settings.built_in_preset": "Vellum (Built-in)",
+    "screen.vellum.settings.save_current_preset": "Save Current",
+    "screen.vellum.settings.name_pasted_preset": "Name the pasted preset",
+    "screen.vellum.settings.save_pasted_preset": "Save Preset",
+    "screen.vellum.settings.copy_current_preset": "Copy Current",
+    "screen.vellum.settings.load_preset": "Load",
+    "screen.vellum.settings.preset_load_title": "Load preset “%s”?",
+    "screen.vellum.settings.preset_load_confirm": "Replaces settings and favorites. Cancel to use Save Current first.",
+    "screen.vellum.settings.delete_preset": "Delete",
+    "screen.vellum.settings.preset_delete_confirm": "Delete the saved preset “%s”?",
+    "screen.vellum.settings.preset_saved": "Preset saved.",
+    "screen.vellum.settings.preset_deleted": "Preset deleted.",
+    "screen.vellum.settings.preset_name_required": "Enter a preset name first.",
+    "screen.vellum.settings.preset_name_used": "That preset name is already in use.",
+    "screen.vellum.settings.presets_read_failed": "Could not open saved presets.",
+    "screen.vellum.settings.presets_write_failed": "Could not update saved presets.",
+    "screen.vellum.settings.paste_preset": "Paste Preset",
+    "screen.vellum.settings.preset_copied": "Preset copied to clipboard.",
+    "screen.vellum.settings.preset_invalid": "Invalid or incompatible preset code.",
+    "screen.vellum.settings.preset_applied": "Preset applied.",
+    "screen.vellum.settings.favorites": "Favorites",
+    "screen.vellum.settings.favorite": "Favorite %s",
+    "screen.vellum.settings.unfavorite": "Remove %s from favorites",
+    "screen.vellum.settings.favorite_hint": "Favorite",
+    "screen.vellum.settings.unfavorite_hint": "Remove from favorites",
+    "screen.vellum.settings.no_results": "No matching settings",
+    "screen.vellum.settings.slider_value": "%s: %s",
+    "screen.vellum.settings.clock_time": "Clock time",
+    "screen.vellum.settings.time_ago": "Time ago",
+    "screen.vellum.settings.reset": "Reset",
+    "screen.vellum.settings.save_failed": "Could not save settings. Try again.",
+    "command.vellum_dungeon_extras.test.blaze.enabled": "Blaze overlap test enabled for all Blazes until you toggle it off or disconnect.",
+    "command.vellum_dungeon_extras.test.blaze.disabled": "Blaze overlap test disabled. Your dungeon highlight setting still applies.",
+    "screen.vellum_dungeon_extras.release.blaze_test": "Blaze Overlap Highlight now fills only the shared area where Blazes overlap, counting their floating rods. Use /vel test blaze to try it with Blazes anywhere. Turning the test off restores the normal dungeon behavior.",
+    "screen.vellum_dungeon_extras.release.rng_meter": "Dungeon RNG Meter Notice shows a title when the dungeon RNG Meter awards an item.",
+    "screen.vellum.settings.dungeon_extras": "Dungeon Extras",
+    "screen.vellum_dungeon_extras.settings.blaze_overlap": "Blaze Overlap Highlight",
+    "screen.vellum_dungeon_extras.settings.blaze_overlap.tooltip": "Fill only the shared area where Blazes overlap in dungeons, including their floating rods. Use /vel test blaze to try it anywhere.",
+    "screen.vellum_dungeon_extras.settings.blaze_overlap_color": "Blaze Overlap Color",
+    "screen.vellum_dungeon_extras.settings.blaze_overlap_color.tooltip": "Enter eight hex digits in AARRGGBB order. Scroll over a pair to adjust that channel.",
+    "screen.vellum_dungeon_extras.settings.rng_meter": "Dungeon RNG Meter Notice",
+    "screen.vellum_dungeon_extras.settings.rng_meter.tooltip": "Show a title when the dungeon RNG Meter awards an item."
+  },
+  "triggers": [
+    [
+      "i4",
+      "At I4"
+    ],
+    [
+      "ss",
+      "At SS"
+    ],
+    [
+      "high_ee2",
+      "At HEE2"
+    ],
+    [
+      "ee2",
+      "At EE2"
+    ],
+    [
+      "ee2_safe",
+      "At EE2 safe spot"
+    ],
+    [
+      "ee3",
+      "At EE3"
+    ],
+    [
+      "ee3_safe",
+      "At EE3 safe spot"
+    ],
+    [
+      "arrows",
+      "At arrows align"
+    ],
+    [
+      "entering_core",
+      "Entering core"
+    ],
+    [
+      "outside_core",
+      "Outside core"
+    ],
+    [
+      "core",
+      "In core"
+    ],
+    [
+      "p4",
+      "At P4"
+    ],
+    [
+      "mid",
+      "At mid"
+    ],
+    [
+      "p5_mid",
+      "At P5 mid"
+    ]
+  ],
+  "highlights": [
+    "screen.vellum.release.color_input",
+    "screen.vellum.release.burrow_local",
+    "screen.vellum.release.party_mp",
+    "screen.vellum.release.party_sleep",
+    "screen.vellum.release.party_rejoin",
+    "screen.vellum.release.party_roster",
+    "screen.vellum.release.rei_special_pets",
+    "screen.vellum.release.active_pet",
+    "screen.vellum.release.enchantment_sources",
+    "screen.vellum.release.party_dropdowns",
+    "screen.vellum.release.slayer_early_drops",
+    "screen.vellum.release.positional_message_toggles",
+    "screen.vellum.release.positional_boss_detection",
+    "screen.vellum.release.positional_all_spots",
+    "screen.vellum.release.positional_preview",
+    "screen.vellum_dungeon_extras.release.rng_meter",
+    "screen.vellum_dungeon_extras.release.blaze_test"
+  ],
+  "blazeColor": "FF00F5FF",
+  "keybinds": {
+    "slot_edit": "L",
+    "slot_swap": "Left Shift",
+    "enchant_reveal": "Left Shift",
+    "crafting_guide": "Left Shift",
+    "chat_copy": "Right Mouse Button",
+    "chat_timestamp": "Left Control"
+  }
+}
+</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#source").textContent);
+const s = "screen.vellum.settings.";
+const h = "screen.vellum.held_item.";
+const c = "screen.vellum.chat.";
+const p = s + "party_commands.";
+const d = s + "dungeons.";
+const x = "screen.vellum_dungeon_extras.settings.";
+function tr(key) { return data.labels[key] ?? key; }
+const row = (key, type = "toggle", value = false, extra = {}) => ({key, type, value, ...extra});
+const toggle = (key, value = false, depends) => row(key,"toggle",value,{depends});
+const slider = (key, value, min, max, unit="", depends) => row(key,"range",value,{min,max,unit,depends});
+const list = (prefix, ids) => ids.map(id=>prefix+id);
+const releases = new Set(list(p,["general","profile","mining_fiesta","party_slayer"]).concat([
+  s+"party_commands",s+"active_pet_highlight",s+"active_pet_highlight.pet_highlight_color",
+  c+"chat_archive",d+"positional_messages",...data.triggers.map(([id])=>d+id),x+"blaze_overlap",x+"blaze_overlap_color",x+"rng_meter"
+]));
+const sections = [];
+function group(key, children = [], {master = true, enabled = false, held = false} = {}) {
+  const title = master ? toggle(key,enabled) : null;
+  if (title) title.heading = true;
+  for (const item of children) {
+    if (master && item.depends === undefined) item.depends = key;
+  }
+  sections.push({key, held, rows:title ? [title,...children] : children, master});
+}
+group(s+"player_sizing",list(s+"scale.",["self","players","npcs"]).map(k=>slider(k,100,0,200,"%")));
+group(h+"rotation",list(h,["roll","yaw","pitch"]).map(k=>slider(k,0,-180,180,"°")),{held:true});
+group(h+"size_and_position",[slider(h+"scale",100,0,200,"%"),...list(h,["x","y","z"]).map(k=>slider(k,0,-50,50))],{held:true});
+group(h+"swing",[slider(h+"swing_speed",100,0,200,"%"),toggle(h+"ignore_haste")],{held:true});
+group("screen.vellum.chat",[
+  toggle(c+"ctrl_click_copy"),toggle(c+"copy_single_line",false,[c+"ctrl_click_copy","screen.vellum.chat"]),
+  row(c+"clock_time","toggle",false,{on:tr(s+"clock_time"),off:tr(s+"time_ago")}),
+  toggle(c+"search"),toggle(c+"compact_duplicates"),
+  slider(c+"duplicate_distance",10,1,100,"",[c+"compact_duplicates","screen.vellum.chat"]),
+  toggle(c+"tabs"),toggle(c+"chat_archive",true,[])
+]);
+group(s+"party_commands",[
+  row(p+"general","choices",true,{choices:list(p,["party_help","party_version","party_sleep","party_rejoin"])}),
+  row(p+"profile","choices",true,{choices:list(p,["party_level","party_magical_power"])}),
+  row(p+"mining_fiesta","choices",true,{choices:list(p,["party_glossy","party_minerals"])}),
+  toggle(p+"party_slayer",true)
+],{enabled:true});
+group(s+"active_pet_highlight",[row(s+"active_pet_highlight.pet_highlight_color","color","FF65E0A6")],{enabled:true});
+group(s+"slot_locking");
+group(s+"slot_binding");
+group(s+"missing_enchants",[
+  row(s+"enchants_require_shift","toggle",false,{depends:()=>values.get(s+"missing_enchants")||values.get(s+"enchantment_upgrades")})
+]);
+group(s+"enchantment_upgrades");
+group(s+"dungeons",[
+  ...list(d,["glowing_dragons","dragon_aim_waypoints","arrow_stack_waypoints","positional_messages"]).map(k=>toggle(k)),
+  ...data.triggers.map(([id,message])=>row(d+id,"message",message,{depends:[s+"dungeons",d+"positional_messages"]}))
+]);
+group(s+"dungeon_extras",[
+  toggle(x+"blaze_overlap",true),row(x+"blaze_overlap_color","color",data.blazeColor,{depends:[]}),toggle(x+"rng_meter",true)
+],{master:false});
+group(s+"always_night");
+
+const values = new Map(sections.flatMap(section=>section.rows.map(item=>[item.key,item.value])));
+const favorites = new Set();
+const choiceValues = new Map();
+const messageEnabled = new Map();
+const saved = new Map();
+const by = id=>document.getElementById(id);
+const app = by("app"), content = by("content"), search = by("search"), navigation = by("navigation");
+const sidebar = navigation.parentElement;
+const categoryLinks = new Map();
+let page = "settings", news = false, active = sections[0].key;
+let settingsScroll = 0;
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if(cls) node.className = cls;
+  if(text !== undefined) node.textContent = text;
+  return node;
+}
+function button(text, action, cls) {
+  const node = el("button",cls,text);
+  node.type = "button";
+  if(action) node.addEventListener("click",action);
+  return node;
+}
+function status(message) { by("status").textContent = message; }
+function update() {
+  const scroll = content.scrollTop;
+  renderSettings();
+  content.scrollTop = scroll;
+}
+function enabled(item) {
+  if(typeof item.depends === "function") return item.depends();
+  return [item.depends].flat().filter(Boolean).every(key=>values.get(key));
+}
+function widget(item) {
+  const {key,type} = item;
+  const value = values.get(key);
+  const inactive = !enabled(item);
+  if(type === "toggle") {
+    const node = button(value ? item.on ?? "ON" : item.off ?? "OFF",()=>{
+      values.set(key,!value);
+      update();
+    },"control");
+    node.disabled = inactive;
+    node.setAttribute("aria-pressed",String(Boolean(value)));
+    return node;
+  }
+  if(type === "range") {
+    const node = el("div","range control");
+    const range = el("input");
+    Object.assign(range,{type:"range",min:item.min,max:item.max,value,disabled:inactive});
+    range.setAttribute("aria-label",tr(key));
+    const output = el("output",null,value+item.unit);
+    range.addEventListener("input",()=>{
+      values.set(key,Number(range.value));
+      output.value = range.value+item.unit;
+    });
+    node.append(range,output);
+    const container = el("div","control compound");
+    const reset = button(tr(s+"reset"),()=>{ values.set(key,item.value); update(); });
+    reset.title = tr(s+"reset");
+    reset.disabled = inactive;
+    container.append(node,reset);
+    return container;
+  }
+  if(type === "choices") {
+    const node = el("details","control");
+    const summary = el("summary");
+    const count = ()=>item.choices.filter(choice=>choiceValues.get(choice) ?? true).length;
+    const label = ()=>summary.textContent = tr(p+"group").replace("%s",count()).replace("%s",item.choices.length);
+    label();
+    node.append(summary);
+    if(inactive) { summary.addEventListener("click",event=>event.preventDefault()); return node; }
+    const choices = el("fieldset");
+    choices.setAttribute("aria-label",tr(key));
+    for(const choice of item.choices) {
+      const line = el("label");
+      const check = el("input");
+      check.type = "checkbox";
+      check.checked = choiceValues.get(choice) ?? true;
+      check.addEventListener("change",()=>{choiceValues.set(choice,check.checked); label();});
+      line.append(check,tr(choice));
+      choices.append(line);
+    }
+    node.append(choices);
+    return node;
+  }
+  const node = el("div","control compound");
+  const entry = el("input");
+  Object.assign(entry,{type:"text",value,disabled:inactive,maxLength:type==="color" ? 8 : 100});
+  entry.setAttribute("aria-label",tr(key));
+  if(type === "color") {
+    const swatch = el("span","swatch");
+    const color = text=>"#"+text.slice(2)+text.slice(0,2);
+    swatch.style.background = color(value);
+    node.append(swatch);
+    entry.addEventListener("input",()=>{
+      if(/^[0-9a-f]{8}$/i.test(entry.value)) {
+        values.set(key,entry.value.toUpperCase());
+        swatch.style.background = color(entry.value);
+      }
+    });
+  } else {
+    const on = messageEnabled.get(key) ?? true;
+    const toggle = button(on ? "ON" : "OFF",()=>{ messageEnabled.set(key,!on); update(); });
+    toggle.disabled = inactive;
+    node.append(toggle);
+    entry.addEventListener("input",()=>values.set(key,entry.value));
+  }
+  node.append(entry);
+  return node;
+}
+function setting(item) {
+  const {key} = item;
+  const node = el("div","row");
+  const label = el("span",item.heading ? "row-label heading" : "row-label",tr(key));
+  const help = data.labels[key+".tooltip"];
+  if(help) label.title = help;
+  const actions = el("div","actions");
+  const selected = favorites.has(key);
+  const star = button(selected ? "★" : "☆",()=>{
+    if(selected) favorites.delete(key);
+    else favorites.add(key);
+    update();
+  },"star");
+  star.title = tr(s+(selected ? "unfavorite_hint" : "favorite_hint"));
+  star.setAttribute("aria-label",star.title+" "+tr(key));
+  star.setAttribute("aria-pressed",String(selected));
+  actions.append(widget(item),star);
+  node.append(label,actions);
+  return node;
+}
+function matches(key,term) { return tr(key).toLowerCase().includes(term); }
+function jump(key) {
+  news = false;
+  search.value = "";
+  active = key;
+  renderSettings();
+  by(key)?.scrollIntoView({block:"start"});
+  syncSidebar();
+}
+function syncSidebar() {
+  if(page!=="settings"||news||search.value.trim()) return;
+  const viewportTop = content.getBoundingClientRect().top + content.clientTop + (parseFloat(getComputedStyle(content).scrollPaddingTop) || 0);
+  let current = content.firstElementChild?.id || sections[0].key;
+  for(const section of sections) {
+    if(by(section.key).getBoundingClientRect().top > viewportTop + 1) break;
+    current = section.key;
+  }
+  const link = categoryLinks.get(current);
+  if(!link || (current===active&&link.classList.contains("current"))) return;
+  categoryLinks.get(active)?.classList.remove("current");
+  categoryLinks.get(active)?.removeAttribute("aria-current");
+  active = current;
+  link.classList.add("current");
+  link.setAttribute("aria-current","location");
+  const bounds = link.getBoundingClientRect();
+  const viewport = sidebar.getBoundingClientRect();
+  if(bounds.top < viewport.top) sidebar.scrollTop -= viewport.top - bounds.top;
+  else if(bounds.bottom > viewport.bottom) sidebar.scrollTop += bounds.bottom - viewport.bottom;
+}
+function renderSettings() {
+  navigation.replaceChildren();
+  categoryLinks.clear();
+  const term = search.value.trim().toLowerCase();
+  const nav = (key,title,action,cl="")=>{
+    const selected = active===key&&!term&&!news;
+    const item = button(title,action,"nav-button "+cl+(selected ? " current" : ""));
+    if(selected) item.setAttribute("aria-current","location");
+    categoryLinks.set(key,item);
+    navigation.append(item);
+    return item;
+  };
+  nav("news",tr(s+(news?"all_settings":"new_features")),()=>{
+    news = !news;
+    search.value = "";
+    renderSettings();
+    content.scrollTop = 0;
+  });
+  nav("favorites",tr(s+"favorites"),()=>jump("favorites")).disabled = !favorites.size;
+  for(const section of sections) {
+    if(section.key===h+"rotation") navigation.append(el("span","nav-heading",tr(s+"held_item")));
+    nav(section.key,tr(section.key),()=>jump(section.key),section.held ? "indent" : "");
+  }
+  content.replaceChildren();
+  const shown = item=>(!news||releases.has(item.key));
+  const starred = sections.flatMap(section=>section.rows).filter(item=>favorites.has(item.key)&&shown(item)&&matches(item.key,term));
+  if(starred.length) {
+    const block = el("section");
+    block.id = "favorites";
+    block.append(el("h2",null,tr(s+"favorites")),...starred.map(setting));
+    content.append(block);
+  }
+  for(const section of sections) {
+    const whole = matches(section.key,term)||(section.held&&matches(s+"held_item",term));
+    const items = section.rows.filter(item=>shown(item)&&(whole||matches(item.key,term)||item.choices?.some(key=>matches(key,term))));
+    if(!items.length) continue;
+    const block = el("section");
+    block.id = section.key;
+    if(!items[0].heading) block.append(el("h2",null,tr(section.key)));
+    block.append(...items.map(setting));
+    content.append(block);
+  }
+  if(news) {
+    const highlights = data.highlights.filter(key=>matches(key,term)||matches("screen.vellum.release.highlights",term));
+    if(highlights.length) {
+      const block = el("section");
+      block.append(el("h2",null,tr("screen.vellum.release.highlights")));
+      for(const key of highlights) block.append(el("p",null,tr(key)));
+      content.append(block);
+    }
+  }
+  if(!content.childElementCount) content.append(el("p",null,tr(s+"no_results")));
+  if (!news&&!term) {
+    const last = content.lastElementChild;
+    if(last) last.style.marginBottom = Math.max(12,content.clientHeight-last.offsetHeight-2)+"px";
+  }
+}
+function openPage(next) {
+  if(page==="settings") settingsScroll = content.scrollTop;
+  page = next;
+  app.classList.toggle("other",page!=="settings");
+  by("keybinds").hidden = page!=="settings";
+  const title = page==="settings" ? "Vellum" : tr(page==="presets" ? s+"presets" : "screen.vellum.keybinds");
+  by("title").textContent=title;
+  by("top").hidden=page==="keybinds";
+  by("top").textContent=tr(s+(page==="presets"?"copy_current_preset":"presets"));
+  if(page==="settings") {
+    renderSettings();
+    content.scrollTop=settingsScroll;
+  } else if(page==="presets") renderPresets();
+  else renderKeys();
+}
+const makeStatus = ()=>{ const node=el("p"); node.id="status"; node.setAttribute("role","status"); return node; };
+function renderPresets() {
+  const form = el("div","preset-form");
+  const name = el("input");
+  Object.assign(name,{type:"text",maxLength:40,placeholder:tr(s+"preset_name")});
+  name.setAttribute("aria-label",tr(s+"preset_name"));
+  form.append(name,button(tr(s+"save_current_preset"),()=>{
+    const key=name.value.trim();
+    if(!key) return status(tr(s+"preset_name_required"));
+    if(saved.has(key)) return status(tr(s+"preset_name_used"));
+    saved.set(key,new Map(values));
+    renderPresets();
+    status(tr(s+"preset_saved"));
+  }),button(tr(s+"paste_preset"),()=>status("Preset import is unavailable in this preview.")));
+  const block = el("section");
+  const defaults=new Map(sections.flatMap(section=>section.rows.map(item=>[item.key,item.value])));
+  for(const [label, snapshot] of [[tr(s+"built_in_preset"),defaults],...saved]) {
+    const item=el("div","row");
+    const actions=el("div","compound");
+    actions.append(button(tr(s+"load_preset"),()=>{
+      for(const [key,value] of snapshot) values.set(key,value);
+      status(tr(s+"preset_applied"));
+    }),button(tr(s+"copy_saved_preset"),()=>status("Preset export is unavailable in this preview.")));
+    if(saved.has(label)) actions.append(button(tr(s+"delete_preset"),()=>{saved.delete(label);renderPresets();}));
+    item.append(el("span",null,label),actions);
+    block.append(item);
+  }
+  content.replaceChildren(form,block,makeStatus());
+}
+function renderKeys() {
+  const block=el("section");
+  block.append(el("h2",null,"Vellum"));
+  for(const [id,binding] of Object.entries(data.keybinds)) {
+    const line=el("div","row");
+    const actions=el("div","compound");
+    const key=button(binding);
+    key.disabled=true;
+    const reset=button(tr(s+"reset")); reset.disabled=true;
+    actions.append(key,reset);
+    line.append(el("span",null,tr("key.vellum."+id)),actions);
+    block.append(line);
+  }
+  content.replaceChildren(block);
+}
+by("top").addEventListener("click",()=>page==="presets"?status("Preset export is unavailable in this preview."):openPage("presets"));
+by("keybinds").addEventListener("click",()=>openPage("keybinds"));
+by("done").addEventListener("click",()=>page==="settings"?jump(sections[0].key):openPage("settings"));
+search.addEventListener("input",()=>{renderSettings();content.scrollTop=0;});
+content.addEventListener("scroll",syncSidebar,{passive:true});
+renderSettings();
+</script>
+</html>

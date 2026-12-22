@@ -55,6 +55,9 @@ try {
     if ($Task -eq 'harness' -or $replaceJar) {
         $gradleArguments = @('check', 'jar', '--console=plain')
     }
+    if ($replaceJar) {
+        $gradleArguments += "-Pmod_version=$($properties.mod_version)"
+    }
     & "$PSScriptRoot/gradlew.bat" @gradleArguments
     $gradleExitCode = $LASTEXITCODE
     if ($gradleExitCode -ne 0 -or -not $replaceJar) {

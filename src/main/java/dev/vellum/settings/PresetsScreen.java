@@ -1,5 +1,6 @@
 package dev.vellum.settings;
 
+import dev.vellum.settings.SettingsGlass.GlassButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractScrollArea;
@@ -11,6 +12,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -29,12 +31,17 @@ import java.util.Properties;
 final class PresetsScreen extends Screen {
     private static final String KEY = "screen.vellum.settings.";
     private static final int INSET = 12;
-    private static final int LIST_TOP = 84;
+    private static final int NAME_TOP = 41;
+    private static final int NAME_HEIGHT = 20;
+    private static final int NAME_INSET = 6;
+    private static final int LIST_TOP = 89;
     private static final int PROMPT_HEIGHT = 92;
     private final SettingsScreen parent;
     private final SettingsPreset preset;
     private final SavedPresets saved;
+    private ScreenRectangle frame = ScreenRectangle.empty();
     private int panelWidth;
+    private EditBox presetName;
     private AbstractScrollArea pane;
     private double listScroll;
     private String draftName = "";
@@ -59,6 +66,7 @@ final class PresetsScreen extends Screen {
 
     @Override
     protected void init() {
+        frame = SettingsGlass.menuFrame(width, height);
         loadPopup = null;
         if (pane != null) {
             listScroll = pane.scrollAmount();
@@ -68,11 +76,16 @@ final class PresetsScreen extends Screen {
             initNamePrompt();
             return;
         }
-        panelWidth = Math.max(1, Math.min(720, width - 2 * INSET - 12));
+        panelWidth = Math.max(1, frame.width() - 2 * INSET - 12);
         int half = (panelWidth - 4) / 2;
-        var name = nameField(INSET, 36, panelWidth);
-        name.setValue(draftName);
-        name.setResponder(value -> draftName = value);
+        int nameTextInset = (NAME_HEIGHT - font.lineHeight) / 2;
+        presetName = nameField(frame.left() + INSET + NAME_INSET, frame.top() + NAME_TOP + nameTextInset,
+                Math.max(1, panelWidth - 2 * NAME_INSET));
+        presetName.setBordered(false);
+        presetName.setHeight(NAME_HEIGHT - nameTextInset);
+        presetName.setTextColor(SettingsGlass.TEXT);
+        presetName.setValue(draftName);
+        presetName.setResponder(value -> draftName = value);
 
         Properties entries = new Properties();
         boolean available = true;
@@ -82,12 +95,12 @@ final class PresetsScreen extends Screen {
             available = false;
             status = label("presets_read_failed");
         }
-        button("save_current_preset", INSET, 60, half, () -> save(draftName, preset.copyCode())).active = available;
-        button("paste_preset", INSET + half + 4, 60, half, this::promptForPastedName).active = available;
-        button("copy_current_preset", width - INSET - 94, 8, 94, () -> copy(preset.copyCode()));
+        button("save_current_preset", frame.left() + INSET, frame.top() + 65, half, () -> save(draftName, preset.copyCode())).active = available;
+        button("paste_preset", frame.left() + INSET + half + 4, frame.top() + 65, half, this::promptForPastedName).active = available;
+        button("copy_current_preset", frame.right() - INSET - 94, frame.top() + 8, 94, () -> copy(preset.copyCode()));
         addPresetRows(entries, saved.names(entries), listScroll);
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(width - INSET - 64, height - 26, 64, 20).build());
+        addRenderableWidget(new GlassButton(frame.right() - INSET - 64, frame.bottom() - 26, 64, 20,
+                CommonComponents.GUI_DONE, button -> onClose()));
     }
 
     private void initNamePrompt() {
@@ -100,8 +113,8 @@ final class PresetsScreen extends Screen {
         name.setValue(pastedName);
         name.setResponder(value -> pastedName = value);
         button("save_pasted_preset", left, top + 49, half, () -> save(pastedName, pastedCode));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
-                .bounds(left + half + 4, top + 49, fieldWidth - half - 4, 20).build());
+        addRenderableWidget(new GlassButton(left + half + 4, top + 49, fieldWidth - half - 4, 20,
+                CommonComponents.GUI_CANCEL, button -> onClose()));
         setInitialFocus(name);
     }
 
@@ -113,7 +126,16 @@ final class PresetsScreen extends Screen {
 
     private EditBox nameField(int x, int y, int width) {
         Component nameLabel = label("preset_name");
-        var name = addRenderableWidget(new EditBox(font, x, y, width, 20, nameLabel));
+        var name = addRenderableWidget(new EditBox(font, x, y, width, NAME_HEIGHT, nameLabel) {
+            @Override
+            public boolean isMouseOver(double mouseX, double mouseY) {
+                if (pastedCode != null) return super.isMouseOver(mouseX, mouseY);
+                int left = frame.left() + INSET;
+                int top = frame.top() + NAME_TOP;
+                return isActive() && mouseX >= left && mouseX < left + panelWidth
+                        && mouseY >= top && mouseY < top + NAME_HEIGHT;
+            }
+        });
         name.setMaxLength(40);
         name.setHint(nameLabel);
         return name;
@@ -126,11 +148,11 @@ final class PresetsScreen extends Screen {
             rows.addChild(presetRow(Component.literal(presetName), entries.getProperty(presetName),
                     () -> confirmDelete(presetName)));
         }
-        var scrollable = new ScrollableLayout(minecraft, rows, Math.max(1, height - LIST_TOP - 34),
+        var scrollable = new ScrollableLayout(minecraft, rows, Math.max(1, frame.height() - LIST_TOP - 34),
                 ScrollableLayout.ReserveStrategy.RIGHT);
         scrollable.arrangeElements();
-        scrollable.setX(INSET);
-        scrollable.setY(LIST_TOP);
+        scrollable.setX(frame.left() + INSET);
+        scrollable.setY(frame.top() + LIST_TOP);
         scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
         pane.setScrollAmount(previousScroll);
     }
@@ -138,8 +160,8 @@ final class PresetsScreen extends Screen {
     private FrameLayout presetRow(Component name, String code, Runnable delete) {
         int actionWidth = Math.min(60, panelWidth / 5);
         var actions = LinearLayout.horizontal().spacing(4);
-        actions.addChild(Button.builder(label("load_preset"), button -> confirmLoad(button, name, code))
-                .size(actionWidth, 20).build());
+        actions.addChild(new GlassButton(actionWidth, 20, label("load_preset"),
+                button -> confirmLoad(button, name, code)));
         actions.addChild(action("copy_saved_preset", actionWidth, () -> copy(code)));
         if (delete != null) {
             actions.addChild(action("delete_preset", actionWidth, delete));
@@ -211,14 +233,14 @@ final class PresetsScreen extends Screen {
         y = Math.clamp(y, PADDING, Math.max(PADDING, height - popupHeight - PADDING));
         int buttonY = y + layout.buttonsY();
         int buttonWidth = (contentWidth - 4) / 2;
-        var load = Button.builder(label("load_preset"), button -> {
+        var load = new GlassButton(x + PADDING, buttonY, buttonWidth, BUTTON_HEIGHT, label("load_preset"), button -> {
             loadPopup = null;
             apply.run();
             parent.presetApplied();
             onClose();
-        }).bounds(x + PADDING, buttonY, buttonWidth, BUTTON_HEIGHT).build();
-        var cancel = Button.builder(CommonComponents.GUI_CANCEL, button -> loadPopup = null)
-                .bounds(x + popupWidth - PADDING - buttonWidth, buttonY, buttonWidth, BUTTON_HEIGHT).build();
+        });
+        var cancel = new GlassButton(x + popupWidth - PADDING - buttonWidth, buttonY, buttonWidth, BUTTON_HEIGHT,
+                CommonComponents.GUI_CANCEL, button -> loadPopup = null);
         loadPopup = new LoadPopup(x, y, popupWidth, layout,
                 Component.translatable(KEY + "preset_load_title", name), message, load, cancel);
     }
@@ -299,11 +321,11 @@ final class PresetsScreen extends Screen {
     }
 
     private Button button(String key, int x, int y, int width, Runnable action) {
-        return addRenderableWidget(Button.builder(label(key), button -> action.run()).bounds(x, y, width, 20).build());
+        return addRenderableWidget(new GlassButton(x, y, width, 20, label(key), button -> action.run()));
     }
 
     private Button action(String key, int width, Runnable action) {
-        return Button.builder(label(key), button -> action.run()).size(width, 20).build();
+        return new GlassButton(width, 20, label(key), button -> action.run());
     }
 
     private static Component label(String key) {
@@ -324,15 +346,19 @@ final class PresetsScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        SliderSettingsScreen.drawSettingsBackground(graphics, width, height, 0);
+        SettingsGlass.drawScene(minecraft, graphics, width, height);
         if (pastedCode != null) {
             int left = (width - panelWidth) / 2;
             int top = (height - PROMPT_HEIGHT) / 2;
-            graphics.fill(left, top, left + panelWidth, top + PROMPT_HEIGHT, 0xFF2A2422);
-            graphics.fill(left, top, left + 2, top + PROMPT_HEIGHT, 0xFF634539);
-        } else if (pane != null && height - 34 > LIST_TOP) {
-            graphics.fill(INSET, LIST_TOP, INSET + panelWidth, height - 34, 0x752A2422);
-            graphics.fill(INSET, LIST_TOP, INSET + 2, height - 34, 0xFF634539);
+            SettingsGlass.popup(graphics, left, top, left + panelWidth, top + PROMPT_HEIGHT);
+        } else {
+            SettingsGlass.drawFrame(graphics, frame, 0);
+            int left = frame.left() + INSET;
+            int nameY = frame.top() + NAME_TOP;
+            SettingsGlass.input(graphics, left, nameY, left + panelWidth, nameY + NAME_HEIGHT, presetName.isFocused());
+            if (pane != null) {
+                SettingsGlass.card(graphics, left, frame.top() + LIST_TOP, left + panelWidth, frame.bottom() - 34);
+            }
         }
     }
 
@@ -348,16 +374,15 @@ final class PresetsScreen extends Screen {
                     width / 2, top + 76, SliderSettingsScreen.TEXT);
             return;
         }
-        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, SliderSettingsScreen.TEXT);
-        graphics.text(font, font.plainSubstrByWidth(status.getString(), Math.max(0, width - 3 * INSET - 64)),
-                INSET, height - 19, SliderSettingsScreen.TEXT);
+        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), frame.left() + INSET, frame.top() + 15, SliderSettingsScreen.TEXT);
+        graphics.text(font, font.plainSubstrByWidth(status.getString(), Math.max(0, frame.width() - 3 * INSET - 64)),
+                frame.left() + INSET, frame.bottom() - 19, SliderSettingsScreen.TEXT);
         if (popup != null) {
             graphics.nextStratum();
             int x = popup.x();
             int y = popup.y();
             var layout = popup.layout();
-            graphics.fill(x, y, x + popup.width(), y + layout.height(), 0xFF634539);
-            graphics.fill(x + 1, y + 1, x + popup.width() - 1, y + layout.height() - 1, 0xFF2A2422);
+            SettingsGlass.popup(graphics, x, y, x + popup.width(), y + layout.height());
             int textX = x + PADDING;
             graphics.text(font, font.plainSubstrByWidth(popup.title().getString(), popup.width() - 2 * PADDING),
                     textX, y + layout.titleY(), SliderSettingsScreen.TEXT);

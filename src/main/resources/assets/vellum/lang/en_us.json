@@ -18,6 +18,9 @@
   "screen.vellum.release.positional_boss_detection": "F7 and M7 positional callouts use Hypixel boss messages to recognize the run, so they work with the sidebar hidden or changed.",
   "screen.vellum.release.positional_message_toggles": "Turn individual F7 and M7 positional callouts on or off in Dungeons without losing their saved text.",
   "screen.vellum.release.slayer_early_drops": "If the boss spawn message is missing, Vellum can count Crazy Rare and Insane drops announced up to 15 seconds before the confirmed Slayer quest completion.",
+  "screen.vellum.release.settings_glass": "Open Settings with /vellum. Settings, Key Binds, and Presets share a centered window with warm frosted panels.",
+  "screen.vellum.release.settings_groups": "Select a sidebar group to jump to its settings. As you scroll, the sidebar follows the section in the middle of the settings pane. Search shows only matching groups.",
+  "screen.vellum.release.settings_favorites": "New Features and Favorites have their own sidebar buttons. Adding or removing a favorite from the settings list keeps your place.",
   "screen.vellum.release.slayer_drop_commands": "Use !judge or !Judgement Core in party chat for your Judgement Core count.",
   "screen.vellum.release.slayer_drop_rates": "Party commands like !jc and !hw show how often the item dropped from tracked Slayer bosses. A stack counts as one boss with a drop.",
   "screen.vellum.release.slayer_rate_history": "Slayer drop rates use saved recap kills when available. !since uses recap kills until the first recorded drop.",
@@ -59,6 +62,7 @@
   "key.vellum.chat_copy": "Copy Chat Message",
   "key.vellum.chat_timestamp": "Show Chat Timestamp (Hold)",
   "screen.vellum.keybinds": "Vellum Key Binds",
+  "screen.vellum.keybinds.reset": "Reset Vellum Keys",
   "screen.vellum.settings.slot_locking": "Slot Locking",
   "screen.vellum.settings.slot_binding": "Slot Binding",
   "screen.vellum.settings.missing_enchants": "Missing Enchants",
@@ -222,6 +226,10 @@
   "screen.vellum.chat.duplicate_distance.tooltip": "How many recent messages to check for duplicates.",
   "screen.vellum.chat.tabs.tooltip": "Show channel tabs on Hypixel SkyBlock and mark where unread messages begin.",
   "screen.vellum.settings.held_item": "Held Item",
+  "screen.vellum.settings.appearance": "Appearance",
+  "screen.vellum.settings.communication": "Chat & Party",
+  "screen.vellum.settings.inventory": "Inventory",
+  "screen.vellum.settings.skyblock": "SkyBlock",
   "screen.vellum.settings.search": "Search settings",
   "screen.vellum.settings.copy_saved_preset": "Copy",
   "screen.vellum.settings.presets": "Presets",
@@ -256,5 +264,5 @@
   "screen.vellum.settings.clock_time": "Clock time",
   "screen.vellum.settings.time_ago": "Time ago",
   "screen.vellum.settings.reset": "Reset",
-  "screen.vellum.settings.save_failed": "Could not save settings. Try again."
+  "screen.vellum.settings.save_failed": "Save failed. Try again."
 }

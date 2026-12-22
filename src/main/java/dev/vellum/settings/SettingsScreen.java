@@ -7,8 +7,10 @@ import dev.vellum.dungeons.PositionalMessages.Trigger;
 import dev.vellum.helditem.HeldItemOption;
 import dev.vellum.modelscale.ModelScales;
 import dev.vellum.modelscale.ModelScales.Target;
+import dev.vellum.settings.SettingsGlass.GlassButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractContainerWidget;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -22,6 +24,7 @@ import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -31,6 +34,7 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -46,39 +50,63 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private static final String CHAT = "screen.vellum.chat";
     private static final String PARTY = SETTINGS + "party_commands.";
     private static final int INSET = 12;
-    private static final int CONTENT_TOP = 36;
+    private static final int HEADER_HEIGHT = 36;
+    private static final int CONTENT_TOP_INSET = 5;
+    private static final int SECTION_BODY_GAP = 4;
+    private static final int FAVORITES_BOTTOM_GAP = 8;
     private static final int STAR_WIDTH = 20;
+    private static final int SEARCH_TOP_INSET = 6;
+    private static final int SEARCH_HEIGHT = 24;
+    private static final int SEARCH_TEXT_INSET = 6;
+    private static final int NAVIGATION_GAP = 3;
+    private static final int NAVIGATION_GROUP_GAP = 5;
+
+    private enum Category {
+        APPEARANCE("appearance"),
+        HELD_ITEM("held_item"),
+        COMMUNICATION("communication"),
+        INVENTORY("inventory"),
+        SKYBLOCK("skyblock");
+
+        private final String labelKey;
+
+        Category(String labelKey) {
+            this.labelKey = SETTINGS + labelKey;
+        }
+
+        private Component label() {
+            return Component.translatable(labelKey);
+        }
+    }
 
     private enum Section {
-        PLAYER(SETTINGS + "player_sizing", ChatCopyOption.PLAYER_SIZING),
-        ROTATION(HELD_ITEM + "rotation", ChatCopyOption.ITEM_ROTATION),
-        TRANSFORM(HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
-        SWING(HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
-        CHAT(SettingsScreen.CHAT, ChatCopyOption.CHAT),
-        PARTY(SETTINGS + "party_commands", ChatCopyOption.PARTY_COMMANDS),
-        PETS(SETTINGS + "active_pet_highlight", ChatCopyOption.ACTIVE_PET_HIGHLIGHT),
-        SLOT_LOCKING(SETTINGS + "slot_locking", ChatCopyOption.SLOT_LOCKING),
-        SLOT_BINDING(SETTINGS + "slot_binding", ChatCopyOption.SLOT_BINDING),
-        MISSING_ENCHANTS(SETTINGS + "missing_enchants", ChatCopyOption.MISSING_ENCHANTS),
-        ENCHANTMENT_UPGRADES(SETTINGS + "enchantment_upgrades", ChatCopyOption.ENCHANTMENT_UPGRADES),
-        DUNGEONS(SETTINGS + "dungeons", ChatCopyOption.DUNGEONS),
-        DUNGEON_EXTRAS(SETTINGS + "dungeon_extras", null),
-        ALWAYS_NIGHT(SETTINGS + "always_night", ChatCopyOption.ALWAYS_NIGHT);
+        PLAYER(Category.APPEARANCE, SETTINGS + "player_sizing", ChatCopyOption.PLAYER_SIZING),
+        ALWAYS_NIGHT(Category.APPEARANCE, SETTINGS + "always_night", ChatCopyOption.ALWAYS_NIGHT),
+        ROTATION(Category.HELD_ITEM, HELD_ITEM + "rotation", ChatCopyOption.ITEM_ROTATION),
+        TRANSFORM(Category.HELD_ITEM, HELD_ITEM + "size_and_position", ChatCopyOption.ITEM_TRANSFORM),
+        SWING(Category.HELD_ITEM, HELD_ITEM + "swing", ChatCopyOption.ITEM_SWING),
+        CHAT(Category.COMMUNICATION, SettingsScreen.CHAT, ChatCopyOption.CHAT),
+        PARTY(Category.COMMUNICATION, SETTINGS + "party_commands", ChatCopyOption.PARTY_COMMANDS),
+        PETS(Category.INVENTORY, SETTINGS + "active_pet_highlight", ChatCopyOption.ACTIVE_PET_HIGHLIGHT),
+        SLOT_LOCKING(Category.INVENTORY, SETTINGS + "slot_locking", ChatCopyOption.SLOT_LOCKING),
+        SLOT_BINDING(Category.INVENTORY, SETTINGS + "slot_binding", ChatCopyOption.SLOT_BINDING),
+        MISSING_ENCHANTS(Category.INVENTORY, SETTINGS + "missing_enchants", ChatCopyOption.MISSING_ENCHANTS),
+        ENCHANTMENT_UPGRADES(Category.INVENTORY, SETTINGS + "enchantment_upgrades", ChatCopyOption.ENCHANTMENT_UPGRADES),
+        DUNGEONS(Category.SKYBLOCK, SETTINGS + "dungeons", ChatCopyOption.DUNGEONS),
+        DUNGEON_EXTRAS(Category.SKYBLOCK, SETTINGS + "dungeon_extras", null);
 
+        private final Category category;
         private final String labelKey;
         private final ChatCopyOption master;
 
-        Section(String labelKey, ChatCopyOption master) {
+        Section(Category category, String labelKey, ChatCopyOption master) {
+            this.category = category;
             this.labelKey = labelKey;
             this.master = master;
         }
 
         private Component label() {
             return Component.translatable(labelKey);
-        }
-
-        private boolean heldItem() {
-            return this == ROTATION || this == TRANSFORM || this == SWING;
         }
     }
 
@@ -88,6 +116,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private final SettingFavorites favorites = VellumClient.settingFavorites();
     private final SettingsPreset preset = new SettingsPreset(scales, heldItems, chatCopy, favorites);
     private final EnumMap<Section, LinearLayout> sections = new EnumMap<>(Section.class);
+    private final EnumMap<Section, SidebarLink> sectionLinks = new EnumMap<>(Section.class);
+    private final EnumMap<Category, SidebarLink> categoryLinks = new EnumMap<>(Category.class);
     private final List<FrameLayout> rows = new ArrayList<>();
     private final List<Runnable> refreshControls = new ArrayList<>();
     private final List<HexColorField> colorFields = new ArrayList<>();
@@ -108,14 +138,21 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private LinearLayout favoriteRows;
     private LinearLayout favoriteGroup;
     private AbstractScrollArea pane;
+    private AbstractContainerWidget sidebarPane;
+    private ScrollableLayout sidebarLayout;
+    private LinearLayout sidebarRows;
+    private Category activeCategory;
+    private Section sidebarSelection;
+    private double sidebarContentScroll;
     private String query = "";
     private Component presetStatus = Component.empty();
+    private ScreenRectangle frame = ScreenRectangle.empty();
     private int sidebarWidth;
+    private int contentTop;
     private int contentLeft;
     private int rowWidth;
     private int controlWidth;
     private int contentHeight;
-    private int heldItemLabelY;
 
     public SettingsScreen(Screen parent) {
         super(parent, Component.translatable("screen.vellum.settings"));
@@ -126,61 +163,113 @@ public final class SettingsScreen extends SliderSettingsScreen {
         closePartyDropdown();
         double previousScroll = pane == null ? 0 : pane.scrollAmount();
         pane = null;
-        sidebarWidth = Math.clamp(width / 4, 114, 164);
-        contentLeft = sidebarWidth + INSET;
-        rowWidth = Math.max(1, Math.min(720, width - contentLeft - INSET - 12));
+        frame = SettingsGlass.menuFrame(width, height);
+        int left = frame.left() + INSET;
+        int right = frame.right() - INSET;
+        sidebarWidth = Math.clamp(frame.width() / 5 + 12, 114, 164);
+        contentLeft = left + sidebarWidth;
+        contentTop = frame.top() + HEADER_HEIGHT + CONTENT_TOP_INSET;
+        rowWidth = Math.max(1, right - contentLeft - 12);
         controlWidth = Math.min(Math.max(1, rowWidth - STAR_WIDTH - 16), Math.clamp(rowWidth * 2 / 5, 82, 210));
-        contentHeight = Math.max(1, height - CONTENT_TOP - 34);
+        contentHeight = Math.max(1, frame.bottom() - contentTop - 34);
         int navigationWidth = sidebarWidth - 2 * INSET;
         Component searchLabel = Component.translatable(SETTINGS + "search");
-        search = addRenderableWidget(new EditBox(font, INSET, CONTENT_TOP, navigationWidth, 20, searchLabel));
-        search.setHint(searchLabel);
+        int searchTop = frame.top() + HEADER_HEIGHT + SEARCH_TOP_INSET;
+        int searchTextTop = searchTop + (SEARCH_HEIGHT - font.lineHeight) / 2;
+        search = addRenderableWidget(new EditBox(font, left + SEARCH_TEXT_INSET, searchTextTop,
+                navigationWidth - 2 * SEARCH_TEXT_INSET, SEARCH_HEIGHT - (searchTextTop - searchTop), searchLabel) {
+            @Override
+            public boolean isMouseOver(double mouseX, double mouseY) {
+                return isActive() && mouseX >= left && mouseX < left + navigationWidth
+                        && mouseY >= searchTop && mouseY < searchTop + SEARCH_HEIGHT;
+            }
+        });
+        search.setBordered(false);
+        search.setTextColor(TEXT);
+        search.setHint(searchLabel.copy().withColor(MUTED));
         search.setValue(query);
         search.setResponder(value -> {
             query = value;
             rebuildOptions();
         });
 
-        int y = CONTENT_TOP + 26;
-        int sectionCount = Section.values().length - (dungeonExtras.isEmpty() ? 1 : 0);
-        int step = Math.clamp((height - y - 30) / (sectionCount + 3), 9, 22);
-        newFeaturesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "new_features"), button -> {
+        initSidebar(left, searchTop + SEARCH_HEIGHT + 8, navigationWidth);
+        rebuildOptions(previousScroll);
+        addRenderableWidget(new GlassButton(right - 80, frame.top() + 8, 80, 20,
+                Component.translatable(SETTINGS + "presets"), button ->
+                        minecraft.gui.setScreen(new PresetsScreen(this, preset, new SavedPresets(
+                                FabricLoader.getInstance().getConfigDir().resolve("vellum-presets.properties"))))));
+        addRenderableWidget(new GlassButton(left, frame.bottom() - 26, 96, 20,
+                Component.translatable("screen.vellum.keybinds"),
+                button -> minecraft.gui.setScreen(new VellumKeybindsScreen(this, minecraft.options))));
+        addRenderableWidget(new GlassButton(right - 64, frame.bottom() - 26, 64, 20,
+                CommonComponents.GUI_DONE, button -> onClose()));
+    }
+
+    private void initSidebar(int left, int top, int width) {
+        int availableHeight = Math.max(1, frame.bottom() - top - 39);
+        int categoryCount = Category.values().length;
+        int maxChildren = 0;
+        for (Category category : Category.values()) {
+            int count = (int) Arrays.stream(Section.values()).filter(section -> section.category == category).count();
+            maxChildren = Math.max(maxChildren, count);
+        }
+        int rowCount = 2 + categoryCount + maxChildren;
+        int gaps = (rowCount - 1) * NAVIGATION_GAP + categoryCount * NAVIGATION_GROUP_GAP;
+        int step = Math.clamp((availableHeight - gaps) / rowCount, 16, 22);
+        int scrollbarSpacing = 4;
+        int linkWidth = width - AbstractScrollArea.SCROLLBAR_WIDTH - scrollbarSpacing;
+        newFeaturesLink = new SidebarLink(linkWidth, step,
+                Component.translatable(SETTINGS + "new_features").withStyle(ChatFormatting.BOLD),
+                () -> newFeaturesOnly, button -> {
             newFeaturesOnly = !newFeaturesOnly;
-            resetSearch();
-            pane.setScrollAmount(0);
-        }).bounds(INSET, y, navigationWidth, step).build());
-        y += step;
-        favoritesLink = addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "favorites"), button -> {
+            rebuildOptions();
+        });
+        favoritesLink = new SidebarLink(linkWidth, step,
+                Component.translatable(SETTINGS + "favorites").withStyle(ChatFormatting.BOLD),
+                () -> false, button -> {
             newFeaturesOnly = false;
-            resetSearch();
-            pane.setScrollAmount(0);
-        }).bounds(INSET, y, navigationWidth, step).build());
-        y += step;
+            rebuildOptions();
+        });
+
+        sectionLinks.clear();
+        categoryLinks.clear();
         for (Section section : Section.values()) {
             if (section == Section.DUNGEON_EXTRAS && dungeonExtras.isEmpty()) continue;
-            if (section == Section.ROTATION) {
-                heldItemLabelY = y + (step - font.lineHeight) / 2;
-                y += step;
-            }
-            int indent = section.heldItem() ? 8 : 0;
-            addRenderableWidget(new SectionLink(INSET + indent, y, navigationWidth - indent, step, section));
-            y += step;
+            categoryLinks.computeIfAbsent(section.category, category -> new SidebarLink(linkWidth, step,
+                    category.label(), () -> activeCategory == category, button -> jumpTo(category)));
+            sectionLinks.put(section, new SidebarLink(linkWidth - 8, step, section.label(),
+                    () -> sidebarSelection == section, button -> jumpTo(section)));
         }
 
-        rebuildOptions();
-        pane.setScrollAmount(previousScroll);
-        addRenderableWidget(Button.builder(Component.translatable(SETTINGS + "presets"), button ->
-                        minecraft.gui.setScreen(new PresetsScreen(this, preset, new SavedPresets(
-                                FabricLoader.getInstance().getConfigDir().resolve("vellum-presets.properties")))))
-                .bounds(width - INSET - 80, 8, 80, 20)
-                .build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.vellum.keybinds"), button ->
-                        minecraft.gui.setScreen(new VellumKeybindsScreen(this, minecraft.options)))
-                .bounds(INSET, height - 26, 96, 20)
-                .build());
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(width - INSET - 64, height - 26, 64, 20)
-                .build());
+        sidebarRows = LinearLayout.vertical().spacing(NAVIGATION_GAP);
+        sidebarRows.defaultCellSetting().alignHorizontallyLeft();
+        sidebarLayout = new ScrollableLayout(minecraft, sidebarRows, availableHeight, ScrollableLayout.ReserveStrategy.RIGHT);
+        sidebarLayout.setScrollbarSpacing(scrollbarSpacing);
+        sidebarLayout.setPosition(left, top);
+        sidebarLayout.visitWidgets(widget -> sidebarPane = (AbstractContainerWidget) addRenderableWidget(widget));
+        sidebarSelection = null;
+    }
+
+    private void layoutSidebar() {
+        sidebarLayout.removeChildren();
+        sidebarRows.addChild(newFeaturesLink);
+        boolean searching = !query.isBlank();
+        if (!searching) sidebarRows.addChild(favoritesLink);
+        var visibleSections = searching ? sections.keySet() : sectionLinks.keySet();
+        categoryLinks.forEach((category, heading) -> {
+            if (visibleSections.stream().noneMatch(section -> section.category == category)) return;
+            sidebarRows.addChild(heading, cell -> cell.paddingTop(NAVIGATION_GROUP_GAP));
+            if (searching || category == activeCategory) {
+                for (Section section : visibleSections) {
+                    if (section.category == category) sidebarRows.addChild(sectionLinks.get(section), cell -> cell.paddingLeft(8));
+                }
+            }
+        });
+        sidebarLayout.arrangeElements();
+        if (sidebarPane.getFocused() != null && !sidebarPane.children().contains(sidebarPane.getFocused())) {
+            sidebarPane.setFocused(categoryLinks.get(activeCategory));
+        }
     }
 
     void presetApplied() {
@@ -189,6 +278,16 @@ public final class SettingsScreen extends SliderSettingsScreen {
     }
 
     private void rebuildOptions() {
+        rebuildOptions(0);
+    }
+
+    private void rebuildOptions(double scroll) {
+        layoutOptions();
+        pane.setScrollAmount(scroll);
+        followSelectionInSidebar(true);
+    }
+
+    private void layoutOptions() {
         closePartyDropdown();
         if (pane != null) {
             if (getFocused() == pane) {
@@ -205,7 +304,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
         favoriteRows = LinearLayout.vertical();
         favoriteGroup = LinearLayout.vertical();
         favoriteGroup.addChild(label(Component.translatable(SETTINGS + "favorites")
-                .withStyle(ChatFormatting.BOLD), rowWidth - 12, COPPER), cell -> cell.padding(6));
+                .withStyle(ChatFormatting.BOLD), rowWidth - 12, SettingsGlass.FAVORITE_YELLOW), cell -> cell.padding(6));
         favoriteGroup.addChild(favoriteRows);
 
         addSection(options, Section.PLAYER, body -> {
@@ -217,6 +316,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 }
             }
         });
+        addSection(options, Section.ALWAYS_NIGHT, body -> {});
         addSection(options, Section.ROTATION, body -> addHeldItemSliders(body, Section.ROTATION,
                 "°", HeldItemOption.ROLL, HeldItemOption.YAW, HeldItemOption.PITCH));
         addSection(options, Section.TRANSFORM, body -> {
@@ -287,26 +387,26 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 }
             }
         });
-        addSection(options, Section.ALWAYS_NIGHT, body -> {});
         boolean hasHighlights = newFeaturesOnly && addReleaseHighlights(options);
 
         favoriteRows.arrangeElements();
         if (favoriteRows.getHeight() > 0) {
             LinearLayout withFavorites = LinearLayout.vertical();
-            withFavorites.addChild(favoriteGroup, cell -> cell.paddingBottom(8));
+            withFavorites.addChild(favoriteGroup, cell -> cell.paddingBottom(FAVORITES_BOTTOM_GAP));
             withFavorites.addChild(options);
             options = withFavorites;
         } else {
             favoriteGroup = null;
         }
         favoritesLink.active = favorites.hasFavorites();
-        newFeaturesLink.setMessage(Component.translatable(SETTINGS + (newFeaturesOnly ? "all_settings" : "new_features")));
+        newFeaturesLink.setMessage(Component.translatable(SETTINGS + (newFeaturesOnly ? "all_settings" : "new_features"))
+                .withStyle(ChatFormatting.BOLD));
 
         if (sections.isEmpty() && !hasHighlights) {
             options.addChild(label(Component.translatable(SETTINGS + "no_results"), rowWidth, MUTED));
-        } else if (!newFeaturesOnly && query.isBlank()) {
+        } else if (!sections.isEmpty() && (!newFeaturesOnly || !query.isBlank())) {
             // Give the last section enough room to reach the top when selected in the sidebar.
-            var last = sections.get(Section.ALWAYS_NIGHT);
+            var last = List.copyOf(sections.values()).getLast();
             last.arrangeElements();
             options.addChild(SpacerElement.height(Math.max(0, contentHeight - last.getHeight() - 8)));
         }
@@ -316,7 +416,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 ScrollableLayout.ReserveStrategy.RIGHT);
         scrollable.arrangeElements();
         scrollable.setX(contentLeft);
-        scrollable.setY(CONTENT_TOP);
+        scrollable.setY(contentTop);
         scrollable.visitWidgets(widget -> pane = (AbstractScrollArea) addRenderableWidget(widget));
     }
 
@@ -367,8 +467,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         if (!matches(Section.PARTY, title) && choices.stream().noneMatch(option -> matches(Section.PARTY,
                 optionLabel(PARTY, option)))) return;
         addSetting(body, PARTY + group, title, () -> {
-            var button = Button.builder(Component.empty(), anchor -> openPartyDropdown(anchor, choices))
-                    .size(Math.min(controlWidth, 82), 20).build();
+            var button = new GlassButton(Math.min(controlWidth, 82), 20, Component.empty(),
+                    anchor -> openPartyDropdown(anchor, choices));
             refreshControls.add(() -> {
                 long selected = choices.stream().filter(option -> chatCopy.get(option) == 1).count();
                 button.setMessage(Component.translatable(PARTY + "group", selected, choices.size()));
@@ -379,8 +479,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     private void openPartyDropdown(Button anchor, List<ChatCopyOption> options) {
         int padding = 6;
-        int popupWidth = Math.min(width - 2 * padding, Math.max(anchor.getWidth(), 180));
-        int x = Math.clamp(anchor.getX(), padding, width - popupWidth - padding);
+        int popupWidth = Math.min(frame.width() - 2 * padding, Math.max(anchor.getWidth(), 180));
+        int left = frame.left() + padding;
+        int x = Math.clamp(anchor.getX(), left, frame.right() - popupWidth - padding);
         var choices = new ArrayList<Checkbox>();
         int popupHeight = padding;
         for (var option : options) {
@@ -398,8 +499,10 @@ public final class SettingsScreen extends SliderSettingsScreen {
             popupHeight += choice.getHeight() + padding;
         }
         int below = anchor.getY() + anchor.getHeight() + 2;
-        int y = below + popupHeight <= height - padding ? below : anchor.getY() - popupHeight - 2;
-        y = Math.clamp(y, padding, Math.max(padding, height - popupHeight - padding));
+        int top = frame.top() + padding;
+        int bottom = frame.bottom() - padding;
+        int y = below + popupHeight <= bottom ? below : anchor.getY() - popupHeight - 2;
+        y = Math.clamp(y, top, Math.max(top, bottom - popupHeight));
         int choiceY = y + padding;
         for (var choice : choices) {
             choice.setPosition(x + padding, choiceY);
@@ -469,8 +572,15 @@ public final class SettingsScreen extends SliderSettingsScreen {
         LinearLayout group = LinearLayout.vertical().spacing(4);
         int textWidth = rowWidth - 12;
         group.addChild(label(heading.withStyle(ChatFormatting.BOLD), textWidth, COPPER));
+        Component bullet = Component.literal("•");
+        int bulletWidth = Math.max(1, font.width(bullet));
+        int bulletGap = 4;
         for (var detail : details) {
-            group.addChild(label(detail, textWidth, TEXT));
+            var item = LinearLayout.horizontal().spacing(bulletGap);
+            item.defaultCellSetting().alignVerticallyTop();
+            item.addChild(label(bullet, bulletWidth, TEXT));
+            item.addChild(label(detail, textWidth - bulletWidth - bulletGap, TEXT));
+            group.addChild(item);
         }
         options.addChild(group, cell -> cell.paddingLeft(6).paddingRight(6).paddingBottom(8));
         return true;
@@ -480,7 +590,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
         LinearLayout body = LinearLayout.vertical();
         int previousRows = rows.size();
         populate.accept(body);
-        if (rows.size() != previousRows || section.master != null && matches(section, section.label())
+        boolean hasRows = rows.size() != previousRows;
+        if (hasRows || section.master != null && matches(section, section.label())
                 && (!newFeaturesOnly || ReleaseFeatures.includes(version, section.master))) {
             LinearLayout group = LinearLayout.vertical();
             Component title = section.label();
@@ -490,7 +601,9 @@ public final class SettingsScreen extends SliderSettingsScreen {
                 addSetting(group, section.labelKey, title, () -> toggle(title, CycleButton.onOffBuilder(false),
                         section.master::enabled, enabled -> chatCopy.set(section.master, enabled ? 1 : 0)), () -> true, COPPER);
             }
-            group.addChild(body);
+            if (hasRows) {
+                group.addChild(body, cell -> cell.paddingTop(SECTION_BODY_GAP));
+            }
             options.addChild(group, cell -> cell.paddingBottom(8));
             sections.put(section, group);
         }
@@ -548,8 +661,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     private boolean matches(Section section, Component label) {
         String term = query.strip().toLowerCase(Locale.ROOT);
-        return contains(label, term) || contains(section.label(), term)
-                || section.heldItem() && contains(Component.translatable(SETTINGS + "held_item"), term);
+        return contains(label, term) || contains(section.label(), term) || contains(section.category.label(), term);
     }
 
     private static boolean contains(Component label, String term) {
@@ -614,7 +726,8 @@ public final class SettingsScreen extends SliderSettingsScreen {
 
     private CycleButton<Boolean> toggle(Component label, CycleButton.Builder<Boolean> builder,
                                         BooleanSupplier read, Consumer<Boolean> update) {
-        var control = builder.displayOnlyValue().create(0, 0, Math.min(controlWidth, 82), 20, label,
+        var control = builder.displayOnlyValue().withSprite(SettingsGlass::controlSprite)
+                .create(0, 0, Math.min(controlWidth, 82), 20, label,
                 (button, enabled) -> {
                     update.accept(enabled);
                     refresh();
@@ -635,46 +748,63 @@ public final class SettingsScreen extends SliderSettingsScreen {
     private void addSetting(LinearLayout body, String key, Component label, Supplier<LayoutElement> createControl,
                             BooleanSupplier enabled, int color) {
         Component title = color == COPPER ? label.copy().withStyle(ChatFormatting.BOLD) : label;
-        FrameLayout original = body.addChild(settingRow(key, label, title, createControl.get(), enabled, color));
+        FrameLayout original = body.addChild(settingRow(key, title, createControl.get(), enabled, color,
+                star(key, label, false)));
         if (color == TEXT) {
             rows.add(original);
         }
         if (!newFeaturesOnly && query.isBlank() && favorites.contains(key)) {
-            rows.add(favoriteRows.addChild(settingRow(key, label, label, createControl.get(), enabled, TEXT)));
+            rows.add(favoriteRows.addChild(settingRow(key, label, createControl.get(), enabled, TEXT,
+                    star(key, label, true))));
         }
     }
 
-    private FrameLayout settingRow(String key, Component label, Component title, LayoutElement control,
-                                   BooleanSupplier enabled, int color) {
+    private FrameLayout settingRow(String key, Component title, LayoutElement control,
+                                   BooleanSupplier enabled, int color, Button star) {
         Tooltip help = Tooltip.create(Component.translatable(key + ".tooltip"));
         control.visitWidgets(widget -> widget.setTooltip(help));
         refreshControls.add(() -> control.visitWidgets(widget -> {
             if (!(widget instanceof StringWidget)) widget.active = enabled.getAsBoolean();
         }));
-        return rowLayout(title, control, star(key, label), color, help);
+        return rowLayout(title, control, star, color, help);
     }
 
-    private Button star(String key, Component label) {
+    private Button star(String key, Component label, boolean favoriteCopy) {
         boolean favorite = favorites.contains(key);
         Component action = Component.translatable(SETTINGS + (favorite ? "unfavorite" : "favorite"), label);
         Component hint = Component.translatable(SETTINGS + (favorite ? "unfavorite_hint" : "favorite_hint"));
-        return Button.builder(Component.literal(favorite ? "★" : "☆"), button -> {
+        var star = favorite ? Component.literal("★").withColor(SettingsGlass.FAVORITE_YELLOW) : Component.literal("☆");
+        var button = new GlassButton(0, 0, STAR_WIDTH, 20, star, pressed -> {
             favorites.toggle(key);
             queueAutosave();
             minecraft.schedule(() -> {
                 if (minecraft.gui.screen() == this) {
                     double scroll = pane.scrollAmount();
-                    rebuildOptions();
-                    pane.setScrollAmount(scroll);
+                    int previousFavoritesHeight = favoritesHeight();
+                    layoutOptions();
+                    // Changes above the regular settings shift every row in that list by the same amount.
+                    double targetScroll = favoriteCopy ? scroll : scroll + favoritesHeight() - previousFavoritesHeight;
+                    pane.setScrollAmount(targetScroll);
+                    if (!favoriteCopy && scroll == sidebarContentScroll && pane.scrollAmount() == targetScroll) {
+                        sidebarContentScroll = targetScroll;
+                    } else {
+                        followSelectionInSidebar(false, currentSection());
+                    }
                 }
             });
-        }).size(STAR_WIDTH, 20).tooltip(Tooltip.create(hint))
-                .createNarration(ignored -> action.copy()).build();
+        }, ignored -> action.copy());
+        button.setTooltip(Tooltip.create(hint));
+        return button;
+    }
+
+    private int favoritesHeight() {
+        return favoriteGroup == null ? 0 : favoriteGroup.getHeight() + FAVORITES_BOTTOM_GAP;
     }
 
     private FrameLayout rowLayout(Component title, LayoutElement control, Button star, int color, Tooltip help) {
         FrameLayout frame = new FrameLayout(rowWidth, 26);
         LinearLayout actions = LinearLayout.horizontal().spacing(4);
+        actions.defaultCellSetting().alignVerticallyMiddle();
         actions.addChild(control);
         actions.addChild(star);
         int labelWidth = rowWidth - controlWidth - STAR_WIDTH - 22;
@@ -687,7 +817,7 @@ public final class SettingsScreen extends SliderSettingsScreen {
             frame.addChild(stack, cell -> cell.padding(6).alignHorizontallyLeft());
         } else {
             frame.addChild(titleWidget, cell -> cell.paddingLeft(6).alignHorizontallyLeft());
-            frame.addChild(actions, cell -> cell.paddingRight(6).alignHorizontallyRight());
+            frame.addChild(actions, cell -> cell.padding(0, 4, 6, 4).alignHorizontallyRight());
         }
         return frame;
     }
@@ -700,71 +830,100 @@ public final class SettingsScreen extends SliderSettingsScreen {
         refreshControls.forEach(Runnable::run);
     }
 
-    private void resetSearch() {
-        if (query.isEmpty()) rebuildOptions();
-        else search.setValue("");
+    private void jumpTo(Category category) {
+        var visibleSections = query.isBlank() ? sectionLinks.keySet() : sections.keySet();
+        visibleSections.stream().filter(section -> section.category == category).findFirst().ifPresent(this::jumpTo);
     }
 
     private void jumpTo(Section section) {
-        if (newFeaturesOnly || !query.isEmpty()) {
+        if (newFeaturesOnly && query.isBlank()) {
             newFeaturesOnly = false;
-            resetSearch();
+            rebuildOptions();
         }
-        pane.setScrollAmount((int) pane.scrollAmount() + sections.get(section).getY() - CONTENT_TOP);
+        pane.setScrollAmount((int) pane.scrollAmount() + sections.get(section).getY() - contentTop);
+        followSelectionInSidebar(false, section);
     }
 
     private Section currentSection() {
-        Section current = Section.PLAYER;
+        if (newFeaturesOnly && query.isBlank()) return null;
+        int center = contentTop + contentHeight / 2;
+        Section current = null;
         for (var entry : sections.entrySet()) {
-            if (entry.getValue().getY() <= CONTENT_TOP) {
+            if (current == null || entry.getValue().getY() <= center) {
                 current = entry.getKey();
             }
         }
         return current;
     }
 
+    private void followSelectionInSidebar(boolean rebuild) {
+        if (rebuild || pane.scrollAmount() != sidebarContentScroll) {
+            followSelectionInSidebar(rebuild, currentSection());
+        }
+    }
+
+    private void followSelectionInSidebar(boolean rebuild, Section current) {
+        sidebarContentScroll = pane.scrollAmount();
+        if (!rebuild && current == sidebarSelection) return;
+        sidebarSelection = current;
+        Category category = current == null ? null : current.category;
+        boolean categoryChanged = category != activeCategory;
+        activeCategory = category;
+        if (rebuild || query.isBlank() && categoryChanged) layoutSidebar();
+        if (current == null) return;
+        var link = sectionLinks.get(current);
+        if (link.getY() < sidebarPane.getY()) {
+            sidebarPane.setScrollAmount(sidebarPane.scrollAmount() + link.getY() - sidebarPane.getY());
+        } else if (link.getBottom() > sidebarPane.getBottom()) {
+            sidebarPane.setScrollAmount(sidebarPane.scrollAmount() + link.getBottom() - sidebarPane.getBottom());
+        }
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        drawSettingsBackground(graphics, width, height, sidebarWidth);
+        SettingsGlass.drawScene(minecraft, graphics, width, height);
+        SettingsGlass.drawFrame(graphics, frame, sidebarWidth);
+        int searchLeft = frame.left() + INSET;
+        int searchTop = frame.top() + HEADER_HEIGHT + SEARCH_TOP_INSET;
+        SettingsGlass.input(graphics, searchLeft, searchTop, searchLeft + sidebarWidth - 2 * INSET,
+                searchTop + SEARCH_HEIGHT, search.isFocused());
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), INSET, 15, TEXT);
-        graphics.text(font, Component.translatable(SETTINGS + "held_item"), INSET + 4, heldItemLabelY, MUTED);
-        graphics.enableScissor(contentLeft, CONTENT_TOP, width, CONTENT_TOP + contentHeight);
+        int left = frame.left() + INSET;
+        graphics.text(font, title.copy().withStyle(ChatFormatting.BOLD), left, frame.top() + 15, TEXT);
+        graphics.enableScissor(contentLeft, contentTop, frame.right() - INSET, contentTop + contentHeight);
         if (favoriteGroup != null) {
             drawGroup(graphics, favoriteGroup);
         }
         sections.values().forEach(group -> drawGroup(graphics, group));
         for (FrameLayout row : rows) {
-            graphics.fill(contentLeft + 6, row.getY(), contentLeft + rowWidth - 6, row.getY() + 1, 0xFF473834);
+            graphics.fill(contentLeft + 6, row.getY(), contentLeft + rowWidth - 6, row.getY() + 1, SettingsGlass.DIVIDER);
         }
         graphics.disableScissor();
+        followSelectionInSidebar(false);
         super.extractRenderState(graphics, partyDropdown == null ? mouseX : -1,
                 partyDropdown == null ? mouseY : -1, delta);
-        if (hasSaveFailure()) {
-            graphics.text(font, Component.translatable(SETTINGS + "save_failed"), INSET, height - 19, 0xFFFF8B81);
-        } else {
-            graphics.text(font, font.plainSubstrByWidth(presetStatus.getString(), Math.max(0, width - 3 * INSET - 64)),
-                    INSET, height - 19, TEXT);
-        }
+        Component status = hasSaveFailure() ? Component.translatable(SETTINGS + "save_failed") : presetStatus;
+        int statusX = left + 102;
+        int statusWidth = Math.max(0, frame.right() - INSET - 70 - statusX);
+        graphics.text(font, font.plainSubstrByWidth(status.getString(), statusWidth),
+                statusX, frame.bottom() - 19, hasSaveFailure() ? 0xFFFF8B81 : TEXT);
         if (partyDropdown != null) {
             graphics.nextStratum();
             int x = partyDropdown.x();
             int y = partyDropdown.y();
             int w = partyDropdown.width();
             int h = partyDropdown.height();
-            graphics.fill(x, y, x + w, y + h, 0xFF292320);
-            graphics.outline(x, y, w, h, 0xFF634539);
+            SettingsGlass.popup(graphics, x, y, x + w, y + h);
             for (var choice : partyDropdown.choices()) choice.extractRenderState(graphics, mouseX, mouseY, delta);
         }
     }
 
     private void drawGroup(GuiGraphicsExtractor graphics, LinearLayout group) {
         int y = group.getY();
-        graphics.fill(contentLeft, y, contentLeft + rowWidth, y + group.getHeight(), 0x752A2422);
-        graphics.fill(contentLeft, y, contentLeft + 2, y + group.getHeight(), 0xFF634539);
+        SettingsGlass.card(graphics, contentLeft, y, contentLeft + rowWidth, y + group.getHeight());
     }
 
     @Override
@@ -776,27 +935,37 @@ public final class SettingsScreen extends SliderSettingsScreen {
         favorites.save();
     }
 
-    private final class SectionLink extends Button {
-        private final Section section;
+    private final class SidebarLink extends Button {
+        private final BooleanSupplier selected;
 
-        private SectionLink(int x, int y, int width, int height, Section section) {
-            super(x, y, width, height, section.label(), button -> jumpTo(section), DEFAULT_NARRATION);
-            this.section = section;
+        private SidebarLink(int width, int height, Component label, BooleanSupplier selected, OnPress action) {
+            super(0, 0, width, height, label, action, DEFAULT_NARRATION);
+            this.selected = selected;
         }
 
         @Override
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-            boolean selected = !newFeaturesOnly && query.isBlank() && section == currentSection();
-            boolean focused = isHoveredOrFocused();
+            int textInset = 6;
+            boolean selected = this.selected.getAsBoolean();
+            boolean focused = isActive() && isHoveredOrFocused();
+            boolean shortcut = this == newFeaturesLink || this == favoritesLink;
             int x = getX();
             int y = getY();
             if (selected || focused) {
-                graphics.fill(x, y, x + getWidth(), y + getHeight(), selected ? 0xFF53372E : 0xFF392E2A);
-                graphics.fill(x, y, x + 2, y + getHeight(), selected ? COPPER : MUTED);
+                SettingsGlass.navigation(graphics, x, y, getRight(), getBottom(), selected);
+            } else if (shortcut) {
+                SettingsGlass.card(graphics, x, y, getRight(), getBottom());
             }
-            var text = font.plainSubstrByWidth(getMessage().getString(), getWidth() - 9);
-            graphics.text(font, text, x + 4, y + (getHeight() - font.lineHeight) / 2,
-                    selected ? COPPER : focused ? TEXT : MUTED);
+            int color = !isActive() ? 0xFFAE9FA6 : this == favoritesLink ? SettingsGlass.FAVORITE_YELLOW
+                    : selected ? COPPER : focused || shortcut ? TEXT : MUTED;
+            if (font.width(getMessage()) > getWidth() - 2 * textInset) {
+                extractScrollingStringOverContents(
+                        graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE),
+                        getMessage().copy().withColor(color), textInset);
+            } else {
+                graphics.text(font, getMessage(), x + textInset,
+                        y + (getHeight() - font.lineHeight) / 2, color);
+            }
         }
     }
 }

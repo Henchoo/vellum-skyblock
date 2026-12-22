@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -17,6 +18,21 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class PresetsScreenTest extends HeadlessScreenTest {
+    @Test
+    void placesPresetControlsInsideTheSharedSettingsFrame(@TempDir Path dir) {
+        var screen = new PresetsScreen(mock(SettingsScreen.class), mock(SettingsPreset.class),
+                new SavedPresets(dir.resolve("presets.properties")));
+        screen.init(650, 400);
+
+        var frame = SettingsGlass.menuFrame(650, 400);
+        var copy = button(screen, "copy_current_preset");
+        assertEquals(frame.right() - 12, copy.getRight());
+        assertEquals(frame.top() + 8, copy.getY());
+        assertTrue(screen.mouseClicked(mouse(frame.left() + 13, frame.top() + 42,
+                InputConstants.MOUSE_BUTTON_LEFT), false));
+        assertInstanceOf(EditBox.class, screen.getFocused());
+    }
+
     @ParameterizedTest
     @EnumSource(value = InputType.class, names = {"MOUSE", "KEYBOARD_TAB"})
     void pastingFocusesTheNewNameAndTypingSavesIt(InputType inputType, @TempDir Path dir) throws Exception {

@@ -6,7 +6,6 @@ import dev.vellum.client.VellumClient;
 import dev.vellum.dungeons.PositionalMessages.Trigger;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractContainerWidget;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static dev.vellum.settings.SettingsScreenTestSupport.contentPane;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -42,8 +42,7 @@ class FeatureControlsTest extends HeadlessScreenTest {
             var search = screen.children().stream().filter(EditBox.class::isInstance)
                     .map(EditBox.class::cast).findFirst().orElseThrow();
             search.setValue("pet_highlight_color");
-            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
-                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var pane = contentPane(screen);
             var field = pane.children().stream().filter(EditBox.class::isInstance)
                     .map(EditBox.class::cast).findFirst().orElseThrow();
             assertFalse(pane.children().stream().filter(StringWidget.class::isInstance)
@@ -143,8 +142,7 @@ class FeatureControlsTest extends HeadlessScreenTest {
 
             var screen = new SettingsScreen(null);
             screen.init(650, 400);
-            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
-                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var pane = contentPane(screen);
             var fields = pane.children().stream().filter(HexColorField.class::isInstance)
                     .map(HexColorField.class::cast).filter(field -> field.getValue().equals("7E4080C0")).toList();
             assertEquals(2, fields.size());
@@ -180,8 +178,7 @@ class FeatureControlsTest extends HeadlessScreenTest {
             var search = screen.children().stream().filter(EditBox.class::isInstance)
                     .map(EditBox.class::cast).findFirst().orElseThrow();
             search.setValue("party_level");
-            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
-                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var pane = contentPane(screen);
             var controls = pane.children().stream().filter(CycleButton.class::isInstance)
                     .map(CycleButton.class::cast).toList();
             assertEquals(1, controls.size());
@@ -222,8 +219,7 @@ class FeatureControlsTest extends HeadlessScreenTest {
             var search = screen.children().stream().filter(EditBox.class::isInstance)
                     .map(EditBox.class::cast).findFirst().orElseThrow();
             search.setValue("party_level");
-            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
-                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var pane = contentPane(screen);
             var group = pane.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                     .filter(button -> button.getMessage().getString().contains("party_commands.group"))
                     .findFirst().orElseThrow();
@@ -269,8 +265,7 @@ class FeatureControlsTest extends HeadlessScreenTest {
             var search = screen.children().stream().filter(EditBox.class::isInstance)
                     .map(EditBox.class::cast).findFirst().orElseThrow();
             search.setValue("dungeons.i4");
-            var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
-                    .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+            var pane = contentPane(screen);
             var toggle = pane.children().stream().filter(CycleButton.class::isInstance)
                     .map(CycleButton.class::cast).filter(button -> Boolean.TRUE.equals(button.getValue()))
                     .toList().getLast();

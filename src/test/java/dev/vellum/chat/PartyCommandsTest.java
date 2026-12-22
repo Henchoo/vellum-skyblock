@@ -73,6 +73,9 @@ class PartyCommandsTest {
     void appliesThePartyPrefixExactlyOnce() {
         assertEquals("[Vellum] Example", PartyCommands.formatReply("Example"));
         assertEquals("[Vellum] Example", PartyCommands.formatReply("[Vellum] Example"));
+        assertEquals("[Vellum] Example", PartyCommands.formatReply("example"));
+        assertEquals("[Vellum] Example", PartyCommands.formatReply("[Vellum] [vellum] example"));
+        assertEquals("[Vellum] !vhelp", PartyCommands.formatReply("!vhelp"));
     }
 
     @Test

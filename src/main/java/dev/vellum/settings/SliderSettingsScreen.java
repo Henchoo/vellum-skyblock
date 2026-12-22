@@ -1,8 +1,8 @@
 package dev.vellum.settings;
 
+import dev.vellum.settings.SettingsGlass.GlassButton;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -15,22 +15,15 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 abstract class SliderSettingsScreen extends Screen {
-    protected static final int TEXT = 0xFFF3E6D6;
-    protected static final int MUTED = 0xFFBEAA98;
-    protected static final int COPPER = 0xFFE1A17D;
-
-    static void drawSettingsBackground(GuiGraphicsExtractor graphics, int width, int height, int sidebarWidth) {
-        graphics.fillGradient(0, 0, width, height, 0xE8241F1D, 0xF2191717);
-        if (sidebarWidth > 0) {
-            graphics.fill(0, 0, sidebarWidth, height, 0xAC181414);
-            graphics.fill(sidebarWidth, 36, sidebarWidth + 1, height - 34, 0xFF493831);
-        }
-        graphics.fill(0, height - 30, width, height, 0xCC171313);
-    }
+    protected static final int TEXT = SettingsGlass.TEXT;
+    protected static final int MUTED = SettingsGlass.MUTED;
+    protected static final int COPPER = SettingsGlass.COPPER;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SliderSettingsScreen.class);
     private static final int AUTOSAVE_DELAY_TICKS = 5;
     private static final int RETRY_DELAY_TICKS = 100;
+    private static final int SLIDER_HEIGHT = 30;
+    private static final int RESET_GAP = 6;
     private final Screen parent;
     private int ticksUntilSave;
     private boolean saveFailed;
@@ -45,13 +38,13 @@ abstract class SliderSettingsScreen extends Screen {
                                                 Consumer<Runnable> registerRefresh) {
         Component resetLabel = Component.translatable("screen.vellum.settings.reset");
         int resetWidth = Math.min(width / 2, font.width(resetLabel) + 10);
-        LinearLayout row = LinearLayout.horizontal().spacing(4);
-        SettingSlider slider = row.addChild(new SettingSlider(width - resetWidth - 4, label, unit, option,
+        LinearLayout row = LinearLayout.horizontal().spacing(RESET_GAP);
+        row.defaultCellSetting().alignVerticallyMiddle();
+        SettingSlider slider = row.addChild(new SettingSlider(width - resetWidth - RESET_GAP, label, unit, option,
                 read.getAsInt(), update));
         registerRefresh.accept(() -> slider.syncValue(read.getAsInt()));
-        row.addChild(Button.builder(resetLabel, button -> slider.reset())
-                .size(resetWidth, AbstractSliderButton.DEFAULT_HEIGHT)
-                .build());
+        row.addChild(new GlassButton(resetWidth, AbstractSliderButton.DEFAULT_HEIGHT, resetLabel,
+                button -> slider.reset()));
         return row;
     }
 
@@ -115,7 +108,7 @@ abstract class SliderSettingsScreen extends Screen {
 
         private SettingSlider(int width, Component label, String unit, IntegerSettings.Option option,
                               int initialValue, IntConsumer update) {
-            super(0, 0, width, DEFAULT_HEIGHT, Component.empty(), fraction(option, initialValue));
+            super(0, 0, width, SLIDER_HEIGHT, Component.empty(), fraction(option, initialValue));
             this.label = label;
             this.unit = unit;
             this.option = option;
@@ -163,16 +156,14 @@ abstract class SliderSettingsScreen extends Screen {
         public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             int left = getX() + HANDLE_WIDTH / 2;
             int right = getX() + getWidth() - HANDLE_WIDTH / 2;
-            int y = getY() + 15;
+            int y = getY() + 21;
             int thumb = left + (int) Math.round(value * (right - left));
             int accent = active ? COPPER : 0xFF786C63;
             if (active && isHoveredOrFocused()) {
-                graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF3B302C);
+                SettingsGlass.input(graphics, getX(), getY(), getRight(), getBottom(), isFocused());
             }
-            graphics.text(font, currentValue() + unit, getX() + 4, getY() + 2, active ? TEXT : MUTED);
-            graphics.fill(left, y, right, y + 2, 0xFF594943);
-            graphics.fill(left, y, thumb, y + 2, accent);
-            graphics.fill(thumb - 2, y - 2, thumb + 2, y + 4, accent);
+            graphics.text(font, currentValue() + unit, left, getY() + 5, active ? TEXT : MUTED);
+            SettingsGlass.sliderTrack(graphics, left, right, y, thumb, accent);
             handleCursor(graphics);
         }
     }

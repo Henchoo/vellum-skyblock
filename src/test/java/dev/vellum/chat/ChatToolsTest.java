@@ -30,10 +30,10 @@ class ChatToolsTest {
     }
 
     @Test void searchIgnoresCaseAndFormattingAndTreatsPunctuationLiterally() {
-        ChatTools.setFilter("sBo.");
+        ChatTools.setFilter("mOd.");
         try {
-            assertTrue(ChatTools.matches(Component.literal("New \u00a76SBO.update")));
-            assertFalse(ChatTools.matches(Component.literal("New SBO update")));
+            assertTrue(ChatTools.matches(Component.literal("New \u00a76MOD.update")));
+            assertFalse(ChatTools.matches(Component.literal("New MOD update")));
         } finally {
             ChatTools.setFilter("");
         }

@@ -50,10 +50,36 @@ class KeyBindsScreenTest extends HeadlessScreenTest {
             var sharedRow = (KeyBindsList.KeyEntry) vanillaRows.getLast();
             assertEquals(slotEdit.getTranslatedKeyMessage(), ((Button) sharedRow.children().getFirst()).getMessage());
 
-            var resetAll = button(vellum, "controls.resetAll");
+            var resetAll = button(vellum, "screen.vellum.keybinds.reset");
             click(vellum, resetAll);
             assertTrue(slotEdit.isDefault());
             assertTrue(vanilla.matches(key(InputConstants.KEY_B)));
+        } finally {
+            slotEdit.setKey(slotEdit.getDefaultKey());
+            KeyMapping.resetMapping();
+        }
+    }
+
+    @Test
+    void vellumConflictHintsExcludeOtherMods() throws ReflectiveOperationException {
+        var slotEdit = VellumKeybind.SLOT_EDIT.mapping();
+        var other = new KeyMapping("key.other_mod.action", InputConstants.KEY_L, KeyMapping.Category.MISC);
+        field(Options.class, client.options, "keyMappings", new KeyMapping[]{other, slotEdit});
+        try {
+            slotEdit.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_K));
+            other.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_K));
+            var vellum = new VellumKeybindsScreen(null, client.options);
+            when(client.gui.screen()).thenReturn(vellum);
+            vellum.init(480, 320);
+            var row = list(vellum).children().get(1);
+            assertEquals(slotEdit.getTranslatedKeyMessage().getString(),
+                    ((Button) row.children().getFirst()).getMessage().getString());
+
+            var vanilla = new KeyBindsScreen(null, client.options);
+            when(client.gui.screen()).thenReturn(vanilla);
+            vanilla.init(480, 320);
+            var vanillaRow = list(vanilla).children().getLast();
+            assertTrue(((Button) vanillaRow.children().getFirst()).getMessage().getString().startsWith("[ "));
         } finally {
             slotEdit.setKey(slotEdit.getDefaultKey());
             KeyMapping.resetMapping();

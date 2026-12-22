@@ -1,7 +1,6 @@
 package dev.vellum.settings;
 
 import dev.vellum.client.HeadlessScreenTest;
-import net.minecraft.client.gui.components.AbstractContainerWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
@@ -10,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static dev.vellum.settings.SettingsScreenTestSupport.button;
+import static dev.vellum.settings.SettingsScreenTestSupport.contentPane;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NewFeaturesScreenTest extends HeadlessScreenTest {
@@ -20,6 +21,20 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(settings.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .anyMatch(button -> button.getMessage().getContents() instanceof TranslatableContents label
                         && label.getKey().equals("screen.vellum.settings.mob_tracker")));
+    }
+
+    @Test
+    void leavesSpaceBelowTheHeaderWhenPlayerSizingIsTheFirstResult() {
+        var screen = new SettingsScreen(null);
+        screen.init(650, 400);
+        var search = screen.children().stream().filter(EditBox.class::isInstance)
+                .map(EditBox.class::cast).findFirst().orElseThrow();
+        search.setValue("player_sizing");
+
+        var pane = contentPane(screen);
+        var presets = button(screen, "screen.vellum.settings.presets");
+        assertEquals("screen.vellum.settings.player_sizing", labels(screen).getFirst());
+        assertTrue(pane.getY() - presets.getBottom() >= 13, "Space below the Presets button");
     }
 
     @Test
@@ -34,10 +49,11 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
         assertFalse(labels.contains("screen.vellum.settings.player_sizing"));
 
         assertFalse(labels.contains("screen.vellum.release.slayer_stack_units"));
-        assertTrue(labels.contains("screen.vellum.release.party_rejoin"));
-        assertTrue(labels.contains("screen.vellum.release.party_mp"));
-        assertTrue(labels.contains("screen.vellum.release.party_sleep"));
-        assertTrue(labels.contains("screen.vellum.release.rei_special_pets"));
+        assertTrue(labels.contains("screen.vellum.release.settings_glass"));
+        assertTrue(labels.contains("screen.vellum.release.settings_groups"));
+        assertTrue(labels.contains("screen.vellum.release.settings_favorites"));
+        assertEquals(3, bulletCount(screen));
+        assertFalse(labels.contains("screen.vellum.release.party_rejoin"));
         assertFalse(labels.contains("screen.vellum.release.slayer_drop_rates"));
         assertFalse(labels.contains("screen.vellum.release.slayer_since"));
         assertFalse(labels.contains("screen.vellum.release.forge_background"));
@@ -46,28 +62,42 @@ class NewFeaturesScreenTest extends HeadlessScreenTest {
 
         var search = screen.children().stream().filter(EditBox.class::isInstance)
                 .map(EditBox.class::cast).findFirst().orElseThrow();
-        search.setValue("party_mp");
-        assertTrue(labels(screen).contains("screen.vellum.release.party_mp"));
+        search.setValue("favorites");
+        assertTrue(labels(screen).contains("screen.vellum.release.settings_favorites"));
+        assertEquals(1, bulletCount(screen));
         assertFalse(labels(screen).contains("screen.vellum.release.party_sleep"));
         assertFalse(labels(screen).contains("screen.vellum.settings.no_results"));
 
         click(screen, button(screen, "screen.vellum.settings.all_settings"));
+        assertEquals("favorites", search.getValue());
+        assertFalse(labels(screen).contains("screen.vellum.settings.player_sizing"));
+        search.setValue("");
         assertTrue(labels(screen).contains("screen.vellum.settings.player_sizing"));
         assertFalse(labels(screen).contains("screen.vellum.release.party_sleep"));
+        assertEquals(0, bulletCount(screen));
     }
 
-    private static Button button(SettingsScreen screen, String key) {
-        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(button -> button.getMessage().getContents() instanceof TranslatableContents label
-                        && label.getKey().equals(key)).findFirst().orElseThrow();
+    @Test
+    void settingsOmitsSlayerGroundItemControls() {
+        var screen = new SettingsScreen(null);
+        screen.init(650, 400);
+        var search = screen.children().stream().filter(EditBox.class::isInstance)
+                .map(EditBox.class::cast).findFirst().orElseThrow();
+        search.setValue("slayer_ground_item");
+        assertTrue(labels(screen).contains("screen.vellum.settings.no_results"));
     }
 
     private static List<String> labels(SettingsScreen screen) {
-        var pane = screen.children().stream().filter(AbstractContainerWidget.class::isInstance)
-                .map(AbstractContainerWidget.class::cast).findFirst().orElseThrow();
+        var pane = contentPane(screen);
         return pane.children().stream().filter(MultiLineTextWidget.class::isInstance)
                 .map(MultiLineTextWidget.class::cast).map(widget -> widget.getMessage().getContents())
                 .filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
                 .map(TranslatableContents::getKey).toList();
+    }
+
+    private static long bulletCount(SettingsScreen screen) {
+        return contentPane(screen).children().stream().filter(MultiLineTextWidget.class::isInstance)
+                .map(MultiLineTextWidget.class::cast).filter(widget -> widget.getMessage().getString().equals("•"))
+                .count();
     }
 }

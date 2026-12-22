@@ -15,6 +15,10 @@ public final class SettingFavorites {
     static final String REMOVED_DYNAMIC_CHAT_FAVORITE = "screen.vellum.chat.dynamic_position";
     static final String REMOVED_SLAYER_KILL_TIME_FAVORITE = "screen.vellum.chat.slayer_kill_time";
     static final String REMOVED_POSITION_ROUTE_FAVORITE = "screen.vellum.settings.dungeons.positional_message_route";
+    private static final Set<String> REMOVED_FAVORITES = Set.of(REMOVED_DYNAMIC_CHAT_FAVORITE,
+            REMOVED_SLAYER_KILL_TIME_FAVORITE, REMOVED_POSITION_ROUTE_FAVORITE,
+            "screen.vellum.settings.slayer.slayer_ground_item_size",
+            "screen.vellum.settings.slayer.slayer_ground_item_timeout");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SettingFavorites.class);
     private final Path path;
@@ -30,9 +34,7 @@ public final class SettingFavorites {
                     keys.add(normalized);
                     dirty |= !key.equals(normalized);
                 }
-                dirty |= keys.remove(REMOVED_DYNAMIC_CHAT_FAVORITE);
-                dirty |= keys.remove(REMOVED_SLAYER_KILL_TIME_FAVORITE);
-                dirty |= keys.remove(REMOVED_POSITION_ROUTE_FAVORITE);
+                dirty |= keys.removeIf(SettingFavorites::isRemoved);
             } catch (IOException exception) {
                 LOGGER.warn("Could not read favorite settings from {}", this.path, exception);
             }
@@ -41,6 +43,10 @@ public final class SettingFavorites {
 
     boolean contains(String key) {
         return keys.contains(key);
+    }
+
+    static boolean isRemoved(String key) {
+        return REMOVED_FAVORITES.contains(key);
     }
 
     boolean hasFavorites() {

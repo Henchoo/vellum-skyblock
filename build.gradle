@@ -6,6 +6,43 @@ plugins {
 group = 'dev.vellum'
 version = mod_version
 
+def masterGradleProperties = providers.exec {
+    workingDir = layout.projectDirectory.asFile
+    commandLine 'git', 'show', 'refs/heads/master:gradle.properties'
+    ignoreExitValue = true
+}
+def verifyModVersion = tasks.register('verifyModVersion') {
+    group = 'verification'
+    description = 'Checks that the mod version is at most one release ahead of local master.'
+    inputs.property 'modVersion', project.version.toString()
+
+    doLast {
+        if (masterGradleProperties.result.get().exitValue != 0) {
+            throw new GradleException('Cannot verify the mod version without gradle.properties on local master.')
+        }
+        def masterProperties = new Properties()
+        masterProperties.load(new StringReader(masterGradleProperties.standardOutput.asText.get()))
+        def masterVersion = masterProperties.getProperty('mod_version')
+        def buildVersion = inputs.properties.modVersion
+        def versionParts = { String value, String source ->
+            if (!(value ==~ /(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)/)) {
+                throw new GradleException("Expected a major.minor.patch mod version in ${source}, found '${value}'.")
+            }
+            value.tokenize('.').collect { it.toBigInteger() }
+        }
+
+        def master = versionParts(masterVersion, 'local master')
+        def current = versionParts(buildVersion, 'the build')
+        def firstDifference = (0..2).collect { current[it] <=> master[it] }.find { it != 0 }
+        def nextPatch = [master[0], master[1], master[2] + 1]
+        def nextMinor = [master[0], master[1] + 1, 0]
+        if (firstDifference == 1 && current != nextPatch && current != nextMinor) {
+            throw new GradleException("Mod version ${buildVersion} is too far ahead of local master (${masterVersion}). " +
+                "The next patch is ${nextPatch.join('.')} and the next minor with approval is ${nextMinor.join('.')}.")
+        }
+    }
+}
+
 repositories {
     mavenCentral()
     maven {
@@ -33,7 +70,12 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:empty,fallthrough,finally,overrides,static,unchecked', '-Werror']
+}
+
 jar {
+    dependsOn verifyModVersion
     archiveClassifier = "mc${minecraft_version}"
 }
 
@@ -96,3 +138,31 @@ tasks.register('optionalTest', Test) {
     shouldRunAfter test
 }
 check.dependsOn tasks.named('optionalTest')
+
+def mainJava = sourceSets.main.java
+def testJava = [sourceSets.test.java, sourceSets.optionalTest.java]
+tasks.register('lintTestPackages') {
+    group = 'verification'
+    description = 'Checks that test source directories mirror production Java packages.'
+    inputs.files(mainJava, testJava).withPathSensitivity(PathSensitivity.RELATIVE)
+
+    doLast {
+        def productionPackages = [] as Set
+        mainJava.visit { source ->
+            if (!source.directory) productionPackages.add(source.relativePath.parent.pathString)
+        }
+        def violations = []
+        testJava.each { sources ->
+            sources.visit { source ->
+                if (!source.directory && !productionPackages.contains(source.relativePath.parent.pathString)) {
+                    violations.add(project.relativePath(source.file))
+                }
+            }
+        }
+        if (!violations.isEmpty()) {
+            throw new GradleException('Test source directories must mirror production Java packages:\n' +
+                violations.sort().join('\n'))
+        }
+    }
+}
+check.dependsOn tasks.named('lintTestPackages'), verifyModVersion

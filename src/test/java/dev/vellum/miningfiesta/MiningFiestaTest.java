@@ -33,8 +33,8 @@ class MiningFiestaTest {
         var reloaded = new MiningFiesta(file);
         String glossy = ChatChannel.partyMessage("§9Party > §b[MVP+] Friend: !glossy");
         String minerals = ChatChannel.partyMessage("Party > Friend: !minerals");
-        assertEquals("[vellum] glossy: 3", reloaded.reply(glossy, time));
-        assertEquals("[vellum] minerals: 1003", reloaded.reply(minerals, time));
+        assertEquals("glossy: 3", reloaded.reply(glossy, time));
+        assertEquals("minerals: 1003", reloaded.reply(minerals, time));
         assertEquals(new MiningFiesta.Summary(3, 1003), reloaded.summary(time));
     }
 
@@ -45,14 +45,14 @@ class MiningFiestaTest {
         long time = ELECTION_CLOSE - 120;
         String glossy = ChatChannel.partyMessage("§9Party §8> §b[MVP§4++§b] XxColdMoonxX§f: !glossy");
         String minerals = ChatChannel.partyMessage("Party > [MVP+] Henchoo: !minerals");
-        assertEquals("[vellum] glossy: no saved total for this term", fiesta.reply(glossy, time, false));
+        assertEquals("glossy: no saved total for this term", fiesta.reply(glossy, time, false));
         fiesta.observeSackAdditions("Added items:\n +3 Glossy Gemstone", time, time);
 
         var reloaded = new MiningFiesta(file);
-        assertEquals("[vellum] glossy: 3", reloaded.reply(glossy, time, false));
-        assertEquals("[vellum] minerals: 0", reloaded.reply(minerals, time, false));
+        assertEquals("glossy: 3", reloaded.reply(glossy, time, false));
+        assertEquals("minerals: 0", reloaded.reply(minerals, time, false));
         assertEquals(new MiningFiesta.Summary(0, 0), reloaded.summary(ELECTION_CLOSE));
-        assertEquals("[vellum] glossy: no saved total for this term",
+        assertEquals("glossy: no saved total for this term",
                 reloaded.reply(glossy, ELECTION_CLOSE, false));
         assertEquals("", reloaded.reply(ChatChannel.partyMessage("Guild > Miner: !glossy"), time, false));
     }
@@ -63,14 +63,14 @@ class MiningFiestaTest {
         var fiesta = new MiningFiesta(file);
         fiesta.observeSackAdditions("Added items:\n +3 Glossy Gemstone\n +2 Refined Mineral",
                 ELECTION_CLOSE - 1, ELECTION_CLOSE - 1);
-        assertEquals("[vellum] glossy: 3", fiesta.reply("!glossy", ELECTION_CLOSE - 1));
+        assertEquals("glossy: 3", fiesta.reply("!glossy", ELECTION_CLOSE - 1));
         assertEquals(new MiningFiesta.Summary(0, 0), fiesta.summary(ELECTION_CLOSE));
-        assertEquals("[vellum] glossy: 0", fiesta.reply("!glossy", ELECTION_CLOSE));
-        assertEquals("[vellum] minerals: 0", fiesta.reply("!minerals", ELECTION_CLOSE));
+        assertEquals("glossy: 0", fiesta.reply("!glossy", ELECTION_CLOSE));
+        assertEquals("minerals: 0", fiesta.reply("!minerals", ELECTION_CLOSE));
         fiesta.observeSackAdditions("Added items:\n +1 Refined Mineral", ELECTION_CLOSE + 1, ELECTION_CLOSE + 1);
         var reloaded = new MiningFiesta(file);
-        assertEquals("[vellum] glossy: 0", reloaded.reply("!glossy", ELECTION_CLOSE + 1));
-        assertEquals("[vellum] minerals: 1", reloaded.reply("!minerals", ELECTION_CLOSE + 1));
+        assertEquals("glossy: 0", reloaded.reply("!glossy", ELECTION_CLOSE + 1));
+        assertEquals("minerals: 1", reloaded.reply("!minerals", ELECTION_CLOSE + 1));
     }
 
     @Test
@@ -80,7 +80,7 @@ class MiningFiestaTest {
                 "Guild > Miner: !minerals",
                 "Miner: !glossy",
                 "Party > Miner: !glossy now",
-                "Party > Miner: [vellum] glossy: 0"
+                "Party > Miner: [Vellum] Glossy: 0"
         }) {
             assertEquals("", fiesta.reply(ChatChannel.partyMessage(message), ELECTION_CLOSE), message);
         }

@@ -6,7 +6,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.vellum.client.VellumKeybind;
+import dev.vellum.settings.VellumKeybindsScreen;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.ToggleKeyMapping;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -55,6 +58,13 @@ abstract class KeyBindEntryMixin {
         if (vellum$unbindButton != null) {
             vellum$unbindButton.active = !key.isUnbound();
         }
+    }
+
+    @ModifyExpressionValue(method = "refreshEntry", at = @At(value = "FIELD",
+            target = "Lnet/minecraft/client/Options;keyMappings:[Lnet/minecraft/client/KeyMapping;"))
+    private KeyMapping[] vellum$scopeConflictHints(KeyMapping[] mappings) {
+        return Minecraft.getInstance().gui.screen() instanceof VellumKeybindsScreen
+                ? VellumKeybind.onlyVellum(mappings) : mappings;
     }
 
     @ModifyExpressionValue(method = "extractContent", at = @At(value = "INVOKE",

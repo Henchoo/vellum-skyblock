@@ -25,6 +25,8 @@ With **[Roughly Enough Items](https://modrinth.com/mod/rei)** installed, you can
 
 Feature branches start from the patch branch. Vellum uses one build for feature testing and releases.
 
+Run `./dev.ps1 harness` to compile with Java lint checks, run the tests, verify that test packages mirror production packages, and package the mod. Java lint flags issues such as accidental switch fall-through and unchecked generic operations. Compiler warnings fail the build.
+
 ## Credits and sources
 
 - [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) supplies the bundled [enchantment data](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/blob/master/constants/enchants.json) used for missing-enchantment tooltips and the item catalog downloaded for REI. The bundled data includes the [MIT license notice](src/main/resources/assets/vellum/missingenchants/NEU-LICENSE.txt), copyright 2020 Moulberry. Catalog data is fetched from the upstream repository at runtime.

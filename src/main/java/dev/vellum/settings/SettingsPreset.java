@@ -32,6 +32,8 @@ final class SettingsPreset {
     private static final String LEGACY_DYNAMIC_CHAT = "chat.DYNAMIC_POSITION";
     private static final String LEGACY_SLAYER_KILL_TIME = "chat.SLAYER_KILL_TIME";
     private static final String LEGACY_POSITION_ROUTE = "chat.POSITIONAL_MESSAGE_ROUTE";
+    private static final String LEGACY_SLAYER_ITEM_SIZE = "chat.SLAYER_GROUND_ITEM_SIZE";
+    private static final String LEGACY_SLAYER_ITEM_TIMEOUT = "chat.SLAYER_GROUND_ITEM_TIMEOUT";
     private static final String CHAT_TABS = "chat.TABS";
     private static final int MAX_LENGTH = 8192;
 
@@ -91,15 +93,21 @@ final class SettingsPreset {
             String value = entry.substring(separator + 1);
             if (key.equals("favorite") && value.matches("[a-z0-9_.]+")) {
                 String favorite = FAVORITE_PREFIX + value;
-                if (!favorite.equals(SettingFavorites.REMOVED_DYNAMIC_CHAT_FAVORITE)
-                        && !favorite.equals(SettingFavorites.REMOVED_SLAYER_KILL_TIME_FAVORITE)
-                        && !favorite.equals(SettingFavorites.REMOVED_POSITION_ROUTE_FAVORITE)) {
+                if (!SettingFavorites.isRemoved(favorite)) {
                     favoriteKeys.add(favorite);
                 }
                 continue;
             }
             if ((key.equals(LEGACY_DYNAMIC_CHAT) || key.equals(LEGACY_SLAYER_KILL_TIME) || key.equals(LEGACY_POSITION_ROUTE))
                     && (value.equals("0") || value.equals("1")) && seen.add(key)) {
+                continue;
+            }
+            if (key.equals(LEGACY_SLAYER_ITEM_SIZE) || key.equals(LEGACY_SLAYER_ITEM_TIMEOUT)) {
+                int number = Integer.parseInt(value);
+                boolean valid = key.equals(LEGACY_SLAYER_ITEM_SIZE) ? number >= 100 && number <= 500 : number >= 1 && number <= 30;
+                if (!valid || !seen.add(key)) {
+                    throw new IllegalArgumentException("Invalid legacy Slayer setting");
+                }
                 continue;
             }
             Setting setting = settings.get(key);
@@ -118,6 +126,8 @@ final class SettingsPreset {
         }
         seen.remove(LEGACY_SLAYER_KILL_TIME);
         seen.remove(LEGACY_POSITION_ROUTE);
+        seen.remove(LEGACY_SLAYER_ITEM_SIZE);
+        seen.remove(LEGACY_SLAYER_ITEM_TIMEOUT);
         // Older presets predate the Dungeons section. Preserve the current dungeon choices.
         var dungeonKeys = List.of("chat.DUNGEONS", "chat.GLOWING_DRAGONS", "chat.DRAGON_AIM_WAYPOINTS",
                 "chat.ARROW_STACK_WAYPOINTS");

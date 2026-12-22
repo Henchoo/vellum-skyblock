@@ -64,7 +64,7 @@ public final class MiningFiesta {
             default -> null;
         };
         if (counter == null) return "";
-        String label = "[vellum] " + counter.name().toLowerCase(Locale.ROOT) + ": ";
+        String label = counter.name().toLowerCase(Locale.ROOT) + ": ";
         if (totals.get(Counter.TERM) == termAt(timestamp)) return label + totals.get(counter);
         return label + (scoreboardAvailable ? "0" : "no saved total for this term");
     }

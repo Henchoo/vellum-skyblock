@@ -85,7 +85,14 @@ public final class PartyCommands {
     private PartyCommands() {}
 
     public static String formatReply(String message) {
-        return message.startsWith(REPLY_PREFIX) ? message : REPLY_PREFIX + message;
+        String body = message.stripLeading();
+        while (body.regionMatches(true, 0, REPLY_PREFIX, 0, REPLY_PREFIX.length())) {
+            body = body.substring(REPLY_PREFIX.length()).stripLeading();
+        }
+        if (body.isEmpty()) return REPLY_PREFIX;
+
+        int first = body.codePointAt(0);
+        return REPLY_PREFIX + Character.toString(Character.toUpperCase(first)) + body.substring(Character.charCount(first));
     }
 
     public static String reply(String message, String version) {

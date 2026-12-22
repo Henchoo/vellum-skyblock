@@ -164,6 +164,26 @@ class SettingsPresetTest {
     }
 
     @Test
+    void loadsSettingsPreviewPresetWithoutRetiredSlayerItemOptions(@TempDir Path directory) throws IOException {
+        Files.writeString(directory.resolve("favorites.txt"),
+                "screen.vellum.settings.slayer.slayer_ground_item_size\n");
+        var profile = new Profile(directory);
+        assertFalse(profile.favorites.hasFavorites());
+        profile.scales.set(ModelScales.Target.SELF, 135);
+        String code = profile.preset.copyCode();
+        String payload = new String(Base64.getUrlDecoder().decode(code.substring("VELLUM1:".length())),
+                StandardCharsets.UTF_8);
+        String legacy = payload + "chat.SLAYER_GROUND_ITEM_SIZE=425\nchat.SLAYER_GROUND_ITEM_TIMEOUT=5\n"
+                + "favorite=settings.slayer.slayer_ground_item_size\nfavorite=settings.slayer.slayer_ground_item_timeout\n";
+        profile.scales.set(ModelScales.Target.SELF, 100);
+        profile.preset.readCode("VELLUM1:" +
+                Base64.getUrlEncoder().encodeToString(legacy.getBytes(StandardCharsets.UTF_8))).run();
+        assertEquals(135, profile.scales.get(ModelScales.Target.SELF));
+        assertFalse(profile.favorites.hasFavorites());
+        assertEquals(code, profile.preset.copyCode());
+    }
+
+    @Test
     void legacyCombinedSettingsCarryOverAndExplicitNewValuesWin(@TempDir Path directory) throws IOException {
         Files.writeString(directory.resolve("chat.properties"),
                 "slot_locking=1\nmissing_enchants=1\nslot_binding=0\nparty_fiesta=0\nparty_glossy=1\n");
